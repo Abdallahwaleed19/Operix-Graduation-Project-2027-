@@ -131,12 +131,26 @@ class OpenAILLMProvider(LLMProviderBase):
             "temperature": temperature,
         }
 
-        with httpx.Client(timeout=self._timeout) as client:
-            resp = client.post(url, headers=headers, json=payload)
-            if resp.status_code != 200:
-                raise RuntimeError(f"OpenAI Chat API failed [{resp.status_code}]: {resp.text}")
-            data = resp.json()
-            return data["choices"][0]["message"]["content"].strip()
+        import time
+        last_exc: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                with httpx.Client(timeout=self._timeout) as client:
+                    resp = client.post(url, headers=headers, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        return data["choices"][0]["message"]["content"].strip()
+                    if resp.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                        time.sleep(0.75 * (2 ** attempt))
+                        continue
+                    raise RuntimeError(f"OpenAI Chat API failed [{resp.status_code}]: {resp.text[:300]}")
+            except httpx.RequestError as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(0.75 * (2 ** attempt))
+                    continue
+                raise RuntimeError(f"OpenAI Chat API network error: {exc}") from exc
+        raise RuntimeError(f"OpenAI Chat API failed after retries: {last_exc}")
 
 
 class OllamaLLMProvider(LLMProviderBase):
@@ -178,6 +192,63 @@ class OllamaLLMProvider(LLMProviderBase):
             return data["message"]["content"].strip()
 
 
+class GroqLLMProvider(LLMProviderBase):
+    """Groq Cloud Chat Completion provider (OpenAI-compatible API)."""
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        model_name: Optional[str] = None,
+        timeout: Optional[float] = None,
+    ) -> None:
+        settings = get_settings()
+        self._api_key = api_key or settings.groq_api_key
+        if not self._api_key:
+            raise ValueError("Groq API key missing. Set GROQ_API_KEY in environment.")
+        self._model = model_name or settings.groq_chat_model
+        self._timeout = timeout or settings.openai_timeout_seconds
+
+    @property
+    def model_name(self) -> str:
+        return self._model
+
+    @property
+    def provider_name(self) -> str:
+        return "groq"
+
+    def generate(self, messages: List[ChatMessage], temperature: float = 0.0) -> str:
+        import time
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": self._model,
+            "messages": [m.to_dict() for m in messages],
+            "temperature": temperature,
+        }
+        last_exc: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                with httpx.Client(timeout=self._timeout) as client:
+                    resp = client.post(url, headers=headers, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        return data["choices"][0]["message"]["content"].strip()
+                    if resp.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                        time.sleep(0.75 * (2 ** attempt))
+                        continue
+                    raise RuntimeError(f"Groq Chat API failed [{resp.status_code}]: {resp.text[:300]}")
+            except httpx.RequestError as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(0.75 * (2 ** attempt))
+                    continue
+                raise RuntimeError(f"Groq Chat API network error: {exc}") from exc
+        raise RuntimeError(f"Groq Chat API failed after retries: {last_exc}")
+
+
 def get_llm_provider(name: Optional[str] = None) -> LLMProviderBase:
     """Factory creating configured LLM provider instance."""
     provider_type = (name or get_settings().llm_provider).lower()
@@ -187,9 +258,11 @@ def get_llm_provider(name: Optional[str] = None) -> LLMProviderBase:
         except ValueError:
             logger.warning("OPENAI_API_KEY not configured. Falling back to MockLLMProvider for offline/dev operation.")
             return MockLLMProvider()
+    elif provider_type == "groq":
+        return GroqLLMProvider()
     elif provider_type == "ollama":
         return OllamaLLMProvider()
     elif provider_type == "mock":
         return MockLLMProvider()
     else:
-        raise ValueError(f"Unknown LLM provider: {provider_type}. Expected 'openai', 'ollama', or 'mock'.")
+        raise ValueError(f"Unknown LLM provider: {provider_type}. Expected 'openai', 'groq', 'ollama', or 'mock'.")

@@ -80,15 +80,18 @@ class Incident(Base, UUIDPrimaryKeyMixin):
         nullable=False,
     )
     incident_type: Mapped[EventType] = mapped_column(
-        Enum(EventType, name="event_type", native_enum=True),
+        Enum(EventType, name="event_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     severity: Mapped[SeverityLevel] = mapped_column(
-        Enum(SeverityLevel, name="severity_level", native_enum=True),
+        Enum(SeverityLevel, name="severity_level", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     state: Mapped[IncidentState] = mapped_column(
-        Enum(IncidentState, name="incident_state", native_enum=True),
+        Enum(IncidentState, name="incident_state", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=IncidentState.DETECTED,
     )
@@ -229,7 +232,8 @@ class Event(Base):
         nullable=False,
     )
     event_type: Mapped[EventType] = mapped_column(
-        Enum(EventType, name="event_type", native_enum=True),
+        Enum(EventType, name="event_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     camera_id: Mapped[Optional[uuid.UUID]] = mapped_column(
@@ -315,7 +319,8 @@ class EvidenceFile(Base, UUIDPrimaryKeyMixin):
         nullable=False,
     )
     kind: Mapped[EvidenceKind] = mapped_column(
-        Enum(EvidenceKind, name="evidence_kind", native_enum=True),
+        Enum(EvidenceKind, name="evidence_kind", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     storage_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
@@ -363,12 +368,14 @@ class Alert(Base, UUIDPrimaryKeyMixin):
         nullable=False,
     )
     severity: Mapped[SeverityLevel] = mapped_column(
-        Enum(SeverityLevel, name="severity_level", native_enum=True),
+        Enum(SeverityLevel, name="severity_level", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     message: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[AlertStatus] = mapped_column(
-        Enum(AlertStatus, name="alert_status", native_enum=True),
+        Enum(AlertStatus, name="alert_status", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=AlertStatus.PENDING,
     )
@@ -405,12 +412,14 @@ class NotificationTarget(Base, UUIDPrimaryKeyMixin):
     )
     label: Mapped[str] = mapped_column(String(100), nullable=False)
     channel: Mapped[NotificationChannel] = mapped_column(
-        Enum(NotificationChannel, name="notification_channel", native_enum=True),
+        Enum(NotificationChannel, name="notification_channel", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     address: Mapped[str] = mapped_column(String(255), nullable=False)
     min_severity: Mapped[SeverityLevel] = mapped_column(
-        Enum(SeverityLevel, name="severity_level", native_enum=True),
+        Enum(SeverityLevel, name="severity_level", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=SeverityLevel.HIGH,
     )
@@ -460,11 +469,13 @@ class AlertDelivery(Base, UUIDPrimaryKeyMixin):
         nullable=True,
     )
     channel: Mapped[NotificationChannel] = mapped_column(
-        Enum(NotificationChannel, name="notification_channel", native_enum=True),
+        Enum(NotificationChannel, name="notification_channel", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     status: Mapped[DeliveryStatus] = mapped_column(
-        Enum(DeliveryStatus, name="delivery_status", native_enum=True),
+        Enum(DeliveryStatus, name="delivery_status", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=DeliveryStatus.QUEUED,
     )

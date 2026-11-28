@@ -195,11 +195,28 @@ class OpenAIEmbeddingProvider(EmbeddingProviderBase):
         }
         payload = {"input": texts, "model": self._model}
 
-        with httpx.Client(timeout=self._timeout) as client:
-            resp = client.post(url, headers=headers, json=payload)
-            if resp.status_code != 200:
-                raise RuntimeError(f"OpenAI Embedding API failed [{resp.status_code}]: {resp.text}")
-            data = resp.json()
+        import time
+        data = None
+        last_exc: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                with httpx.Client(timeout=self._timeout) as client:
+                    resp = client.post(url, headers=headers, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        break
+                    if resp.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                        time.sleep(0.75 * (2 ** attempt))
+                        continue
+                    raise RuntimeError(f"OpenAI Embedding API failed [{resp.status_code}]: {resp.text[:300]}")
+            except httpx.RequestError as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(0.75 * (2 ** attempt))
+                    continue
+                raise RuntimeError(f"OpenAI Embedding API network error: {exc}") from exc
+        if data is None:
+            raise RuntimeError(f"OpenAI Embedding API failed after retries: {last_exc}")
 
         sorted_items = sorted(data["data"], key=lambda x: x["index"])
         embeddings = [item["embedding"] for item in sorted_items]

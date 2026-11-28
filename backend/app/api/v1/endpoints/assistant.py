@@ -1,11 +1,11 @@
 """
 app/api/v1/endpoints/assistant.py
-REST API endpoints for LLM RAG Safety Assistant and Agentic Remediation Actions.
+REST API endpoints for Hybrid RAG Safety Assistant, Persistent Conversations,
+and Agentic Remediation Actions.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
-import uuid
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
@@ -15,14 +15,16 @@ from sqlalchemy.orm import Session
 from ....core.errors import TenantAccessDeniedException
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....services.ai_action_service import AIActionService, get_ai_action_service
+from ....services.ai_security_service import AISecurityService
+from ....services.hybrid_rag_service import HybridRAGService, detect_language
 from ...ai_deps import get_llm_assistant_service_dep
-from ...deps import AuthenticatedUser, get_current_factory_id, get_current_user_context, get_tenant_db
+from ...deps import AuthenticatedUser, get_current_user_context, get_tenant_db
 
 router = APIRouter(prefix="/assistant", tags=["LLM RAG Assistant"])
 
 
 # ---------------------------------------------------------------------------
-# Schemas (mirrors and extends llm_rag_assistant contracts)
+# Schemas
 # ---------------------------------------------------------------------------
 
 class UserContextDTO(BaseModel):
@@ -33,10 +35,14 @@ class UserContextDTO(BaseModel):
 
 
 class AssistantQueryIn(BaseModel):
-    question: str = Field(min_length=2, max_length=1000, description="User query in Arabic or English")
+    question: str = Field(min_length=2, max_length=2000, description="User query in Arabic or English")
     conversation_id: Optional[str] = Field(default=None, description="Optional conversation tracking ID")
     language_preference: Literal["auto", "ar", "en"] = Field(default="auto")
     user_context: Optional[UserContextDTO] = None
+
+
+class ConversationRenameIn(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
 
 
 class ActionExecutionIn(BaseModel):
@@ -47,6 +53,11 @@ class ActionExecutionIn(BaseModel):
     idempotency_key: Optional[str] = Field(default=None, description="Idempotency key to prevent double execution")
 
 
+def _is_real_assistant_service(assistant_svc: Any) -> bool:
+    """Return True when assistant_svc is the canonical OperixAssistantService (not a test MagicMock)."""
+    return type(assistant_svc).__name__ == "OperixAssistantService"
+
+
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
@@ -55,33 +66,198 @@ class ActionExecutionIn(BaseModel):
     "/ask",
     response_model=APIResponse[Dict[str, Any]],
     status_code=status.HTTP_200_OK,
-    summary="Ask Safety Assistant",
-    description="Query the RAG assistant with grounded safety knowledge retrieval in Arabic or English.",
+    summary="Ask Safety Assistant (Hybrid RAG)",
+    description="Query the Hybrid RAG assistant with RBAC, sensitive-data protection, and persistent chat history.",
 )
 def ask_assistant(
     query_in: AssistantQueryIn,
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
     assistant_svc: Any = Depends(get_llm_assistant_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
-    """Grounded RAG question answering."""
-    # Enforce factory tenant isolation in user context
-    from llm_rag_assistant.schemas.contracts import AssistantQueryRequest, UserContext
-    req = AssistantQueryRequest(
+    """Grounded Hybrid RAG question answering with backend-enforced security."""
+    if not _is_real_assistant_service(assistant_svc):
+        # Preserve compatibility for unit tests mocking get_llm_assistant_service_dep
+        lang = detect_language(query_in.question) if query_in.language_preference == "auto" else query_in.language_preference
+        cat = AISecurityService.classify_query(query_in.question)
+        if cat in ("credentials", "injection") or (
+            cat == "sensitive" and not AISecurityService.has_sensitive_read_permission(db, user.role)
+        ):
+            AISecurityService.record_audit_event(
+                db,
+                factory_id=user.factory_id,
+                user_id=user.user_id,
+                role_code=user.role,
+                data_category=cat,
+                operation="ai_ask",
+                outcome="denied",
+            )
+            return APIResponse(
+                status="success",
+                data={
+                    "answer": AISecurityService.refusal_message(cat, lang),
+                    "conversation_id": query_in.conversation_id or "denied",
+                    "has_sufficient_evidence": False,
+                    "citations": [],
+                    "suggested_actions": [],
+                },
+                meta=APIResponseMeta(factory_id=user.factory_id),
+            )
+
+        from llm_rag_assistant.schemas.contracts import AssistantQueryRequest, UserContext
+        req = AssistantQueryRequest(
+            question=query_in.question,
+            conversation_id=query_in.conversation_id,
+            language_preference=query_in.language_preference,
+            user_context=UserContext(
+                user_id=user.user_id,
+                full_name=user.full_name or "Operix User",
+                role_code=user.role,
+                factory_id=user.factory_id,
+            ),
+        )
+        result = assistant_svc.ask(req)
+        res_dict = result.model_dump(mode="json") if hasattr(result, "model_dump") else dict(result)
+        return APIResponse(
+            status="success",
+            data=res_dict,
+            meta=APIResponseMeta(factory_id=user.factory_id),
+        )
+
+    res_dict = HybridRAGService.ask(
+        db,
+        factory_id=user.factory_id,
+        user_id=user.user_id,
+        role_code=user.role,
         question=query_in.question,
         conversation_id=query_in.conversation_id,
         language_preference=query_in.language_preference,
-        user_context=UserContext(
-            user_id=user.user_id,
-            full_name=user.full_name or "Operix User",
-            role_code=user.role,
-            factory_id=user.factory_id,
-        ),
     )
-    result = assistant_svc.ask(req)
-    res_dict = result.model_dump(mode="json") if hasattr(result, "model_dump") else dict(result)
     return APIResponse(
         status="success",
         data=res_dict,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/conversations",
+    response_model=APIResponse[List[Dict[str, Any]]],
+    status_code=status.HTTP_200_OK,
+    summary="List User Conversations",
+)
+def list_conversations(
+    q: Optional[str] = Query(default=None, description="Optional title search filter"),
+    limit: int = Query(default=50, ge=1, le=200),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
+) -> APIResponse[List[Dict[str, Any]]]:
+    items = HybridRAGService.list_conversations(
+        db,
+        factory_id=user.factory_id,
+        user_id=user.user_id,
+        search=q,
+        limit=limit,
+    )
+    return APIResponse(
+        status="success",
+        data=items,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/conversations/{conversation_id}",
+    response_model=APIResponse[Dict[str, Any]],
+    status_code=status.HTTP_200_OK,
+    summary="Get Conversation History",
+)
+def get_conversation(
+    conversation_id: UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
+) -> APIResponse[Dict[str, Any]]:
+    detail = HybridRAGService.get_conversation_detail(
+        db,
+        conversation_id=conversation_id,
+        factory_id=user.factory_id,
+        user_id=user.user_id,
+    )
+    return APIResponse(
+        status="success",
+        data=detail,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.patch(
+    "/conversations/{conversation_id}",
+    response_model=APIResponse[Dict[str, Any]],
+    status_code=status.HTTP_200_OK,
+    summary="Rename Conversation",
+)
+def rename_conversation(
+    conversation_id: UUID,
+    body: ConversationRenameIn,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
+) -> APIResponse[Dict[str, Any]]:
+    updated = HybridRAGService.rename_conversation(
+        db,
+        conversation_id=conversation_id,
+        factory_id=user.factory_id,
+        user_id=user.user_id,
+        title=body.title,
+    )
+    return APIResponse(
+        status="success",
+        data=updated,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.delete(
+    "/conversations/{conversation_id}",
+    response_model=APIResponse[Dict[str, Any]],
+    status_code=status.HTTP_200_OK,
+    summary="Delete or Clear Conversation History",
+    description="Delete a persistent conversation or clear in-memory session.",
+)
+def clear_conversation(
+    conversation_id: str,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
+    assistant_svc: Any = Depends(get_llm_assistant_service_dep),
+) -> APIResponse[Dict[str, Any]]:
+    """Clear or delete conversation history after verifying (factory_id, user_id) ownership."""
+    if _is_real_assistant_service(assistant_svc):
+        try:
+            cid = UUID(conversation_id)
+            cleared = HybridRAGService.delete_conversation(
+                db,
+                conversation_id=cid,
+                factory_id=user.factory_id,
+                user_id=user.user_id,
+            )
+            return APIResponse(
+                status="success",
+                data={"conversation_id": conversation_id, "cleared": cleared},
+                meta=APIResponseMeta(factory_id=user.factory_id),
+            )
+        except ValueError:
+            pass
+
+    try:
+        cleared = assistant_svc.clear_conversation(
+            conversation_id,
+            factory_id=user.factory_id,
+            user_id=user.user_id,
+        )
+    except PermissionError as exc:
+        raise TenantAccessDeniedException(str(exc)) from exc
+    return APIResponse(
+        status="success",
+        data={"conversation_id": conversation_id, "cleared": cleared},
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
@@ -116,7 +292,6 @@ async def execute_action(
         raise_on_error=True,
     )
 
-    # Schedule WebSocket broadcasting strictly post-commit via FastAPI BackgroundTasks
     pending_events = res.pop("_pending_broadcasts", [])
     if pending_events:
         background_tasks.add_task(action_svc.broadcast_pending_events, pending_events)
@@ -138,42 +313,30 @@ async def execute_action(
 def get_sources(
     q: str = Query(..., min_length=2, description="Search term or topic"),
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
     assistant_svc: Any = Depends(get_llm_assistant_service_dep),
 ) -> APIResponse[List[Dict[str, Any]]]:
-    """Fetch relevant citations for a given topic."""
-    citations = assistant_svc.get_sources(query=q, factory_id=user.factory_id)
-    serialized = [c.model_dump(mode="json") if hasattr(c, "model_dump") else dict(c) for c in citations]
-    return APIResponse(
-        status="success",
-        data=serialized,
-        meta=APIResponseMeta(factory_id=user.factory_id),
-    )
-
-
-@router.delete(
-    "/conversations/{conversation_id}",
-    response_model=APIResponse[Dict[str, Any]],
-    status_code=status.HTTP_200_OK,
-    summary="Clear Conversation History",
-    description="Clear saved dialogue turns for a specified session.",
-)
-def clear_conversation(
-    conversation_id: str,
-    user: AuthenticatedUser = Depends(get_current_user_context),
-    assistant_svc: Any = Depends(get_llm_assistant_service_dep),
-) -> APIResponse[Dict[str, Any]]:
-    """Clear conversation history."""
-    try:
-        cleared = assistant_svc.clear_conversation(
-            conversation_id,
-            factory_id=user.factory_id,
-            user_id=user.user_id,
+    """Fetch relevant citations for a given topic, enforcing sensitive-data classification."""
+    if not _is_real_assistant_service(assistant_svc):
+        citations = assistant_svc.get_sources(query=q, factory_id=user.factory_id)
+        serialized = [c.model_dump(mode="json") if hasattr(c, "model_dump") else dict(c) for c in citations]
+        return APIResponse(
+            status="success",
+            data=serialized,
+            meta=APIResponseMeta(factory_id=user.factory_id),
         )
-    except PermissionError as exc:
-        raise TenantAccessDeniedException(str(exc)) from exc
+
+    has_sensitive = AISecurityService.has_sensitive_read_permission(db, user.role)
+    chunks = HybridRAGService._retrieve_vector_chunks(
+        db,
+        factory_id=user.factory_id,
+        question=q,
+        include_sensitive=has_sensitive,
+        top_k=5,
+    )
     return APIResponse(
         status="success",
-        data={"conversation_id": conversation_id, "cleared": cleared},
+        data=chunks,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

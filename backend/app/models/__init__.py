@@ -20,6 +20,7 @@ from .enums import (
     UserStatus,
     ZoneType,
 )
+from .ai import AIAuditLog, AIConversation, AIDocument, AIDocumentChunk, AIMessage
 from .incidents import Alert, AlertDelivery, Event, EvidenceFile, Incident, NotificationTarget
 from .operational import Camera, Department, MonitoringZone, SafetyRule, Sensor, SensorReading, UnobservedGap
 from .tenant import AuthToken, Factory, FactoryMembership, Permission, Role, RolePermission, User
@@ -67,4 +68,10 @@ __all__ = [
     "Alert",
     "NotificationTarget",
     "AlertDelivery",
+    # AI & RAG Models
+    "AIConversation",
+    "AIMessage",
+    "AIDocument",
+    "AIDocumentChunk",
+    "AIAuditLog",
 ]

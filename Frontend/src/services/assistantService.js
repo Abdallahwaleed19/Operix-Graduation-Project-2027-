@@ -102,16 +102,37 @@ export const assistantService = {
   /**
    * Backward-compatible sendQuery method for existing chat component
    */
-  async sendQuery(query, chatHistory = [], conversationId = null) {
-    const res = await this.ask({ question: query, conversationId });
+  async sendQuery(query, chatHistory = [], conversationId = null, language = 'auto') {
+    const res = await this.ask({ question: query, conversationId, language });
     return {
       reply: res.answer,
-      source: res.citations?.[0]?.source_title ? `Source: ${res.citations[0].source_title}` : 'Source: Operix Vision Engine',
+      source: res.citations?.[0]?.source_title ? `Source: ${res.citations[0].source_title}` : 'Source: Operix Hybrid RAG',
       citations: res.citations || [],
-      proposedActions: res.proposed_actions || [],
+      proposedActions: res.suggested_actions || res.proposed_actions || [],
+      structuredData: res.structured_data || null,
+      followUpQuestions: res.follow_up_questions || [],
+      language: res.language || 'en',
+      provider: res.provider || 'unknown',
+      isMock: Boolean(res.is_mock),
       conversationId: res.conversation_id,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
+  },
+
+  async listConversations(search = '') {
+    if (isMockEnabled('assistant')) return [];
+    const qs = search ? `?q=${encodeURIComponent(search)}` : '';
+    return apiClient.get(`/api/v1/assistant/conversations${qs}`);
+  },
+
+  async getConversation(conversationId) {
+    if (isMockEnabled('assistant')) return { id: conversationId, messages: [] };
+    return apiClient.get(`/api/v1/assistant/conversations/${conversationId}`);
+  },
+
+  async renameConversation(conversationId, title) {
+    if (isMockEnabled('assistant')) return { id: conversationId, title };
+    return apiClient.patch(`/api/v1/assistant/conversations/${conversationId}`, { title });
   },
 
   /**

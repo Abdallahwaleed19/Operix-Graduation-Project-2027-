@@ -55,7 +55,7 @@ class AssistantSettings(BaseModel):
     # -----------------------------------------------------------------------
     # AI Provider Modes
     # -----------------------------------------------------------------------
-    llm_provider: Literal["openai", "ollama", "mock"] = Field(
+    llm_provider: Literal["openai", "groq", "ollama", "mock"] = Field(
         default_factory=lambda: os.getenv("LLM_PROVIDER", "openai").lower()  # type: ignore
     )
     embedding_provider: Literal["openai", "ollama", "mock"] = Field(
@@ -76,6 +76,16 @@ class AssistantSettings(BaseModel):
     )
     openai_timeout_seconds: float = Field(
         default_factory=lambda: float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30.0"))
+    )
+
+    # -----------------------------------------------------------------------
+    # Cloud Provider: Groq (OpenAI-compatible fast inference)
+    # -----------------------------------------------------------------------
+    groq_api_key: Optional[str] = Field(
+        default_factory=lambda: os.getenv("GROQ_API_KEY")
+    )
+    groq_chat_model: str = Field(
+        default_factory=lambda: os.getenv("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
     )
 
     # -----------------------------------------------------------------------

@@ -74,14 +74,24 @@ class AIActionService:
             return self._idempotency_cache[idempotency_key]
 
         # 2. Role-based authorization guard
-        # Operators cannot trigger escalations, alerts, sensor toggles, or incident creations
-        privileged_actions = ("escalation", "alert", "request_alert", "sensor_toggle", "mute_sensor", "create_incident")
-        if user_role.lower() in ("operator", "worker") and norm_action_type in privileged_actions:
+        # Viewers are strictly read-only; operators/workers cannot trigger privileged actions.
+        norm_role = (user_role or "").strip().lower()
+        privileged_actions = (
+            "escalation",
+            "alert",
+            "request_alert",
+            "sensor_toggle",
+            "mute_sensor",
+            "create_incident",
+            "acknowledge_incident",
+            "resolve_incident",
+        )
+        if norm_role in ("viewer", "operator", "worker") and norm_action_type in privileged_actions:
             audit_ref = f"REJ-{uuid4().hex[:6].upper()}"
             rejection_result = {
                 "action_id": action_id,
                 "status": "rejected",
-                "message": f"Action '{norm_action_type}' rejected: requires supervisor or factory_manager privileges.",
+                "message": f"Action '{norm_action_type}' rejected: requires supervisor, manager, or admin privileges.",
                 "audit_reference": audit_ref,
                 "details": {
                     "rejection_reason": "insufficient_role_privileges",

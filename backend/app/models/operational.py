@@ -86,14 +86,16 @@ class Camera(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     camera_type: Mapped[CameraType] = mapped_column(
-        Enum(CameraType, name="camera_type", native_enum=True),
+        Enum(CameraType, name="camera_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=CameraType.CCTV,
     )
     location_label: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     stream_url_ref: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[SourceStatus] = mapped_column(
-        Enum(SourceStatus, name="source_status", native_enum=True),
+        Enum(SourceStatus, name="source_status", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=SourceStatus.CONFIGURED,
     )
@@ -148,7 +150,8 @@ class Sensor(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     sensor_type: Mapped[SensorType] = mapped_column(
-        Enum(SensorType, name="sensor_type", native_enum=True),
+        Enum(SensorType, name="sensor_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=SensorType.TEMPERATURE,
     )
@@ -157,7 +160,8 @@ class Sensor(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     sampling_interval_s: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     device_key_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     status: Mapped[SourceStatus] = mapped_column(
-        Enum(SourceStatus, name="source_status", native_enum=True),
+        Enum(SourceStatus, name="source_status", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=SourceStatus.CONFIGURED,
     )
@@ -218,7 +222,8 @@ class MonitoringZone(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     zone_type: Mapped[ZoneType] = mapped_column(
-        Enum(ZoneType, name="zone_type", native_enum=True),
+        Enum(ZoneType, name="zone_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     polygon: Mapped[List[Any]] = mapped_column(JSONB, nullable=False)
@@ -275,11 +280,13 @@ class SafetyRule(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     event_type: Mapped[EventType] = mapped_column(
-        Enum(EventType, name="event_type", native_enum=True),
+        Enum(EventType, name="event_type", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     severity: Mapped[SeverityLevel] = mapped_column(
-        Enum(SeverityLevel, name="severity_level", native_enum=True),
+        Enum(SeverityLevel, name="severity_level", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
     )
     zone_id: Mapped[Optional[uuid.UUID]] = mapped_column(
@@ -341,7 +348,8 @@ class UnobservedGap(Base, UUIDPrimaryKeyMixin):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     reason: Mapped[GapReason] = mapped_column(
-        Enum(GapReason, name="gap_reason", native_enum=True),
+        Enum(GapReason, name="gap_reason", native_enum=True,
+             values_callable=lambda obj: [e.value for e in obj]),
         nullable=False,
         default=GapReason.STREAM_LOST,
     )
