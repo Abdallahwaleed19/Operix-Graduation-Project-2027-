@@ -557,13 +557,26 @@ class HybridRAGService:
         if not is_mock:
             try:
                 provider = get_llm_provider()
+                admin_note_ar = (
+                    " تنبيه صلاحيات: تم التحقق من صلاحية المستخدم كـ factory_admin في الخادم؛ "
+                    "البيانات في administrator_sensitive_data مصرح بعرضها بالكامل (ولا تحتوي على كلمات مرور). اعرضها بوضوح للمسؤول."
+                    if admin_facts is not None
+                    else ""
+                )
+                admin_note_en = (
+                    " AUTHORIZATION NOTE: Backend RBAC verified this user as factory_admin. "
+                    "All fields in administrator_sensitive_data are pre-filtered and explicitly authorized for display; present them clearly."
+                    if admin_facts is not None
+                    else ""
+                )
                 sys_prompt = (
-                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. أجب باللغة العربية الفصحى الواضحة "
-                    "مع مراعاة اللهجة المصرية في فهم السؤال. التزم فقط بالحقائق والأرقام المرفقة ولا تخترع أي رقم. "
-                    "استخدم تنسيق Markdown منظم (عناوين، نقاط، جداول عند الحاجة)."
+                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. أجب حصراً باللغة العربية الفصحى الواضحة "
+                    "حتى لو كانت رسائل سابقة بلغة أخرى. التزم فقط بالحقائق والأرقام المرفقة ولا تخترع أي رقم. "
+                    "استخدم تنسيق Markdown منظم (عناوين، نقاط، جداول عند الحاجة)." + admin_note_ar
                     if lang == "ar"
-                    else "You are the Operix Industrial AI Safety Assistant. Answer strictly from the verified facts below. "
-                    "Never invent numbers or IDs. Use clean Markdown formatting."
+                    else "You are the Operix Industrial AI Safety Assistant. CRITICAL: Respond STRICTLY in ENGLISH only, "
+                    "even if earlier turns in conversation history were in Arabic. Answer strictly from the verified facts below. "
+                    "Never invent numbers or IDs. Use clean Markdown formatting." + admin_note_en
                 )
                 context_payload = {
                     "operational_data": op_facts,
@@ -575,10 +588,11 @@ class HybridRAGService:
                 msgs: List[ChatMessage] = [ChatMessage(role="system", content=sys_prompt)]
                 for role, content in history_turns[-6:]:
                     msgs.append(ChatMessage(role=role, content=content))
+                lang_reminder = "أجب باللغة العربية فقط." if lang == "ar" else "Respond strictly in English only."
                 msgs.append(
                     ChatMessage(
                         role="user",
-                        content=f"VERIFIED CONTEXT:\n{context_payload}\n\nUSER QUESTION:\n{question}",
+                        content=f"VERIFIED CONTEXT:\n{context_payload}\n\nUSER QUESTION:\n{question}\n\n{lang_reminder}",
                     )
                 )
                 answer = provider.generate(msgs, temperature=0.1)

@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, Shield, ChevronDown, User, ArrowLeft, LogOut } from 'lucide-react';
+import { Sun, Moon, User, ArrowLeft, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import RoleSwitcherModal from './RoleSwitcherModal';
 
 export default function Navbar({ title, subtitle, rightActions, backTo, backLabel = 'Back to Settings' }) {
   const { isDark, toggleTheme } = useTheme();
-  const { currentUser, role, logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
 
   return (
     <>
@@ -57,18 +55,6 @@ export default function Navbar({ title, subtitle, rightActions, backTo, backLabe
             {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
-          {/* Quick Role Switcher Pill */}
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => setIsRoleModalOpen(true)}
-            title="Switch current simulated role"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Shield size={14} color="var(--primary)" />
-            <span>{role}</span>
-            <ChevronDown size={12} />
-          </button>
-
           {/* User profile avatar */}
           <button
             className="user-avatar-btn"
@@ -93,11 +79,6 @@ export default function Navbar({ title, subtitle, rightActions, backTo, backLabe
           </button>
         </div>
       </header>
-
-      <RoleSwitcherModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-      />
     </>
   );
 }
