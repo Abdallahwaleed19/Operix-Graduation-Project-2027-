@@ -1,0 +1,52 @@
+# Fall-detection configuration (Member 2).
+# Every number the algorithm uses lives here, never inside the source code.
+# Sections are added checkpoint by checkpoint. Values marked TO TUNE are starting points,
+# NOT validated numbers: they are tuned on the DEV subjects only (never on the test subject).
+
+extraction:                 # Checkpoint 5: turning pose keypoints into features
+  kp_conf_thr: 0.5          # a keypoint with confidence below this is treated as missing
+  min_box_conf: 0.25        # ignore detections whose person-box confidence is lower
+  min_box_size_px: 20       # ignore boxes smaller than this (width or height), usually noise
+  min_torso_px: 8           # shoulder-to-hip distance below this: the torso angle is not reliable
+  edge_margin_frac: 0.02    # box within this fraction of the frame border counts as "touching the edge"
+  primary_strategy: largest # development helper to pick one person: largest | most_confident
+
+# ---------------------------------------------------------------------------
+# Checkpoint 6: temporal fall logic. ALL times are in SECONDS (the code works at any frame rate).
+# Every value below is a STARTING POINT chosen from the dev statistics (notebook 03b, step 7).
+# They are tuned on the DEV subjects only, in Checkpoint 8. The test subject is never used.
+detection:
+  history_s: 4.0               # how much of each person's recent past is kept
+  drop_window_s: 1.0           # a "rapid drop" is measured inside this time window          TO TUNE
+  min_drop_ratio: 0.30         # hip centre must fall by this fraction of the body length    TO TUNE
+  min_window_samples: 3        # need at least this many observations inside the window
+  possible_torso_angle_deg: 40 # posture counts as "low" if the torso is tilted at least this much ...
+  possible_aspect_ratio: 0.9   # ... or the person's box is at least this wide relative to its height
+  lying_torso_angle_deg: 60    # posture counts as "lying" (stricter)                         TO TUNE
+  lying_aspect_ratio: 1.2
+  upright_torso_angle_deg: 35  # posture counts as "upright / recovered" (needs both)
+  upright_aspect_ratio: 1.0
+  confirm_low_s: 1.0           # the person must stay low this long after the drop to confirm  TO TUNE
+  low_fraction: 0.7            # share of observations in that period that must be "lying"
+  possible_timeout_s: 4.0      # give up on a possible fall after this long
+  cancel_upright_s: 0.7        # upright again this fast: it was not a fall (bending, kneeling ...)
+  recover_confirm_s: 1.5       # upright this long ends a confirmed event
+  cooldown_s: 5.0              # no new event for the same person right after one ended
+  rearm_s: 1.0                 # someone who first appears lying is "armed" again after standing/sitting this long
+  max_missing_s: 2.0           # forget a person who has not been seen for this long
+  lost_end_s: 3.0              # end a confirmed event if the person disappears this long
+  confirm_on_loss: false       # optional: confirm a possible fall if the person vanishes right after a drop
+  loss_confirm_s: 1.0          #   ... after being unseen this long (must be <= max_missing_s)
+  confirm_mode: since_possible # since_possible (v1) | sliding: lying share of the LAST confirm_low_s seconds   TO TEST
+  posture_trigger: false       # extra trigger for falls where the hips barely drop (from a bed or from the floor)   TO TEST
+  posture_window_s: 0.6        #   torso angle must rise by min_torso_increase_deg (or the aspect ratio by min_aspect_increase)
+  min_torso_increase_deg: 45   #   inside this window, ending in a lying posture
+  min_aspect_increase: 1.0
+  posture_ignore_edge_cut: false  # ignore the posture trigger while the box touches the left/right/top frame edge   TO TEST
+
+association:                   # TEMPORARY person matching, used only when no tracker IDs are available
+  iou_thr: 0.2
+  center_gate: 0.6
+  max_missing_s: 2.0
+  dedupe_iou: 0.0              # 0 = off. Overlapping boxes of one person are merged when their overlap (IoU) is at least this   TO TEST
+  dedupe_containment: 0.0      # 0 = off. A box with at least this share of its area inside a larger box is a duplicate
