@@ -115,60 +115,81 @@ export const analyticsService = {
       activeIncidentsDelta: '',
       ppeCompliance: '0%',
       ppeComplianceDelta: '',
+      resolutionRate: '0%',
       workersOnFloor: 0,
       workersScheduled: 0,
       avgResponse: '—',
       avgResponseDelta: '',
-      workforce: { totalWorkers: 0, activeWorkers: 0, safetyCompliance: 0 }
+      workforce: { totalWorkers: 0, activeWorkers: 0, safetyCompliance: 0 },
+      rawSummary: null
     };
-    try {
-      const summary = await this.getSummary();
-      const activeInc = (summary.incidents_count ?? 0) - (summary.resolved_incidents ?? 0);
-      return {
-        activeIncidents: Math.max(0, activeInc),
-        activeIncidentsDelta: '',
-        ppeCompliance: summary.camera_coverage_pct != null ? `${summary.camera_coverage_pct}%` : '0%',
-        ppeComplianceDelta: '',
-        workersOnFloor: summary.active_workers ?? 0,
-        workersScheduled: summary.total_workers ?? 0,
-        avgResponse: summary.average_resolution_minutes != null ? `${summary.average_resolution_minutes}m` : '—',
-        avgResponseDelta: '',
-        workforce: {
-          totalWorkers: summary.total_workers ?? 0,
-          activeWorkers: summary.active_workers ?? 0,
-          safetyCompliance: summary.camera_coverage_pct ?? 0
-        }
-      };
-    } catch {
-      return emptyMetrics;
+    const summary = await this.getSummary();
+    if (!summary) return emptyMetrics;
+
+    // Backend WorkforceSummary returns nested { overview, attendance, incidents, productivity, camera_coverage }
+    const inc = summary.incidents || {};
+    const ov = summary.overview || {};
+    const camCov = summary.camera_coverage || {};
+
+    const activeInc =
+      inc.open_incidents !== undefined
+        ? inc.open_incidents
+        : Math.max(0, (summary.incidents_count ?? 0) - (summary.resolved_incidents ?? 0));
+
+    const totalInc = inc.total_incidents ?? summary.incidents_count ?? 0;
+    const resolvedInc = inc.resolved_incidents ?? summary.resolved_incidents ?? 0;
+    const covPct = camCov.overall_coverage_pct ?? summary.camera_coverage_pct;
+    const resPct = inc.resolution_rate_pct;
+
+    const activeWorkers = ov.active_workers ?? summary.active_workers ?? 0;
+    const totalWorkers = ov.total_users ?? summary.total_workers ?? 0;
+
+    let avgResponseStr = '—';
+    if (inc.avg_time_to_resolve_hrs != null) {
+      const hrs = Number(inc.avg_time_to_resolve_hrs);
+      avgResponseStr = hrs < 1 ? `${Math.round(hrs * 60)}m` : `${hrs.toFixed(1)}h`;
+    } else if (summary.average_resolution_minutes != null) {
+      avgResponseStr = `${summary.average_resolution_minutes}m`;
     }
+
+    return {
+      activeIncidents: Math.max(0, activeInc),
+      activeIncidentsDelta: totalInc > 0 ? `${resolvedInc} of ${totalInc} resolved` : 'No incidents yet',
+      ppeCompliance: covPct != null ? `${Number(covPct).toFixed(1)}%` : '0%',
+      ppeComplianceDelta:
+        camCov.total_cameras != null
+          ? `${camCov.active_cameras ?? 0}/${camCov.total_cameras} cameras active`
+          : '',
+      resolutionRate: resPct != null ? `${Number(resPct).toFixed(1)}%` : '0%',
+      workersOnFloor: activeWorkers,
+      workersScheduled: totalWorkers,
+      avgResponse: avgResponseStr,
+      avgResponseDelta:
+        inc.avg_time_to_review_hrs != null
+          ? `Avg review ${inc.avg_time_to_review_hrs < 1 ? `${Math.round(inc.avg_time_to_review_hrs * 60)}m` : `${Number(inc.avg_time_to_review_hrs).toFixed(1)}h`}`
+          : '',
+      workforce: {
+        totalWorkers,
+        activeWorkers,
+        safetyCompliance: covPct ?? 0
+      },
+      rawSummary: summary
+    };
   },
 
   async getWorkforceMetrics(timeRange = 'week') {
     if (isMockEnabled('analytics')) return initialWorkforceMetrics;
-    try {
-      return await this.getIncidents();
-    } catch {
-      return [];
-    }
+    return this.getSummary();
   },
 
   async getWorkforceDepartments() {
     if (isMockEnabled('analytics')) return initialWorkforceDepartments;
-    try {
-      return await this.getAttendance();
-    } catch {
-      return [];
-    }
+    return this.getAttendance();
   },
 
   async getIdleTimeZones() {
     if (isMockEnabled('analytics')) return initialIdleTimeZones;
-    try {
-      return await this.getProductivity();
-    } catch {
-      return [];
-    }
+    return this.getProductivity();
   },
 
   async getTrackedWorkers(timeRange = 'Last 4 hours') {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   initialFactory,
   initialMetrics,
@@ -12,22 +12,28 @@ import {
 } from '../data/mockData';
 import {
   incidentService,
+  eventService,
   cameraService,
   sensorService,
   ruleService,
   userService,
   factoryService,
   reportService,
-  analyticsService
+  analyticsService,
+  websocketService
 } from '../services';
 import { API_CONFIG } from '../services/apiClient';
+import { useAuth } from './AuthContext';
 
 const DataContext = createContext();
 
 const EMPTY_FACTORY = {
-  name: 'Plant 1 · Menoufia',
-  shift: 'Day Shift',
-  timezone: 'Africa/Cairo',
+  name: 'Operix Plant',
+  slug: '',
+  shift: 'Active Shift',
+  timezone: 'UTC',
+  evidenceRetentionDays: 90,
+  departments: []
 };
 
 const EMPTY_METRICS = {
@@ -35,19 +41,24 @@ const EMPTY_METRICS = {
   activeIncidentsDelta: '',
   ppeCompliance: '0%',
   ppeComplianceDelta: '',
+  resolutionRate: '0%',
   workersOnFloor: 0,
   workersScheduled: 0,
   avgResponse: '—',
   avgResponseDelta: '',
+  rawSummary: null
 };
 
 const unwrapList = (val) => (Array.isArray(val) ? val : (val?.items || []));
 
 export function DataProvider({ children }) {
   const useMock = API_CONFIG.useMock;
+  const { isAuthenticated, currentUser, isViewer } = useAuth();
+
   const [factory, setFactory] = useState(useMock ? initialFactory : EMPTY_FACTORY);
   const [metrics, setMetrics] = useState(useMock ? initialMetrics : EMPTY_METRICS);
   const [incidents, setIncidents] = useState(useMock ? initialIncidents : []);
+  const [events, setEvents] = useState([]);
   const [cameras, setCameras] = useState(useMock ? initialCameras : []);
   const [sensors, setSensors] = useState(useMock ? initialSensors : []);
   const [rules, setRules] = useState(useMock ? initialRules : []);
@@ -55,63 +66,141 @@ export function DataProvider({ children }) {
   const [notificationTargets, setNotificationTargets] = useState(useMock ? initialNotificationTargets : []);
   const [reports, setReports] = useState(useMock ? initialReports : []);
   const [isLoading, setIsLoading] = useState(false);
+  const [syncError, setSyncError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
-  // Synchronize data via the centralized service layer on mount
-  useEffect(() => {
-    let isMounted = true;
-    async function syncServices() {
-      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('operix_token') : null;
-      if (!useMock && !token) {
-        return;
-      }
-      try {
-        const results = await Promise.allSettled([
-          factoryService.getFactorySettings(),
-          analyticsService.getOverviewMetrics(),
-          incidentService.getIncidents(),
-          cameraService.getCameras(),
-          sensorService.getSensors(),
-          ruleService.getRules(),
-          userService.getUsers(),
-          factoryService.getNotificationTargets(),
-          reportService.getReports()
-        ]);
-
-        if (!isMounted) return;
-        const [factRes, metRes, incRes, camRes, senRes, rulRes, usrRes, notRes, repRes] = results;
-        if (factRes.status === 'fulfilled' && factRes.value) setFactory(factRes.value);
-        if (metRes.status === 'fulfilled' && metRes.value) setMetrics(metRes.value);
-        if (incRes.status === 'fulfilled' && incRes.value) setIncidents(unwrapList(incRes.value));
-        if (camRes.status === 'fulfilled' && camRes.value) setCameras(unwrapList(camRes.value));
-        if (senRes.status === 'fulfilled' && senRes.value) setSensors(unwrapList(senRes.value));
-        if (rulRes.status === 'fulfilled' && rulRes.value) setRules(unwrapList(rulRes.value));
-        if (usrRes.status === 'fulfilled' && usrRes.value) setUsers(unwrapList(usrRes.value));
-        if (notRes.status === 'fulfilled' && notRes.value) setNotificationTargets(unwrapList(notRes.value));
-        if (repRes.status === 'fulfilled' && repRes.value) setReports(unwrapList(repRes.value));
-      } catch (err) {
-        console.warn('Data sync via services warning:', err);
-      }
+  const syncServices = useCallback(async () => {
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('operix_token') : null;
+    if (!useMock && (!isAuthenticated || !token)) {
+      return;
     }
 
+    setIsLoading(true);
+    setSyncError(null);
+
+    try {
+      const canReadUsers = !isViewer;
+      const canReadRules = !isViewer;
+
+      const results = await Promise.allSettled([
+        factoryService.getFactorySettings(),
+        analyticsService.getOverviewMetrics(),
+        incidentService.getIncidents(),
+        cameraService.getCameras(),
+        sensorService.getSensors(),
+        canReadRules ? ruleService.getRules() : Promise.resolve([]),
+        canReadUsers ? userService.getUsers() : Promise.resolve([]),
+        factoryService.getNotificationTargets(),
+        reportService.getReports(),
+        eventService.getEvents({ limit: 30 })
+      ]);
+
+      const [factRes, metRes, incRes, camRes, senRes, rulRes, usrRes, notRes, repRes, evtRes] = results;
+
+      if (factRes.status === 'fulfilled' && factRes.value) setFactory(factRes.value);
+      if (metRes.status === 'fulfilled' && metRes.value) setMetrics(metRes.value);
+      if (incRes.status === 'fulfilled' && incRes.value) setIncidents(unwrapList(incRes.value));
+      if (camRes.status === 'fulfilled' && camRes.value) setCameras(unwrapList(camRes.value));
+      if (senRes.status === 'fulfilled' && senRes.value) setSensors(unwrapList(senRes.value));
+      if (rulRes.status === 'fulfilled' && rulRes.value) setRules(unwrapList(rulRes.value));
+      if (usrRes.status === 'fulfilled' && usrRes.value) setUsers(unwrapList(usrRes.value));
+      if (notRes.status === 'fulfilled' && notRes.value) setNotificationTargets(unwrapList(notRes.value));
+      if (repRes.status === 'fulfilled' && repRes.value) setReports(unwrapList(repRes.value));
+      if (evtRes.status === 'fulfilled' && evtRes.value) setEvents(unwrapList(evtRes.value));
+
+      const networkFailures = results.filter(
+        (r) => r.status === 'rejected' && (r.reason?.isNetworkError || r.reason?.status >= 500)
+      );
+      if (networkFailures.length > 0 && networkFailures.length >= results.length - 2) {
+        setSyncError(networkFailures[0].reason?.message || 'Unable to synchronize with Operix backend.');
+      }
+
+      setLastSyncedAt(new Date());
+    } catch (err) {
+      setSyncError(err?.message || 'Data synchronization failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [useMock, isAuthenticated, isViewer]);
+
+  // Reset state on logout in live mode; sync on login or identity/factory switch
+  useEffect(() => {
+    if (!useMock && !isAuthenticated) {
+      setFactory(EMPTY_FACTORY);
+      setMetrics(EMPTY_METRICS);
+      setIncidents([]);
+      setEvents([]);
+      setCameras([]);
+      setSensors([]);
+      setRules([]);
+      setUsers([]);
+      setNotificationTargets([]);
+      setReports([]);
+      setSyncError(null);
+      setLastSyncedAt(null);
+      return;
+    }
     syncServices();
-    return () => { isMounted = false; };
-  }, [useMock]);
+  }, [useMock, isAuthenticated, currentUser?.user_id, currentUser?.factory_id, syncServices]);
+
+  // Live WebSocket updates for incidents, events, and telemetry
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const unsubscribe = websocketService.on('*', (msg) => {
+      if (!msg || !msg.type || msg.type === 'pong' || msg.type === 'connection_established') return;
+      setLastSyncedAt(new Date());
+      if (
+        msg.type.includes('incident') ||
+        msg.type.includes('event') ||
+        msg.type.includes('alert') ||
+        msg.type.includes('sensor') ||
+        msg.type.includes('camera')
+      ) {
+        syncServices();
+      }
+    });
+    return () => unsubscribe();
+  }, [isAuthenticated, syncServices]);
 
   // Incident methods
-  const resolveIncident = async (id) => {
-    await incidentService.resolveIncident(id);
+  const createIncident = async (payload) => {
+    const created = await incidentService.createIncident(payload);
+    if (created) {
+      setIncidents(prev => [created, ...prev]);
+    }
+    return created;
+  };
+
+  const acknowledgeIncident = async (id) => {
+    const updated = await incidentService.acknowledgeIncident(id);
     setIncidents(prev =>
       prev.map(inc => {
         if (inc.id === id) {
+          return updated && updated.id ? updated : { ...inc, status: 'Under Review' };
+        }
+        return inc;
+      })
+    );
+    return updated;
+  };
+
+  const resolveIncident = async (id, resolutionNote = null) => {
+    const updated = await incidentService.resolveIncident(id, resolutionNote);
+    setIncidents(prev =>
+      prev.map(inc => {
+        if (inc.id === id) {
+          if (updated && updated.id && updated.status) {
+            return updated;
+          }
           return {
             ...inc,
             status: 'Resolved',
             auditTrail: [
-              ...inc.auditTrail,
+              ...(inc.auditTrail || []),
               {
                 time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 text: 'Resolved by user',
-                detail: 'Marked as resolved in dashboard'
+                detail: resolutionNote || 'Marked as resolved in dashboard'
               }
             ]
           };
@@ -119,14 +208,16 @@ export function DataProvider({ children }) {
         return inc;
       })
     );
+    return updated;
   };
 
   // Camera methods
   const toggleCamera = async (id) => {
-    await cameraService.toggleCamera(id);
+    const updated = await cameraService.toggleCamera(id);
     setCameras(prev =>
       prev.map(cam => {
         if (cam.id === id) {
+          if (updated && updated.id && updated.status) return updated;
           const isOnline = cam.status === 'Online';
           return {
             ...cam,
@@ -137,26 +228,30 @@ export function DataProvider({ children }) {
         return cam;
       })
     );
+    return updated;
   };
 
   const updateCamera = async (id, updatedFields) => {
-    await cameraService.updateCamera(id, updatedFields);
+    const updated = await cameraService.updateCamera(id, updatedFields);
     setCameras(prev =>
-      prev.map(cam => (cam.id === id ? { ...cam, ...updatedFields } : cam))
+      prev.map(cam => (cam.id === id ? (updated && updated.id ? updated : { ...cam, ...updatedFields }) : cam))
     );
+    return updated;
   };
 
   const addCamera = async (newCam) => {
-    await cameraService.addCamera(newCam);
-    setCameras(prev => [...prev, newCam]);
+    const created = await cameraService.addCamera(newCam);
+    setCameras(prev => [...prev, created && created.id ? created : newCam]);
+    return created;
   };
 
   // Sensor methods
   const toggleSensor = async (id) => {
-    await sensorService.toggleSensor(id);
+    const updated = await sensorService.toggleSensor(id);
     setSensors(prev =>
       prev.map(sen => {
         if (sen.id === id) {
+          if (updated && updated.id && updated.status) return updated;
           const isOnline = sen.status === 'Online';
           return {
             ...sen,
@@ -167,13 +262,21 @@ export function DataProvider({ children }) {
         return sen;
       })
     );
+    return updated;
   };
 
   const updateSensor = async (id, updatedFields) => {
-    await sensorService.updateSensor(id, updatedFields);
+    const updated = await sensorService.updateSensor(id, updatedFields);
     setSensors(prev =>
-      prev.map(sen => (sen.id === id ? { ...sen, ...updatedFields } : sen))
+      prev.map(sen => (sen.id === id ? (updated && updated.id ? updated : { ...sen, ...updatedFields }) : sen))
     );
+    return updated;
+  };
+
+  const addSensor = async (newSensor) => {
+    const created = await sensorService.addSensor(newSensor);
+    setSensors(prev => [...prev, created && created.id ? created : newSensor]);
+    return created;
   };
 
   // Rule methods
@@ -186,11 +289,16 @@ export function DataProvider({ children }) {
     );
   };
 
+  const createRule = async (newRule) => {
+    const created = await ruleService.createRule(newRule);
+    await syncServices();
+    return created;
+  };
+
   const updateRule = async (id, updatedFields) => {
-    await ruleService.updateRule(id, updatedFields);
-    setRules(prev =>
-      prev.map(r => (r.id === id ? { ...r, ...updatedFields } : r))
-    );
+    const updated = await ruleService.updateRule(id, updatedFields);
+    await syncServices();
+    return updated;
   };
 
   const deleteRule = async (id) => {
@@ -200,15 +308,18 @@ export function DataProvider({ children }) {
 
   // User methods
   const toggleUserAccess = async (id) => {
-    const current = users.find(u => u.id === id);
-    const updated = await userService.toggleUserAccess(id, current);
+    const existing = users.find(u => u.id === id);
+    const updated = await userService.toggleUserAccess(id, existing);
     setUsers(prev =>
       prev.map(u => {
         if (u.id === id) {
-          if (updated && updated.id) return updated;
-          const isActive = u.access === 'Active';
+          if (updated && updated.id && updated.access) {
+            return updated;
+          }
+          const isActive = u.access === 'Active' && u.status === 'Active';
           return {
             ...u,
+            membership_active: !isActive,
             access: isActive ? 'Inactive' : 'Active',
             status: isActive ? 'Disabled' : 'Active'
           };
@@ -216,19 +327,21 @@ export function DataProvider({ children }) {
         return u;
       })
     );
+    return updated;
   };
 
   const inviteUser = async (user) => {
     const res = await userService.inviteUser(user);
-    setUsers(prev => [res, ...prev]);
+    setUsers(prev => [...prev, res]);
     return res;
   };
 
   const updateUserRole = async (id, newRole) => {
     const updated = await userService.updateUserRole(id, newRole);
     setUsers(prev =>
-      prev.map(u => (u.id === id ? (updated?.id ? updated : { ...u, role: newRole }) : u))
+      prev.map(u => (u.id === id ? (updated && updated.id ? updated : { ...u, role: newRole }) : u))
     );
+    return updated;
   };
 
   const deleteUser = async (id) => {
@@ -238,29 +351,36 @@ export function DataProvider({ children }) {
 
   // Notification target methods
   const toggleNotificationTarget = async (id) => {
-    await factoryService.toggleNotificationTarget(id);
-    setNotificationTargets(prev =>
-      prev.map(t => (t.id === id ? { ...t, enabled: !t.enabled } : t))
-    );
+    const res = await factoryService.toggleNotificationTarget(id);
+    if (res?.success) {
+      setNotificationTargets(prev =>
+        prev.map(t => (t.id === id ? { ...t, enabled: !t.enabled } : t))
+      );
+    }
+    return res;
   };
 
   const removeNotificationTarget = async (id) => {
-    await factoryService.removeNotificationTarget(id);
-    setNotificationTargets(prev => prev.filter(t => t.id !== id));
+    const res = await factoryService.removeNotificationTarget(id);
+    if (res?.success) {
+      setNotificationTargets(prev => prev.filter(t => t.id !== id));
+    }
+    return res;
   };
 
   const addNotificationTarget = async (target) => {
     const res = await factoryService.addNotificationTarget(target);
-    setNotificationTargets(prev => [
-      ...prev,
-      res
-    ]);
+    if (res?.success) {
+      setNotificationTargets(prev => [...prev, res]);
+    }
+    return res;
   };
 
   // Factory Settings
   const updateFactorySettings = async (settings) => {
-    await factoryService.updateFactorySettings(settings);
-    setFactory(prev => ({ ...prev, ...settings }));
+    const updated = await factoryService.updateFactorySettings(settings);
+    setFactory(prev => ({ ...prev, ...(updated || settings) }));
+    return updated;
   };
 
   return (
@@ -269,6 +389,9 @@ export function DataProvider({ children }) {
         factory,
         metrics,
         incidents,
+        events,
+        createIncident,
+        acknowledgeIncident,
         resolveIncident,
         cameras,
         toggleCamera,
@@ -277,8 +400,10 @@ export function DataProvider({ children }) {
         sensors,
         toggleSensor,
         updateSensor,
+        addSensor,
         rules,
         toggleRule,
+        createRule,
         updateRule,
         deleteRule,
         users,
@@ -292,7 +417,10 @@ export function DataProvider({ children }) {
         addNotificationTarget,
         reports,
         updateFactorySettings,
-        isLoading
+        isLoading,
+        syncError,
+        lastSyncedAt,
+        refreshData: syncServices
       }}
     >
       {children}

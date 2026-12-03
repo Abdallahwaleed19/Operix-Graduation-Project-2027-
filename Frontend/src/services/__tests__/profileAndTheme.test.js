@@ -29,8 +29,9 @@ async function runTests() {
     }
   }
 
-  // 1. Test authService session structure
+  // 1. Test authService session structure (uses mock auth fixtures)
   console.log('\n[Suite 1: Session User Attributes for Profile]');
+  process.env.VITE_USE_MOCK_DATA = 'true';
   const { authService } = await import('../authService.js');
   const session = await authService.login({ email: 'karim.adel@operix.io', password: 'password123' });
 

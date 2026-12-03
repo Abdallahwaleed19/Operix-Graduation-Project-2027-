@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { roleMatrixData } from '../data/mockData';
 import { authService } from '../services/authService';
+import { API_CONFIG } from '../services/apiClient';
 import { websocketService } from '../services/websocketService';
 
 const AuthContext = createContext();
@@ -12,38 +12,168 @@ export const ROLES = {
   VIEWER: 'Viewer'
 };
 
+export function normalizeRoleLabel(roleOrCode) {
+  const raw = String(roleOrCode || '').toLowerCase().trim();
+  if (raw === 'factory_admin' || raw === 'platform_admin' || raw === 'administrator' || raw === 'admin') {
+    return ROLES.ADMIN;
+  }
+  if (raw === 'factory_manager' || raw === 'manager') {
+    return ROLES.MANAGER;
+  }
+  if (raw === 'safety_supervisor' || raw === 'supervisor') {
+    return ROLES.SUPERVISOR;
+  }
+  if (raw === 'viewer') {
+    return ROLES.VIEWER;
+  }
+  return roleOrCode || ROLES.VIEWER;
+}
+
+/**
+ * Canonical permission matrix aligned with backend FastAPI endpoint guards & RBAC schema.
+ * Note: Frontend checks only control UI visibility; backend remains the source of truth.
+ */
+const ROLE_PERMISSIONS = {
+  [ROLES.ADMIN]: new Set([
+    'dashboard.view',
+    'monitoring.view',
+    'incident.view',
+    'incident.resolve',
+    'evidence.view',
+    'analytics.view',
+    'analytics.per_worker',
+    'report.view',
+    'report.generate',
+    'rule.manage',
+    'device.manage',
+    'user.manage',
+    'roles.view',
+    'roles.assign',
+    'factory.manage',
+    'assistant.use',
+    'assistant.action',
+    'ai.sensitive_data.read'
+  ]),
+  [ROLES.MANAGER]: new Set([
+    'dashboard.view',
+    'monitoring.view',
+    'incident.view',
+    'incident.resolve',
+    'evidence.view',
+    'analytics.view',
+    'report.view',
+    'report.generate',
+    'rule.manage',
+    'device.manage',
+    'user.manage',
+    'roles.view',
+    'roles.assign',
+    'factory.manage',
+    'assistant.use',
+    'assistant.action'
+  ]),
+  [ROLES.SUPERVISOR]: new Set([
+    'dashboard.view',
+    'monitoring.view',
+    'incident.view',
+    'incident.resolve',
+    'evidence.view',
+    'analytics.view',
+    'report.view',
+    'report.generate',
+    'rule.manage',
+    'device.manage',
+    'roles.view',
+    'assistant.use',
+    'assistant.action'
+  ]),
+  [ROLES.VIEWER]: new Set([
+    'dashboard.view',
+    'monitoring.view',
+    'incident.view',
+    'analytics.view',
+    'report.view',
+    'assistant.use'
+  ])
+};
+
 export function AuthProvider({ children }) {
   // Initialize from persistent session if one exists
   const initialSession = authService.getCurrentSession();
 
-  const [currentUser, setCurrentUser] = useState(initialSession ? initialSession.user : null);
+  const [currentUser, setCurrentUser] = useState(
+    initialSession?.user
+      ? { ...initialSession.user, role: normalizeRoleLabel(initialSession.user.role) }
+      : null
+  );
   const [isAuthenticated, setIsAuthenticated] = useState(!!initialSession);
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Restore or validate session on mount
+  // Restore or validate session on mount and listen for 401 unauthorized events
   useEffect(() => {
+    let isMounted = true;
     const session = authService.getCurrentSession();
     if (session && session.user) {
-      setCurrentUser(session.user);
+      setCurrentUser({ ...session.user, role: normalizeRoleLabel(session.user.role) });
       setIsAuthenticated(true);
+
+      // Verify live JWT session against /api/v1/auth/me in non-mock mode
+      if (!API_CONFIG.useMock && session.token) {
+        authService
+          .getMe()
+          .then((me) => {
+            if (!isMounted || !me) return;
+            const resolvedRole = normalizeRoleLabel(me.role || session.user.role);
+            setCurrentUser((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    user_id: me.user_id || prev.user_id,
+                    factory_id: me.factory_id || prev.factory_id,
+                    role: resolvedRole,
+                    role_code: me.role || prev.role_code,
+                    name: me.full_name || prev.name,
+                    full_name: me.full_name || prev.full_name,
+                    email: me.email || prev.email
+                  }
+                : prev
+            );
+          })
+          .catch(() => {
+            // 401 handling is performed centrally in apiClient via operix:unauthorized
+          });
+      }
     } else {
       setCurrentUser(null);
       setIsAuthenticated(false);
     }
+
+    const handleUnauthorized = () => {
+      websocketService.disconnect();
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+    };
+
+    window.addEventListener('operix:unauthorized', handleUnauthorized);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('operix:unauthorized', handleUnauthorized);
+    };
   }, []);
 
   const switchRole = (newRole) => {
     if (!currentUser) return;
+    const normalized = normalizeRoleLabel(newRole);
     const updated = {
       ...currentUser,
-      role: newRole
+      role: normalized
     };
     setCurrentUser(updated);
 
     // Update stored session with switched role
     const session = authService.getCurrentSession();
     if (session) {
-      session.user.role = newRole;
+      session.user.role = normalized;
       const key = 'operix_auth_session';
       if (localStorage.getItem(key)) {
         localStorage.setItem(key, JSON.stringify(session));
@@ -55,30 +185,22 @@ export function AuthProvider({ children }) {
 
   const hasPermission = (permissionCode) => {
     if (!currentUser) return false;
-    const perm = roleMatrixData.find(p => p.code === permissionCode);
-    if (!perm) return false;
-
-    switch (currentUser.role) {
-      case ROLES.ADMIN:
-        return !!perm.admin;
-      case ROLES.MANAGER:
-        return !!perm.manager;
-      case ROLES.SUPERVISOR:
-        return !!perm.supervisor;
-      case ROLES.VIEWER:
-        return !!perm.viewer;
-      default:
-        return false;
-    }
+    const roleLabel = normalizeRoleLabel(currentUser.role);
+    const allowed = ROLE_PERMISSIONS[roleLabel];
+    return allowed ? allowed.has(permissionCode) : false;
   };
 
   const login = async (email, password, keepSignedIn = true) => {
     setAuthLoading(true);
     try {
       const session = await authService.login({ email, password, keepSignedIn });
-      setCurrentUser(session.user);
+      const normalizedUser = {
+        ...session.user,
+        role: normalizeRoleLabel(session.user?.role)
+      };
+      setCurrentUser(normalizedUser);
       setIsAuthenticated(true);
-      return session;
+      return { ...session, user: normalizedUser };
     } finally {
       setAuthLoading(false);
     }
@@ -111,11 +233,14 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const roleLabel = normalizeRoleLabel(currentUser?.role);
+
   return (
     <AuthContext.Provider
       value={{
         currentUser,
-        role: currentUser?.role || 'Guest',
+        role: roleLabel || 'Guest',
+        roleCode: currentUser?.role_code || '',
         switchRole,
         hasPermission,
         isAuthenticated,
@@ -123,10 +248,10 @@ export function AuthProvider({ children }) {
         login,
         logout,
         updateUserProfile,
-        isViewer: currentUser?.role === ROLES.VIEWER,
-        isSupervisor: currentUser?.role === ROLES.SUPERVISOR,
-        isAdmin: currentUser?.role === ROLES.ADMIN,
-        isManager: currentUser?.role === ROLES.MANAGER
+        isViewer: roleLabel === ROLES.VIEWER,
+        isSupervisor: roleLabel === ROLES.SUPERVISOR,
+        isAdmin: roleLabel === ROLES.ADMIN,
+        isManager: roleLabel === ROLES.MANAGER
       }}
     >
       {children}

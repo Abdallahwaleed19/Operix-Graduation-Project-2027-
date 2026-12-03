@@ -1,62 +1,172 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, User, ArrowLeft, LogOut } from 'lucide-react';
+import { useData } from '../../context/DataContext';
+import { useLayout } from '../../context/LayoutContext';
+import { Sun, Moon, User, ArrowLeft, LogOut, Menu, Bell, ChevronDown, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function Navbar({ title, subtitle, rightActions, backTo, backLabel = 'Back to Settings' }) {
   const { isDark, toggleTheme } = useTheme();
-  const { currentUser, logout } = useAuth();
+  const { currentUser, role, logout } = useAuth();
+  const { incidents, factory } = useData();
+  const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
 
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const alertsRef = useRef(null);
+  const profileRef = useRef(null);
+
+  const openIncidents = (incidents || []).filter(
+    (inc) => String(inc.status || '').toLowerCase() !== 'resolved'
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (alertsRef.current && !alertsRef.current.contains(e.target)) {
+        setAlertsOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
-    <>
-      <header className="app-header">
-        <div className="header-left">
-          <div className="header-title-row" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            {backTo && (
-              <button
-                className="btn btn-secondary btn-sm back-nav-btn"
-                onClick={() => navigate(backTo)}
-                title={backLabel}
-                aria-label={backLabel}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '5px 12px',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  borderRadius: 'var(--radius-md)',
-                  cursor: 'pointer',
-                  flexShrink: 0
-                }}
-              >
-                <ArrowLeft size={14} />
-                <span>{backLabel}</span>
-              </button>
-            )}
-            <h1 className="header-page-title">{title}</h1>
-          </div>
-          {subtitle && <p className="header-page-subtitle">{subtitle}</p>}
-        </div>
-
-        <div className="header-right">
-          {/* Dynamic actions passed from page (e.g. Export report, Add camera, etc.) */}
-          {rightActions}
-
-          {/* Theme switcher toggle button */}
+    <header className="app-header">
+      <div className="header-left">
+        <div className="header-title-row">
           <button
-            className="btn-icon"
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            aria-label="Toggle theme"
+            type="button"
+            className="btn-icon mobile-menu-btn"
+            onClick={toggleMobileDrawer}
+            title="Open navigation menu"
+            aria-label="Open navigation menu"
           >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            <Menu size={18} />
           </button>
 
-          {/* User profile avatar */}
+          {backTo && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm back-nav-btn"
+              onClick={() => navigate(backTo)}
+              title={backLabel}
+              aria-label={backLabel}
+            >
+              <ArrowLeft size={14} />
+              <span>{backLabel}</span>
+            </button>
+          )}
+          <h1 className="header-page-title">{title}</h1>
+        </div>
+        {subtitle && <p className="header-page-subtitle">{subtitle}</p>}
+      </div>
+
+      <div className="header-right">
+        {/* Dynamic actions passed from page (e.g. Export report, Add camera, etc.) */}
+        {rightActions}
+
+        {/* Real-time Active Alerts Popover (backed by real incidents from DataContext) */}
+        <div ref={alertsRef} style={{ position: 'relative' }}>
           <button
+            type="button"
+            className="btn-icon"
+            onClick={() => {
+              setAlertsOpen((v) => !v);
+              setProfileMenuOpen(false);
+            }}
+            title="Active Safety Incidents"
+            aria-label="Active Safety Incidents"
+            aria-expanded={alertsOpen}
+            style={{ position: 'relative' }}
+          >
+            <Bell size={17} />
+            {openIncidents.length > 0 && (
+              <span className="header-notif-badge" aria-label={`${openIncidents.length} open incidents`}>
+                {openIncidents.length > 9 ? '9+' : openIncidents.length}
+              </span>
+            )}
+          </button>
+
+          {alertsOpen && (
+            <div className="header-dropdown-menu" role="menu" style={{ width: '310px' }}>
+              <div className="header-dropdown-header">
+                <span style={{ fontWeight: 700, fontSize: '13px' }}>Active Alerts</span>
+                <span className="status-pill neutral" style={{ fontSize: '11px', padding: '2px 8px' }}>
+                  {openIncidents.length} open
+                </span>
+              </div>
+
+              <div className="header-dropdown-list">
+                {openIncidents.length === 0 ? (
+                  <div style={{ padding: '1.25rem', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    No active open incidents for {factory?.name || 'this factory'}.
+                  </div>
+                ) : (
+                  openIncidents.slice(0, 5).map((inc) => (
+                    <button
+                      key={inc.id}
+                      type="button"
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        setAlertsOpen(false);
+                        navigate('/incidents');
+                      }}
+                    >
+                      <AlertTriangle
+                        size={15}
+                        color={inc.severity === 'High' || inc.severity === 'Critical' ? '#EF4444' : '#F59E0B'}
+                        style={{ flexShrink: 0, marginTop: '2px' }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1, textAlign: 'start' }}>
+                        <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {inc.type || inc.event || 'Safety Incident'}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          {inc.severity} · {inc.status}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="header-dropdown-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    setAlertsOpen(false);
+                    navigate('/incidents');
+                  }}
+                >
+                  Open Incidents Console
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Theme switcher toggle button */}
+        <button
+          type="button"
+          className="btn-icon"
+          onClick={toggleTheme}
+          title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        {/* User profile avatar + account menu */}
+        <div ref={profileRef} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            type="button"
             className="user-avatar-btn"
             onClick={() => navigate('/profile')}
             title="User Profile & Settings"
@@ -65,20 +175,66 @@ export default function Navbar({ title, subtitle, rightActions, backTo, backLabe
             {currentUser?.initials || <User size={16} />}
           </button>
 
-          {/* Quick Sign Out button */}
           <button
-            className="btn-icon"
+            type="button"
+            className="header-user-chip"
             onClick={() => {
-              logout();
-              navigate('/login');
+              setProfileMenuOpen((v) => !v);
+              setAlertsOpen(false);
             }}
-            title="Sign out of Operix"
-            aria-label="Sign out"
+            aria-expanded={profileMenuOpen}
+            aria-label="Account menu"
           >
-            <LogOut size={16} />
+            <div className="header-user-meta">
+              <span className="header-user-name">{currentUser?.name || currentUser?.full_name || 'Operix User'}</span>
+              <span className="header-user-role">{role}</span>
+            </div>
+            <ChevronDown size={14} color="var(--text-muted)" />
           </button>
+
+          {profileMenuOpen && (
+            <div className="header-dropdown-menu" role="menu" style={{ width: '240px' }}>
+              <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {currentUser?.name || currentUser?.full_name || 'Operix User'}
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                  {currentUser?.email || ''}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, marginTop: '4px' }}>
+                  {currentUser?.factory || factory?.name || 'Factory Workspace'} · {role}
+                </div>
+              </div>
+
+              <div style={{ padding: '6px' }}>
+                <button
+                  type="button"
+                  className="header-dropdown-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate('/profile');
+                  }}
+                >
+                  <User size={14} />
+                  <span>My Profile</span>
+                </button>
+                <button
+                  type="button"
+                  className="header-dropdown-item danger"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    logout();
+                    navigate('/login');
+                  }}
+                >
+                  <LogOut size={14} />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 }

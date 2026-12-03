@@ -1,103 +1,128 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
-import { ArrowLeft, Trash2, Check } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+
+const EVENT_TYPE_OPTIONS = [
+  { value: 'ppe_violation', label: 'PPE Violation (Helmet / Vest)' },
+  { value: 'restricted_zone_intrusion', label: 'Restricted Zone Intrusion' },
+  { value: 'potential_fatigue', label: 'Potential Fatigue' },
+  { value: 'fall', label: 'Fall Detected' },
+  { value: 'fire', label: 'Fire Detected' },
+  { value: 'smoke', label: 'Smoke Detected' },
+  { value: 'temperature_anomaly', label: 'Temperature Anomaly' },
+  { value: 'source_failure', label: 'Source Failure' }
+];
 
 export default function EditRulePage() {
   const { id } = useParams();
+  const isNew = id === 'new';
   const navigate = useNavigate();
-  const { rules, updateRule, deleteRule } = useData();
+  const { rules, sensors, createRule, updateRule, deleteRule } = useData();
 
-  const rule = rules.find(r => r.id === id) || rules[0] || {
-    id: 'RULE-01',
-    name: 'Helmet compliance',
-    enabled: true,
-    version: 3,
-    ifDetection: {
-      eventType: 'Helmet missing',
-      severity: 'High',
-      minConfidence: 0.80,
-      minDuration: 5,
-      thresholdValue: '—'
-    },
-    inScope: {
-      zone: 'Zone B · Press Line',
-      department: 'Any',
-      sensor: 'None'
-    },
-    thenResult: {
-      notify: true,
-      channels: 'Notify safety supervisor',
-      createAlert: true
+  const existingRule = !isNew ? rules.find((r) => String(r.id) === String(id)) : null;
+
+  const [name, setName] = useState(existingRule?.name || '');
+  const [eventType, setEventType] = useState(existingRule?.event_type || 'ppe_violation');
+  const [severity, setSeverity] = useState(String(existingRule?.severity || 'high').toLowerCase());
+  const [minConfidence, setMinConfidence] = useState(existingRule?.min_confidence ?? 0.8);
+  const [minDuration, setMinDuration] = useState(existingRule?.min_duration_s ?? 0);
+  const [sensorId, setSensorId] = useState(existingRule?.sensor_id || '');
+  const [notify, setNotify] = useState(existingRule?.notify ?? true);
+  const [enabled, setEnabled] = useState(existingRule?.enabled ?? true);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (existingRule) {
+      setName(existingRule.name || '');
+      setEventType(existingRule.event_type || 'ppe_violation');
+      setSeverity(String(existingRule.severity || 'high').toLowerCase());
+      setMinConfidence(existingRule.min_confidence ?? 0.8);
+      setMinDuration(existingRule.min_duration_s ?? 0);
+      setSensorId(existingRule.sensor_id || '');
+      setNotify(existingRule.notify ?? true);
+      setEnabled(existingRule.enabled ?? true);
     }
-  };
+  }, [existingRule?.id]);
 
-  const [name, setName] = useState(rule.name);
-  const [eventType, setEventType] = useState(rule.ifDetection.eventType);
-  const [severity, setSeverity] = useState(rule.ifDetection.severity);
-  const [minConfidence, setMinConfidence] = useState(rule.ifDetection.minConfidence);
-  const [minDuration, setMinDuration] = useState(rule.ifDetection.minDuration);
-  const [thresholdValue, setThresholdValue] = useState(rule.ifDetection.thresholdValue);
-  const [zone, setZone] = useState(rule.inScope.zone);
-  const [department, setDepartment] = useState(rule.inScope.department);
-  const [sensor, setSensor] = useState(rule.inScope.sensor);
-  const [notify, setNotify] = useState(rule.thenResult.notify);
-  const [enabled, setEnabled] = useState(rule.enabled);
-
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateRule(rule.id, {
-      name,
-      enabled,
-      ifDetection: {
-        eventType,
-        severity,
-        minConfidence: parseFloat(minConfidence),
-        minDuration: parseInt(minDuration),
-        thresholdValue
-      },
-      inScope: {
-        zone,
-        department,
-        sensor
-      },
-      thenResult: {
+    setErrorMsg('');
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        event_type: eventType,
+        severity: severity.toLowerCase(),
+        min_confidence: minConfidence !== '' ? parseFloat(minConfidence) : undefined,
+        min_duration_s: minDuration !== '' ? parseInt(minDuration, 10) : 0,
         notify,
-        channels: `${severity} severity · notify`,
-        createAlert: true
+        is_enabled: enabled,
+        ...(sensorId ? { sensor_id: sensorId } : {})
+      };
+      if (isNew) {
+        await createRule(payload);
+      } else {
+        await updateRule(existingRule.id, payload);
       }
-    });
-    navigate('/rules');
-  };
-
-  const handleDelete = () => {
-    if (confirm(`Are you sure you want to delete rule "${rule.name}"?`)) {
-      deleteRule(rule.id);
       navigate('/rules');
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to save safety rule.');
+    } finally {
+      setSaving(false);
     }
   };
+
+  const handleDelete = async () => {
+    if (!existingRule) return;
+    if (!window.confirm(`Are you sure you want to delete rule "${existingRule.name}"?`)) return;
+    setErrorMsg('');
+    try {
+      await deleteRule(existingRule.id);
+      navigate('/rules');
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to delete rule.');
+    }
+  };
+
+  if (!isNew && !existingRule && rules.length > 0) {
+    return (
+      <>
+        <Navbar title="Rule Not Found" backTo="/rules" backLabel="Back to Rules" />
+        <div className="page-container">
+          <div className="operix-card empty-state-box">
+            <span>The requested safety rule could not be found.</span>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
       <Navbar
-        title={`Edit rule · ${rule.name}`}
-        subtitle="Change the event, scope and result of this rule"
-        rightActions={
-          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/rules')}>
-            <ArrowLeft size={14} />
-            Back to rules
-          </button>
-        }
+        title={isNew ? 'Create Safety Rule' : `Edit rule · ${existingRule?.name || ''}`}
+        subtitle="Configure event type, thresholds, and alert notifications"
+        backTo="/rules"
+        backLabel="Back to Rules"
       />
 
       <div className="page-container">
+        {errorMsg && (
+          <div className="inline-feedback-banner error">
+            <AlertCircle size={16} />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <form onSubmit={handleSave} className="grid-2col-settings">
           {/* Left: Rule Logic Fields */}
           <div className="operix-card">
             <h3 className="card-title">Rule logic</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.5rem' }}>
-              When this rule fires, and how severe the result is
+              When this rule fires and how severe the resulting incident is
             </p>
 
             <div className="form-group">
@@ -105,230 +130,132 @@ export default function EditRulePage() {
               <input
                 type="text"
                 className="form-control"
+                placeholder="e.g. Hardhat Compliance Press Line"
                 value={name}
-                onChange={e => setName(e.target.value)}
+                onChange={(e) => setName(e.target.value)}
                 required
               />
             </div>
 
-            {/* IF · DETECTION */}
-            <div style={{ marginTop: '1.75rem', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-light)', textTransform: 'uppercase' }}>
-                IF · DETECTION
-              </span>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Event type</label>
-                <select
-                  className="form-control form-select"
-                  value={eventType}
-                  onChange={e => setEventType(e.target.value)}
-                >
-                  <option value="Helmet missing">Helmet missing</option>
-                  <option value="Unauthorized worker detected">Unauthorized worker detected</option>
-                  <option value="Fatigue score > 80%">Fatigue signs</option>
-                  <option value="Vest missing">Vest missing</option>
-                  <option value="Abnormal temperature">Abnormal temperature</option>
+                <select className="form-control form-select" value={eventType} onChange={(e) => setEventType(e.target.value)}>
+                  {EVENT_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
                 </select>
               </div>
 
               <div className="form-group">
                 <label className="form-label">Severity</label>
-                <select
-                  className="form-control form-select"
-                  value={severity}
-                  onChange={e => setSeverity(e.target.value)}
-                >
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                <select className="form-control form-select" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
                 </select>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
+            <div className="form-grid-3">
               <div className="form-group">
-                <label className="form-label">Min. confidence (optional)</label>
+                <label className="form-label">Min. confidence (0–1)</label>
                 <input
                   type="number"
                   step="0.05"
                   max="1.0"
-                  min="0.5"
+                  min="0.0"
                   className="form-control font-mono"
                   value={minConfidence}
-                  onChange={e => setMinConfidence(e.target.value)}
+                  onChange={(e) => setMinConfidence(e.target.value)}
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label">Min. duration, seconds (optional)</label>
+                <label className="form-label">Min. duration (s)</label>
                 <input
                   type="number"
+                  min="0"
                   className="form-control font-mono"
                   value={minDuration}
-                  onChange={e => setMinDuration(e.target.value)}
+                  onChange={(e) => setMinDuration(e.target.value)}
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label">Threshold value (optional)</label>
-                <input
-                  type="text"
-                  className="form-control font-mono"
-                  value={thresholdValue}
-                  onChange={e => setThresholdValue(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* IN · SCOPE */}
-            <div style={{ marginTop: '1.75rem', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-light)', textTransform: 'uppercase' }}>
-                IN · SCOPE (ALL OPTIONAL)
-              </span>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-              <div className="form-group">
-                <label className="form-label">Zone</label>
-                <select
-                  className="form-control form-select"
-                  value={zone}
-                  onChange={e => setZone(e.target.value)}
-                >
-                  <option value="Zone B · Press Line">Zone B · Press Line</option>
-                  <option value="Zone D · Restricted">Zone D · Restricted</option>
-                  <option value="Zone A · Assembly">Zone A · Assembly</option>
-                  <option value="Zone C · Loading">Zone C · Loading</option>
-                  <option value="Any zone">Any zone</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Department</label>
-                <select
-                  className="form-control form-select"
-                  value={department}
-                  onChange={e => setDepartment(e.target.value)}
-                >
-                  <option value="Any">Any</option>
-                  <option value="Production">Production</option>
-                  <option value="Storage">Storage</option>
-                  <option value="Security">Security</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Sensor</label>
-                <select
-                  className="form-control form-select"
-                  value={sensor}
-                  onChange={e => setSensor(e.target.value)}
-                >
-                  <option value="None">None</option>
-                  <option value="TMP-01">TMP-01 · Boiler</option>
-                  <option value="TMP-02">TMP-02 · Furnace</option>
+                <label className="form-label">Target sensor (optional)</label>
+                <select className="form-control form-select" value={sensorId} onChange={(e) => setSensorId(e.target.value)}>
+                  <option value="">Factory-wide (all)</option>
+                  {sensors.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
                 </select>
               </div>
             </div>
 
-            {/* THEN · RESULT */}
-            <div style={{ marginTop: '1.75rem', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-light)', textTransform: 'uppercase' }}>
-                THEN · RESULT
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '0.5rem' }}>
               <label className="switch-wrapper">
-                <input
-                  type="checkbox"
-                  className="switch-input"
-                  checked={notify}
-                  onChange={e => setNotify(e.target.checked)}
-                />
+                <input type="checkbox" className="switch-input" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
                 <span className="switch-slider" />
               </label>
               <span style={{ fontSize: '13px', fontWeight: 600 }}>
-                Notify · create an alert when the rule fires
+                Notify · dispatch alerts when rule fires
               </span>
             </div>
           </div>
 
-          {/* Right Column: Summary Box & Actions */}
-          <div className="operix-card">
+          {/* Right Column: Summary & Actions */}
+          <div className="operix-card" style={{ height: 'fit-content' }}>
             <h3 className="card-title">Summary</h3>
-            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>
-              How the rule reads
-            </p>
+            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>Rule preview</p>
 
-            {/* Live Summary Box */}
-            <div style={{
-              backgroundColor: 'var(--bg-active-nav)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '10px',
-              padding: '1.25rem',
-              marginBottom: '1.5rem'
-            }}>
+            <div style={{ backgroundColor: 'var(--bg-active-nav)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1.25rem', marginBottom: '1.5rem' }}>
               <div style={{ fontWeight: 800, fontSize: '14.5px', marginBottom: '1rem', color: 'var(--text-primary)' }}>
-                {name}
+                {name || 'Untitled Rule'}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr', rowGap: '10px', fontSize: '13px' }}>
-                <span style={{ fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.05em' }}>IF</span>
-                <span style={{ color: 'var(--text-primary)' }}>
-                  {eventType} · confidence ≥ {minConfidence} · for {minDuration} s
-                </span>
+              <div style={{ display: 'grid', gridTemplateColumns: '55px 1fr', rowGap: '8px', fontSize: '13px' }}>
+                <span style={{ fontWeight: 800, color: 'var(--primary)' }}>IF</span>
+                <span>{eventType.replace(/_/g, ' ')} · conf ≥ {minConfidence} · {minDuration}s</span>
 
-                <span style={{ fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.05em' }}>IN</span>
-                <span style={{ color: 'var(--text-primary)' }}>{zone}</span>
+                <span style={{ fontWeight: 800, color: 'var(--primary)' }}>IN</span>
+                <span>{sensorId ? (sensors.find((s) => s.id === sensorId)?.name || 'Sensor') : 'Factory Wide'}</span>
 
-                <span style={{ fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.05em' }}>THEN</span>
-                <span style={{ color: 'var(--text-primary)' }}>{severity} severity · notify</span>
+                <span style={{ fontWeight: 800, color: 'var(--primary)' }}>THEN</span>
+                <span>{severity.toUpperCase()} severity · {notify ? 'notify' : 'log only'}</span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <span style={{ fontWeight: 600, fontSize: '13.5px' }}>Enabled</span>
               <label className="switch-wrapper">
-                <input
-                  type="checkbox"
-                  className="switch-input"
-                  checked={enabled}
-                  onChange={e => setEnabled(e.target.checked)}
-                />
+                <input type="checkbox" className="switch-input" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
                 <span className="switch-slider" />
               </label>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', fontSize: '13px', color: 'var(--text-muted)' }}>
-              <span>Version</span>
-              <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{rule.version}</span>
-            </div>
+            {!isNew && existingRule && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', fontSize: '13px', color: 'var(--text-muted)' }}>
+                <span>Version</span>
+                <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>v{existingRule.version || 1}</span>
+              </div>
+            )}
 
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '1rem' }}>
-              <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                Save rule
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '0.75rem' }}>
+              <button type="submit" disabled={saving} className="btn btn-primary" style={{ flex: 1 }}>
+                {saving ? 'Saving...' : isNew ? 'Create rule' : 'Save rule'}
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => navigate('/rules')}
-              >
+              <button type="button" className="btn btn-secondary" onClick={() => navigate('/rules')}>
                 Cancel
               </button>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-danger-outline"
-              style={{ width: '100%' }}
-              onClick={handleDelete}
-            >
-              Delete rule
-            </button>
+            {!isNew && existingRule && (
+              <button type="button" className="btn btn-danger-outline" style={{ width: '100%' }} onClick={handleDelete}>
+                Delete rule
+              </button>
+            )}
           </div>
         </form>
       </div>

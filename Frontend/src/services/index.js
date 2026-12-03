@@ -7,6 +7,7 @@
 
 export { apiClient, API_CONFIG, isMockEnabled } from './apiClient';
 export { incidentService } from './incidentService';
+export { eventService } from './eventService';
 export { cameraService } from './cameraService';
 export { sensorService } from './sensorService';
 export { ruleService } from './ruleService';

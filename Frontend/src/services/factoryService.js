@@ -1,28 +1,36 @@
-import apiClient, { isMockEnabled } from './apiClient';
-import { initialFactory, initialNotificationTargets } from '../data/mockData';
+import apiClient, { isMockEnabled } from './apiClient.js';
+import { initialFactory, initialNotificationTargets } from '../data/mockData.js';
+
+export function mapBackendFactory(f) {
+  if (!f) return null;
+  return {
+    id: f.id,
+    name: f.name,
+    slug: f.slug,
+    shift: f.shift || 'Day Shift',
+    location: f.slug || 'Factory Plant',
+    status: f.status,
+    timezone: f.timezone || 'UTC',
+    evidenceRetentionDays: f.evidence_retention_days || 90,
+    evidence_retention_days: f.evidence_retention_days || 90,
+    retentionDays: f.evidence_retention_days || 90,
+    created_at: f.created_at,
+    updated_at: f.updated_at,
+    departments: []
+  };
+}
 
 /**
  * Factory Plant Configuration & Notification Targets Service
- * Connects to FastAPI endpoint `/api/v1/factories/current`
+ * Connects to FastAPI `/api/v1/factories/current`
  */
 export const factoryService = {
   async getFactorySettings() {
     if (isMockEnabled('factory')) {
       return { ...initialFactory };
     }
-    // Real backend endpoint: GET /api/v1/factories/current
-    const res = await apiClient.get('/api/v1/factories/current');
-    // Normalize to shape DataContext expects: { name, shift, timezone, ... }
-    if (res && res.name) {
-      return {
-        name: res.name,
-        shift: res.shift || 'Day Shift',
-        timezone: res.timezone || 'Africa/Cairo',
-        id: res.id,
-        status: res.status,
-      };
-    }
-    return res;
+    const data = await apiClient.get('/api/v1/factories/current');
+    return mapBackendFactory(data);
   },
 
   async updateFactorySettings(settings) {
@@ -30,15 +38,21 @@ export const factoryService = {
       Object.assign(initialFactory, settings);
       return { success: true, ...initialFactory };
     }
-    // No PATCH endpoint exists yet — silently skip to avoid errors
-    return { success: false, message: 'Factory update endpoint not yet available.' };
+    const body = {};
+    if (settings.name !== undefined) body.name = settings.name;
+    if (settings.timezone !== undefined) body.timezone = settings.timezone;
+    const retention = settings.evidence_retention_days ?? settings.evidenceRetentionDays ?? settings.retentionDays;
+    if (retention !== undefined) body.evidence_retention_days = parseInt(retention, 10);
+
+    const data = await apiClient.patch('/api/v1/factories/current', body);
+    return mapBackendFactory(data);
   },
 
   async getNotificationTargets() {
     if (isMockEnabled('factory')) {
       return [...initialNotificationTargets];
     }
-    // No notification target endpoint exists yet — return empty array
+    // Notification target CRUD endpoints are not part of Phase 5 /factories/current
     return [];
   },
 
@@ -50,7 +64,7 @@ export const factoryService = {
       }
       return { success: true, id };
     }
-    return { success: false };
+    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
   },
 
   async addNotificationTarget(targetPayload) {
@@ -62,7 +76,7 @@ export const factoryService = {
       initialNotificationTargets.push(newTarget);
       return { success: true, ...newTarget };
     }
-    return { success: false };
+    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
   },
 
   async removeNotificationTarget(id) {
@@ -71,7 +85,7 @@ export const factoryService = {
       if (idx !== -1) initialNotificationTargets.splice(idx, 1);
       return { success: true, id };
     }
-    return { success: false };
+    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
   }
 };
 

@@ -1,13 +1,77 @@
 import apiClient, { isMockEnabled } from './apiClient.js';
 import { initialIncidents, initialShiftIncidents } from '../data/mockData.js';
 
+function formatIncidentLabel(val) {
+  if (!val) return 'Unknown';
+  return String(val)
+    .split('_')
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+export function mapBackendIncident(inc) {
+  if (!inc) return null;
+  const stateLower = String(inc.state || '').toLowerCase();
+  let status = 'Open';
+  if (stateLower === 'resolved') status = 'Resolved';
+  else if (stateLower === 'under_review') status = 'Under Review';
+
+  const severity = inc.severity
+    ? inc.severity.charAt(0).toUpperCase() + inc.severity.slice(1).toLowerCase()
+    : 'Medium';
+
+  const auditTrail = [];
+  if (inc.opened_at) {
+    auditTrail.push({
+      time: new Date(inc.opened_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text: 'Incident opened',
+      detail: `${formatIncidentLabel(inc.incident_type)} (${severity})`
+    });
+  }
+  if (inc.reviewed_at) {
+    auditTrail.push({
+      time: new Date(inc.reviewed_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text: 'Acknowledged / Under review',
+      detail: inc.reviewed_by ? `By ${String(inc.reviewed_by).slice(0, 8)}` : 'Safety team review'
+    });
+  }
+  if (inc.resolved_at) {
+    auditTrail.push({
+      time: new Date(inc.resolved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text: 'Resolved',
+      detail: inc.resolution_note || 'Marked as resolved'
+    });
+  }
+
+  return {
+    id: inc.id,
+    factory_id: inc.factory_id,
+    incident_type: inc.incident_type,
+    type: formatIncidentLabel(inc.incident_type),
+    severity,
+    state: inc.state,
+    status,
+    opened_at: inc.opened_at,
+    last_event_at: inc.last_event_at,
+    time: inc.opened_at ? new Date(inc.opened_at).toLocaleString() : '—',
+    zone: 'Monitored Zone',
+    camera: 'Factory Vision',
+    resolution_note: inc.resolution_note || '',
+    reviewed_by: inc.reviewed_by,
+    resolved_by: inc.resolved_by,
+    updated_at: inc.updated_at,
+    auditTrail
+  };
+}
+
 /**
  * Incidents & Vision Evidence Service
  * Connects to FastAPI `/api/v1/incidents` and `/api/v1/evidence`
  */
 export const incidentService = {
   /**
-   * Fetch incidents list with optional status/severity filters
+   * GET /api/v1/incidents
+   * Fetch incidents list with optional state/severity/incident_type/pagination filters
    */
   async getIncidents(filters = {}) {
     if (isMockEnabled('incidents')) {
@@ -22,25 +86,97 @@ export const incidentService = {
     }
 
     const params = new URLSearchParams();
-    if (filters.status && filters.status !== 'All') params.set('status', filters.status);
-    if (filters.severity && filters.severity !== 'All') params.set('severity', filters.severity);
-    return apiClient.get(`/api/v1/incidents${params.toString() ? `?${params}` : ''}`);
+    if (filters.state) params.set('state', filters.state.toLowerCase());
+    else if (filters.status && filters.status !== 'All') {
+      const s = filters.status.toLowerCase();
+      if (s === 'resolved') params.set('state', 'resolved');
+      else if (s === 'under review') params.set('state', 'under_review');
+    }
+    if (filters.severity && filters.severity !== 'All') params.set('severity', filters.severity.toLowerCase());
+    if (filters.incident_type) params.set('incident_type', filters.incident_type);
+    if (filters.limit) params.set('limit', String(filters.limit));
+    if (filters.offset) params.set('offset', String(filters.offset));
+
+    const data = await apiClient.get(`/api/v1/incidents${params.toString() ? `?${params}` : ''}`);
+    const items = data?.items || (Array.isArray(data) ? data : []);
+    return items.map(mapBackendIncident);
   },
 
   /**
+   * GET /api/v1/incidents/{incident_id}
    * Fetch single incident details
    */
   async getIncidentById(id) {
     if (isMockEnabled('incidents')) {
       return initialIncidents.find(i => i.id === id) || null;
     }
-    return apiClient.get(`/api/v1/incidents/${id}`);
+    const data = await apiClient.get(`/api/v1/incidents/${id}`);
+    return mapBackendIncident(data);
   },
 
   /**
+   * POST /api/v1/incidents
+   * Create a new incident
+   */
+  async createIncident({ incident_type, severity = 'medium' }) {
+    if (isMockEnabled('incidents')) {
+      const created = {
+        id: `INC-${Date.now()}`,
+        type: formatIncidentLabel(incident_type),
+        severity: formatIncidentLabel(severity),
+        status: 'Open',
+        time: new Date().toLocaleTimeString(),
+        auditTrail: [{ time: 'Now', text: 'Incident created', detail: incident_type }]
+      };
+      initialIncidents.unshift(created);
+      return created;
+    }
+    const data = await apiClient.post('/api/v1/incidents', {
+      incident_type,
+      severity: String(severity).toLowerCase()
+    });
+    return mapBackendIncident(data);
+  },
+
+  /**
+   * PATCH /api/v1/incidents/{incident_id}
+   * Update incident severity or resolution note
+   */
+  async updateIncident(id, { severity, resolution_note } = {}) {
+    if (isMockEnabled('incidents')) {
+      const inc = initialIncidents.find(i => i.id === id);
+      if (inc) {
+        if (severity) inc.severity = severity;
+        if (resolution_note !== undefined) inc.resolution_note = resolution_note;
+      }
+      return inc;
+    }
+    const body = {};
+    if (severity) body.severity = String(severity).toLowerCase();
+    if (resolution_note !== undefined) body.resolution_note = resolution_note;
+    const data = await apiClient.patch(`/api/v1/incidents/${id}`, body);
+    return mapBackendIncident(data);
+  },
+
+  /**
+   * PATCH /api/v1/incidents/{incident_id}/acknowledge
+   * Acknowledge incident (transitions to under_review)
+   */
+  async acknowledgeIncident(id) {
+    if (isMockEnabled('incidents')) {
+      const inc = initialIncidents.find(i => i.id === id);
+      if (inc) inc.status = 'Under Review';
+      return { success: true, id };
+    }
+    const data = await apiClient.patch(`/api/v1/incidents/${id}/acknowledge`);
+    return mapBackendIncident(data);
+  },
+
+  /**
+   * PATCH /api/v1/incidents/{incident_id}/resolve
    * Mark incident as resolved
    */
-  async resolveIncident(id) {
+  async resolveIncident(id, resolution_note = null) {
     if (isMockEnabled('incidents')) {
       const inc = initialIncidents.find(i => i.id === id);
       if (inc) {
@@ -48,22 +184,24 @@ export const incidentService = {
         inc.auditTrail.push({
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           text: 'Resolved by user',
-          detail: 'Marked as resolved in dashboard'
+          detail: resolution_note || 'Marked as resolved in dashboard'
         });
       }
       return { success: true, id };
     }
-    return apiClient.post(`/api/v1/incidents/${id}/resolve`);
+    const body = resolution_note ? { resolution_note } : {};
+    const data = await apiClient.patch(`/api/v1/incidents/${id}/resolve`, body);
+    return mapBackendIncident(data);
   },
 
   /**
-   * Fetch shift incident distribution
+   * Fetch shift incident distribution (via /api/v1/analytics/incidents)
    */
   async getShiftIncidents() {
     if (isMockEnabled('incidents')) {
       return initialShiftIncidents;
     }
-    return apiClient.get('/api/v1/analytics/shift-incidents');
+    return apiClient.get('/api/v1/analytics/incidents');
   },
 
   // -------------------------------------------------------------

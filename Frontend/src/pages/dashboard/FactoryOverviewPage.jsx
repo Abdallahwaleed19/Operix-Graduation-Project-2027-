@@ -4,95 +4,129 @@ import MetricCard from '../../components/common/MetricCard';
 import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
 import { useData } from '../../context/DataContext';
+import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Download } from 'lucide-react';
+import { ArrowRight, Download, RefreshCw, AlertCircle, Camera } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
-  const { factory, metrics, incidents, cameras, sensors } = useData();
+  const { factory, metrics, incidents, cameras, sensors, isLoading, syncError, refreshData } = useData();
+  const { hasPermission } = useAuth();
   const navigate = useNavigate();
 
   const totalSources = (cameras?.length || 0) + (sensors?.length || 0);
   const onlineSources =
-    (cameras?.filter(c => c.status === 'Online' || c.status === 'available')?.length || 0) +
-    (sensors?.filter(s => s.status === 'Online' || s.status === 'available')?.length || 0);
+    (cameras?.filter(c => c.status === 'Online' || c.raw_status === 'available')?.length || 0) +
+    (sensors?.filter(s => s.status === 'Online' || s.raw_status === 'available')?.length || 0);
 
-  const recentIncidents = (incidents || []).slice(0, 4);
+  const recentIncidents = (incidents || []).slice(0, 5);
   const featuredCameras = (cameras || []).slice(0, 3);
-
-  const handleExport = () => {
-    navigate('/reports');
-  };
+  const showSkeleton = isLoading && incidents.length === 0 && cameras.length === 0;
 
   return (
     <>
       <Navbar
         title="Factory Overview"
-        subtitle={`${factory.name || 'Plant 1 · Menoufia'} · ${factory.shift || 'Day Shift'}`}
+        subtitle={`${factory.name || 'Operix Plant'} · ${factory.timezone || 'UTC'}`}
         rightActions={
-          <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span className="header-pill-info">
-              <span className="badge-dot" />
+              <span
+                className="badge-dot"
+                style={{ backgroundColor: totalSources > 0 && onlineSources > 0 ? '#10B981' : '#94A3B8' }}
+              />
               {totalSources > 0 ? `${onlineSources} of ${totalSources} sources online` : '0 sources configured'}
             </span>
-            <button className="btn btn-primary" onClick={handleExport}>
-              <Download size={15} />
-              Export report
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => refreshData()}
+              disabled={isLoading}
+              title="Refresh dashboard telemetry"
+            >
+              <RefreshCw size={14} className={isLoading ? 'spin-anim' : ''} />
+              <span>Refresh</span>
             </button>
-          </>
+
+            {hasPermission('report.view') && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/reports')}>
+                <Download size={14} />
+                <span>Reports</span>
+              </button>
+            )}
+          </div>
         }
       />
 
       <div className="page-container">
-        {/* Top 4 KPI Metrics */}
-        <div className="metrics-grid">
-          <MetricCard
-            label="Active incidents"
-            value={metrics.activeIncidents}
-            delta={metrics.activeIncidentsDelta}
-            deltaType="danger"
-          />
-          <MetricCard
-            label="PPE compliance"
-            value={metrics.ppeCompliance}
-            delta={metrics.ppeComplianceDelta}
-            deltaType="up"
-          />
-          <MetricCard
-            label="Workers on floor"
-            value={metrics.workersOnFloor}
-            subValue={`of ${metrics.workersScheduled} scheduled`}
-            delta=""
-          />
-          <MetricCard
-            label="Average response"
-            value={metrics.avgResponse}
-            delta={metrics.avgResponseDelta}
-            deltaType="down"
-          />
-        </div>
+        {syncError && (
+          <div className="inline-feedback-banner error">
+            <AlertCircle size={16} />
+            <span style={{ flex: 1 }}>{syncError}</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => refreshData()}>
+              Retry
+            </button>
+          </div>
+        )}
 
-        {/* Shift Trends & Latest Alerts */}
+        {/* Top 4 KPI Metrics */}
+        {showSkeleton ? (
+          <div className="metrics-grid">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="metric-card skeleton-card" style={{ height: '108px' }} />
+            ))}
+          </div>
+        ) : (
+          <div className="metrics-grid">
+            <MetricCard
+              label="Open incidents"
+              value={metrics.activeIncidents}
+              delta={metrics.activeIncidentsDelta}
+              deltaType={metrics.activeIncidents > 0 ? 'danger' : 'subtle'}
+            />
+            <MetricCard
+              label="Camera coverage"
+              value={metrics.ppeCompliance}
+              delta={metrics.ppeComplianceDelta}
+              deltaType="up"
+            />
+            <MetricCard
+              label="Active team members"
+              value={metrics.workersOnFloor}
+              subValue={`of ${metrics.workersScheduled} total`}
+              delta=""
+            />
+            <MetricCard
+              label="Avg. resolution time"
+              value={metrics.avgResponse}
+              delta={metrics.avgResponseDelta}
+              deltaType="subtle"
+            />
+          </div>
+        )}
+
+        {/* Trends & Latest Incidents */}
         <div className="grid-2col-dashboard">
-          {/* Incidents over the shift chart */}
+          {/* Incidents trend chart */}
           <div className="operix-card">
             <div className="card-header-flex">
               <div>
-                <h3 className="card-title">Incidents over the shift</h3>
-                <span className="card-subtitle">06:00 – 14:00</span>
+                <h3 className="card-title">Incidents timeline</h3>
+                <span className="card-subtitle">Distribution across recorded incidents</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
                 <span className="badge-dot" style={{ backgroundColor: '#3B6280' }} />
-                <span>Incidents</span>
+                <span>Incidents ({incidents.length})</span>
               </div>
             </div>
 
             <IncidentsShiftChart incidents={incidents} />
           </div>
 
-          {/* Latest Alerts */}
+          {/* Latest Alerts / Incidents */}
           <div className="operix-card">
             <div className="card-header-flex">
-              <h3 className="card-title">Latest alerts</h3>
+              <h3 className="card-title">Latest incidents</h3>
               <Link
                 to="/incidents"
                 style={{
@@ -108,26 +142,45 @@ export default function FactoryOverviewPage() {
               </Link>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.5rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '0.25rem' }}>
               {recentIncidents.length === 0 ? (
-                <div style={{ padding: '1.5rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-                  No incidents recorded in database yet.
+                <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
+                  <span>No incidents recorded in database yet.</span>
                 </div>
               ) : (
                 recentIncidents.map((inc) => {
-                  const color = inc.severity === 'High' || inc.severity === 'critical' ? '#EF4444' : '#F59E0B';
+                  const sev = String(inc.severity || '').toLowerCase();
+                  const color = sev === 'critical' || sev === 'high' ? '#EF4444' : sev === 'medium' ? '#F59E0B' : '#10B981';
                   return (
-                    <div key={inc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                        <span className="badge-dot" style={{ backgroundColor: color, marginTop: '6px' }} />
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{inc.title || inc.event_type}</div>
+                    <div
+                      key={inc.id}
+                      onClick={() => navigate('/incidents')}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.15s ease'
+                      }}
+                      className="hover-row-subtle"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
+                        <span className="badge-dot" style={{ backgroundColor: color, marginTop: '6px', flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {inc.type || inc.event || inc.incident_type}
+                          </div>
                           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            {inc.zone || 'Factory Floor'} · {inc.timestamp || inc.created_at || ''}
+                            {inc.zone || inc.location || 'Factory Floor'} · {inc.time || inc.timestamp || ''}
                           </div>
                         </div>
                       </div>
-                      <span className="badge-dot" style={{ backgroundColor: color }} />
+                      <span className={`status-pill ${String(inc.status || '').toLowerCase().replace(/\s+/g, '-')}`} style={{ flexShrink: 0 }}>
+                        {inc.status}
+                      </span>
                     </div>
                   );
                 })
@@ -138,28 +191,41 @@ export default function FactoryOverviewPage() {
 
         {/* Live Operations Section */}
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Live Operations
+              Configured Camera Sources
             </span>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              {featuredCameras.length} featured sources
-            </span>
+            <Link to="/monitoring" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--primary)' }}>
+              Open Live Monitoring ({cameras.length}) &rarr;
+            </Link>
           </div>
 
           {featuredCameras.length === 0 ? (
-            <div className="operix-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-              No cameras configured in database yet. Add cameras from Settings &rarr; Cameras.
+            <div className="operix-card empty-state-box" style={{ padding: '2.25rem' }}>
+              <Camera size={26} color="var(--text-light)" />
+              <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                No cameras configured in database yet.
+              </span>
+              {hasPermission('device.manage') && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => navigate('/settings/cameras')}
+                >
+                  Configure Cameras
+                </button>
+              )}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.25rem' }}>
+            <div className="responsive-grid-3">
               {featuredCameras.map((cam) => (
                 <CameraFeedCard
                   key={cam.id}
-                  camId={cam.code || cam.id}
-                  title={cam.name || cam.zone || 'Camera'}
-                  isLive={cam.status === 'Online' || cam.status === 'available'}
-                  timestamp={`${cam.zone || 'Plant 1 · Menoufia'}`}
+                  camId={cam.type || 'CCTV'}
+                  title={cam.name}
+                  isLive={cam.status === 'Online'}
+                  isThermal={cam.type === 'Thermal'}
+                  timestamp={`${cam.location || 'Factory Floor'} · ${cam.status}`}
                   detections={[]}
                 />
               ))}

@@ -1,9 +1,49 @@
-import apiClient, { isMockEnabled } from './apiClient';
-import { initialCameras } from '../data/mockData';
+import apiClient, { isMockEnabled } from './apiClient.js';
+import { initialCameras } from '../data/mockData.js';
+
+export function mapBackendCamera(c) {
+  if (!c) return null;
+  const isOnline = c.is_active && String(c.status || '').toLowerCase() !== 'unavailable';
+  return {
+    id: c.id,
+    factory_id: c.factory_id,
+    department_id: c.department_id,
+    name: c.name,
+    type: c.camera_type === 'thermal' ? 'Thermal' : 'CCTV',
+    camera_type: c.camera_type,
+    location: c.location_label || 'Factory Floor',
+    location_label: c.location_label || '',
+    department: c.department_id ? `Dept ${String(c.department_id).slice(0, 8)}` : 'General',
+    zone: c.location_label || 'Monitored Zone',
+    streamUrl: c.stream_url_ref,
+    stream_url_ref: c.stream_url_ref,
+    status: c.is_active ? (isOnline ? 'Online' : 'Recovering') : 'Disabled',
+    raw_status: c.status,
+    status_since: c.status_since || c.updated_at || null,
+    is_active: Boolean(c.is_active),
+    activeDetections: Boolean(c.is_active),
+    created_at: c.created_at,
+    updated_at: c.updated_at
+  };
+}
+
+function normalizeCameraPayload(payload) {
+  const body = {};
+  if (payload.name !== undefined) body.name = payload.name;
+  if (payload.camera_type !== undefined) body.camera_type = String(payload.camera_type).toLowerCase();
+  else if (payload.type !== undefined) body.camera_type = String(payload.type).toLowerCase() === 'thermal' ? 'thermal' : 'cctv';
+  if (payload.location_label !== undefined) body.location_label = payload.location_label;
+  else if (payload.location !== undefined) body.location_label = payload.location;
+  if (payload.stream_url_ref !== undefined) body.stream_url_ref = payload.stream_url_ref;
+  else if (payload.streamUrl !== undefined) body.stream_url_ref = payload.streamUrl;
+  if (payload.department_id !== undefined && payload.department_id) body.department_id = payload.department_id;
+  if (payload.is_active !== undefined) body.is_active = Boolean(payload.is_active);
+  return body;
+}
 
 /**
  * Camera Streams Service
- * Connects to FastAPI endpoint `/devices/cameras`
+ * Connects to FastAPI endpoint `/api/v1/devices/cameras`
  */
 export const cameraService = {
   async getCameras(filters = {}) {
@@ -17,15 +57,25 @@ export const cameraService = {
       }
       return result;
     }
-    const params = new URLSearchParams(filters).toString();
-    return apiClient.get(`/devices/cameras${params ? `?${params}` : ''}`);
+
+    const params = new URLSearchParams();
+    if (filters.status && filters.status !== 'All') params.set('status', filters.status.toLowerCase());
+    if (filters.is_active !== undefined) params.set('is_active', String(filters.is_active));
+    if (filters.department_id) params.set('department_id', filters.department_id);
+    if (filters.limit) params.set('limit', String(filters.limit));
+    if (filters.offset) params.set('offset', String(filters.offset));
+
+    const data = await apiClient.get(`/api/v1/devices/cameras${params.toString() ? `?${params}` : ''}`);
+    const items = data?.items || (Array.isArray(data) ? data : []);
+    return items.map(mapBackendCamera);
   },
 
   async getCameraById(id) {
     if (isMockEnabled('cameras')) {
       return initialCameras.find(c => c.id === id) || null;
     }
-    return apiClient.get(`/devices/cameras/${id}`);
+    const data = await apiClient.get(`/api/v1/devices/cameras/${id}`);
+    return mapBackendCamera(data);
   },
 
   async toggleCamera(id) {
@@ -38,7 +88,8 @@ export const cameraService = {
       }
       return { success: true, id };
     }
-    return apiClient.post(`/devices/cameras/${id}/toggle`);
+    const data = await apiClient.post(`/api/v1/devices/cameras/${id}/toggle`);
+    return mapBackendCamera(data);
   },
 
   async updateCamera(id, updatedFields) {
@@ -49,7 +100,8 @@ export const cameraService = {
       }
       return { success: true, ...cam };
     }
-    return apiClient.patch(`/devices/cameras/${id}`, updatedFields);
+    const data = await apiClient.patch(`/api/v1/devices/cameras/${id}`, normalizeCameraPayload(updatedFields));
+    return mapBackendCamera(data);
   },
 
   async addCamera(newCam) {
@@ -57,7 +109,14 @@ export const cameraService = {
       initialCameras.push(newCam);
       return { success: true, ...newCam };
     }
-    return apiClient.post('/devices/cameras', newCam);
+    const payload = normalizeCameraPayload({
+      camera_type: 'cctv',
+      stream_url_ref: newCam.stream_url_ref || newCam.streamUrl || 'rtsp://placeholder.local/stream',
+      is_active: true,
+      ...newCam
+    });
+    const data = await apiClient.post('/api/v1/devices/cameras', payload);
+    return mapBackendCamera(data);
   }
 };
 

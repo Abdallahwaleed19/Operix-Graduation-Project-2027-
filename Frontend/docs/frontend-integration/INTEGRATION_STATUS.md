@@ -1,7 +1,8 @@
 # Operix Integration Status
 
-**Last Updated:** 2026-11-25  
-**Frontend Dual-Mode:** `VITE_USE_MOCK_DATA=false` (Connected Modules Live)
+**Last Updated:** 2026-11-25 (Phase 5 Complete)  
+**Backend Base Commit:** `be13c9f` (`b9e1911` Phase 5 Operational APIs)  
+**Frontend Dual-Mode:** `VITE_USE_MOCK_DATA=false` (All Phase 4 & Phase 5 Modules Live)
 
 ---
 
@@ -9,6 +10,10 @@
 
 | Module | Frontend Service | Backend Router | Status |
 | :--- | :--- | :--- | :--- |
+| **S-1: Core Authentication** | `authService.js`, `apiClient.js` | `/api/v1/auth/*` (`login`, `me`, `refresh`, `logout`, `ws-ticket`) | **Connected** |
+| **S-2: Incidents CRUD** | `incidentService.js` | `/api/v1/incidents/*` (`GET`, `POST`, `PATCH`, `acknowledge`, `resolve`) | **Connected** |
+| **S-3: Cameras & Sensors** | `cameraService.js`, `sensorService.js` | `/api/v1/devices/cameras/*`, `/api/v1/devices/sensors/*` (+ `/readings`) | **Connected** |
+| **S-4: Users, Roles & Factory** | `userService.js`, `factoryService.js` | `/api/v1/users/*`, `/api/v1/roles/*`, `/api/v1/factories/current` | **Connected** |
 | **A. Analytics** | `analyticsService.js` | `/api/v1/analytics/*` (6 endpoints) | **Connected** |
 | **B. AI Assistant & Actions** | `assistantService.js` | `/api/v1/assistant/*` (5 endpoints) | **Connected** |
 | **C. Reports** | `reportService.js` | `/api/v1/reports/*` (4 endpoints) | **Connected** |
@@ -18,19 +23,10 @@
 
 ---
 
-## 2. Pending Backend Dependencies (UI-Only Preparation)
-
-| Module | Frontend Pages & Services | Missing Backend Endpoints | Owner |
-| :--- | :--- | :--- | :--- |
-| **S-1: Core Auth & Profile** | `LoginPage`, `RegisterPage`, `ProfilePage`, `authService.js` | `/auth/login`, `/auth/register`, `/auth/me`, `/auth/refresh` | Seif |
-| **S-2: Incidents CRUD** | `IncidentsPage` (list, resolve), `incidentService.js` | `GET /incidents`, `POST /incidents/{id}/resolve` | Seif |
-| **S-3: Cameras & Sensors** | `CamerasPage`, `SensorsPage`, `LiveMonitoringPage`, `ThermalMonitoringPage` | `/api/v1/cameras/*`, `/api/v1/sensors/*` | Seif |
-| **S-4: Users, Roles & Factory** | `UsersRolesPage`, `FactorySettingsPage`, `RoleMatrixPage` | `/api/v1/users/*`, `/api/v1/roles/*`, `/api/v1/factory/*` | Seif |
+## 2. Secondary / Optional Endpoints (Under Clarification)
+See [CONTRACT_QUESTIONS.md](./CONTRACT_QUESTIONS.md) for non-blocking secondary operations (self-registration, password reset, hard delete for devices, notification target CRUD).
 
 ---
 
 ## 3. Removed Features
-
-| Feature | Status | Action Taken |
-| :--- | :--- | :--- |
-| **Heatmaps & Tracking** | **Removed** | Removed from `Sidebar.jsx`; `/heatmaps` redirects to `/analytics`; `HeatmapsTrackingPage.jsx` deprecated. |
+- **Heatmaps & Tracking (`/heatmaps`)**: Permanently removed per specification; `/heatmaps` redirects to `/analytics`.

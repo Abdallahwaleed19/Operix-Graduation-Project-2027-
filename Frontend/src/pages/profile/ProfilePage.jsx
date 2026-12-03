@@ -1,46 +1,56 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
-import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
+import { userService } from '../../services';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Shield, Building, Edit2 } from 'lucide-react';
+import { ArrowLeft, Check, Shield, Building, KeyRound } from 'lucide-react';
 
 export default function ProfilePage() {
-  const { currentUser, logout, isSupervisor, updateUserProfile } = useAuth();
+  const { currentUser, role, logout, updateUserProfile, isAdmin } = useAuth();
+  const { factory } = useData();
   const navigate = useNavigate();
 
-  // Safe fallback user model to guarantee zero render crashes
   const user = currentUser || {
-    name: 'Karim Adel',
-    email: 'karim.adel@operix.io',
-    initials: 'KA',
-    role: 'Safety Supervisor',
-    factory: 'Plant 1',
-    timezone: 'Africa/Cairo',
+    name: 'Operix User',
+    email: '',
+    initials: 'OP',
+    role: role || 'Viewer',
+    factory: factory?.name || 'Operix Plant',
+    timezone: factory?.timezone || 'UTC',
     status: 'Active',
-    platformAdmin: false,
-    memberships: [
-      { factory: 'Plant 1', role: 'Safety Supervisor', status: 'Active' },
-      { factory: 'Plant 3', role: 'Safety Supervisor', status: 'Pending' }
-    ],
-    notifications: {
-      dashboardAlerts: true,
-      emailAlerts: true,
-      minSeverity: 'Medium'
-    }
+    memberships: []
   };
 
-  const memberships = (user.memberships && Array.isArray(user.memberships) && user.memberships.length > 0)
-    ? user.memberships
-    : [
-        { factory: user.factory || 'Plant 1', role: user.role || 'Safety Supervisor', status: 'Active' },
-        { factory: 'Plant 3', role: user.role || 'Safety Supervisor', status: 'Pending' }
-      ];
+  const memberships =
+    user.memberships && Array.isArray(user.memberships) && user.memberships.length > 0
+      ? user.memberships
+      : [{ factory: user.factory || factory?.name || 'Factory Workspace', role: user.role || role, status: 'Active' }];
 
-  const [dashboardAlerts, setDashboardAlerts] = useState(user.notifications?.dashboardAlerts ?? true);
-  const [emailAlerts, setEmailAlerts] = useState(user.notifications?.emailAlerts ?? true);
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(user.name || '');
+  const [rolePerms, setRolePerms] = useState([]);
+
+  useEffect(() => {
+    setFullName(user.name || '');
+  }, [user.name]);
+
+  useEffect(() => {
+    userService
+      .getRoles()
+      .then((roles) => {
+        if (!Array.isArray(roles)) return;
+        const matched = roles.find(
+          (r) =>
+            String(r.code || '').toLowerCase() === String(user.role_code || '').toLowerCase() ||
+            String(r.name || '').toLowerCase() === String(user.role || '').toLowerCase()
+        );
+        if (matched?.permissions) {
+          setRolePerms(matched.permissions);
+        }
+      })
+      .catch(() => {});
+  }, [user.role_code, user.role]);
 
   const handleSignOut = () => {
     logout();
@@ -48,7 +58,7 @@ export default function ProfilePage() {
   };
 
   const handleSaveProfile = () => {
-    updateUserProfile({ name: fullName });
+    updateUserProfile({ name: fullName.trim() || user.name });
     setIsEditing(false);
   };
 
@@ -56,15 +66,12 @@ export default function ProfilePage() {
     <>
       <Navbar
         title="Profile"
-        subtitle="Account, factory membership and notifications"
+        subtitle="Account identity, factory membership, and authorized permissions"
         rightActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <PendingBackendBadge moduleCode="S-1" dependency="Core Auth API" />
-            <button className="btn btn-secondary" onClick={() => navigate('/')}>
-              <ArrowLeft size={14} />
-              Back to dashboard
-            </button>
-          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/')}>
+            <ArrowLeft size={14} />
+            <span>Back to dashboard</span>
+          </button>
         }
       />
 
@@ -72,22 +79,23 @@ export default function ProfilePage() {
         <div className="grid-2col-settings">
           {/* Left Column: User Summary & Factory Memberships */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Identity Card */}
             <div className="operix-card" style={{ textAlign: 'center', padding: '2rem 1.5rem' }}>
-              <div style={{
-                width: '74px',
-                height: '74px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--primary)',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '24px',
-                fontWeight: 800,
-                margin: '0 auto 1rem',
-                border: '3px solid var(--border-color)'
-              }}>
+              <div
+                style={{
+                  width: '74px',
+                  height: '74px',
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '24px',
+                  fontWeight: 800,
+                  margin: '0 auto 1rem',
+                  border: '3px solid var(--border-color)'
+                }}
+              >
                 {user.initials || 'OP'}
               </div>
 
@@ -98,45 +106,30 @@ export default function ProfilePage() {
                 {user.email}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
                 <span className="status-pill neutral" style={{ fontSize: '12px' }}>
                   <Shield size={12} color="var(--primary)" />
-                  {user.role}
+                  {user.role || role}
                 </span>
                 <span className="status-pill online" style={{ fontSize: '12px' }}>
                   <span className="badge-dot" />
-                  {user.status}
+                  {user.status || 'Active'}
                 </span>
               </div>
 
-              <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
+              <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem', textAlign: 'start', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Factory</span>
-                  <span style={{ fontWeight: 600 }}>{user.factory}</span>
+                  <span style={{ fontWeight: 600 }}>{user.factory || factory?.name || '—'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Timezone</span>
-                  <span style={{ fontWeight: 600 }}>{user.timezone}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Membership</span>
-                  <span style={{ fontWeight: 600, color: '#10B981' }}>Active</span>
+                  <span style={{ fontWeight: 600 }}>{factory?.timezone || user.timezone || 'UTC'}</span>
                 </div>
               </div>
 
               <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={() => setIsEditing(!isEditing)}
-                >
-                  {isEditing ? 'Cancel edit' : 'Edit profile'}
-                </button>
-                <button
-                  className="btn btn-secondary"
-                  style={{ width: '100%' }}
-                  onClick={handleSignOut}
-                >
+                <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={handleSignOut}>
                   Sign out
                 </button>
               </div>
@@ -171,21 +164,17 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Right Column: Profile Details, Permissions & Notifications */}
+          {/* Right Column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Personal Information */}
             <div className="operix-card">
               <div className="card-header-flex">
                 <h3 className="card-title">Personal information</h3>
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setIsEditing(!isEditing)}
-                >
-                  {isEditing ? 'Cancel' : 'Edit'}
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setIsEditing(!isEditing)}>
+                  {isEditing ? 'Cancel' : 'Edit display name'}
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="form-grid-2">
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label">Full name</label>
                   <input
@@ -193,43 +182,33 @@ export default function ProfilePage() {
                     className="form-control"
                     value={fullName}
                     disabled={!isEditing}
-                    onChange={e => setFullName(e.target.value)}
+                    onChange={(e) => setFullName(e.target.value)}
                   />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label">Work email</label>
-                  <input
-                    type="email"
-                    className="form-control"
-                    value={user.email}
-                    disabled
-                  />
+                  <input type="email" className="form-control" value={user.email} disabled />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Account status</label>
-                  <div className="form-control" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span className="badge-dot" style={{ backgroundColor: '#10B981' }} />
-                    <span>Active</span>
-                  </div>
+                  <label className="form-label">Role code</label>
+                  <input type="text" className="form-control font-mono" value={user.role_code || user.role || '—'} disabled />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Platform admin</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={user.platformAdmin ? 'Yes' : 'No'}
-                    disabled
-                  />
+                  <label className="form-label">Admin access</label>
+                  <input type="text" className="form-control" value={isAdmin ? 'Factory Admin' : 'Standard'} disabled />
                 </div>
               </div>
 
               {isEditing && (
-                <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button className="btn btn-primary btn-sm" onClick={handleSaveProfile}>
-                    Save changes
+                <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                    Updates local session display name.
+                  </span>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveProfile}>
+                    Save display name
                   </button>
                 </div>
               )}
@@ -240,93 +219,53 @@ export default function ProfilePage() {
               <div className="card-header-flex">
                 <div>
                   <h3 className="card-title">Role & permissions</h3>
-                  <p className="card-subtitle">Your role in Plant 1 decides which Operix areas and actions you can open.</p>
+                  <p className="card-subtitle">Authorized capabilities for {user.factory || factory?.name || 'your factory'}</p>
                 </div>
                 <span className="status-pill neutral">
                   <Shield size={13} color="var(--primary)" />
-                  {user.role}
+                  {user.role || role}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '1.25rem' }}>
-                {[
-                  'Monitor Worker Safety',
-                  'Detect Worker Fatigue',
-                  'Monitor Fire and Smoke',
-                  'View Real-Time Alerts',
-                  'Review Incident Evidence'
-                ].map((perm, idx) => (
-                  <span
-                    key={idx}
-                    className="status-pill neutral"
-                    style={{ padding: '6px 14px', fontSize: '12.5px', gap: '8px' }}
-                  >
-                    <Check size={14} color="#10B981" />
-                    {perm}
-                  </span>
-                ))}
-              </div>
+              {rolePerms.length > 0 ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '1rem' }}>
+                  {rolePerms.map((perm) => (
+                    <span
+                      key={perm.id || perm.code}
+                      className="status-pill neutral"
+                      title={perm.description}
+                      style={{ padding: '6px 12px', fontSize: '12px', gap: '6px' }}
+                    >
+                      <Check size={13} color="#10B981" />
+                      <span className="font-mono">{perm.code}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+                  Permissions are enforced server-side according to your {user.role || role} membership.
+                </div>
+              )}
             </div>
 
-            {/* Notifications & Security */}
+            {/* Security */}
             <div className="operix-card">
-              <h3 className="card-title" style={{ marginBottom: '1.25rem' }}>
-                Notifications & security
-              </h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Dashboard alerts</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Real-time banners on high severity events</div>
+              <h3 className="card-title" style={{ marginBottom: '1rem' }}>Security</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Password recovery</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Request a one-time password reset token to your work email
                   </div>
-                  <label className="switch-wrapper">
-                    <input
-                      type="checkbox"
-                      className="switch-input"
-                      checked={dashboardAlerts}
-                      onChange={e => setDashboardAlerts(e.target.checked)}
-                    />
-                    <span className="switch-slider" />
-                  </label>
                 </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Email alerts</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Immediate dispatch to registered work email</div>
-                  </div>
-                  <label className="switch-wrapper">
-                    <input
-                      type="checkbox"
-                      className="switch-input"
-                      checked={emailAlerts}
-                      onChange={e => setEmailAlerts(e.target.checked)}
-                    />
-                    <span className="switch-slider" />
-                  </label>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Minimum alert severity</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Filter thresholds for automated notification dispatch</div>
-                  </div>
-                  <span className="status-pill neutral font-mono">Medium</span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Password</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Last changed 4 weeks ago</div>
-                  </div>
-                  <button
-                    className="btn btn-outline btn-sm"
-                    onClick={() => alert('Password reset verification link sent to your email.')}
-                  >
-                    Change password
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => navigate('/forgot-password')}
+                >
+                  <KeyRound size={14} />
+                  <span>Reset password</span>
+                </button>
               </div>
             </div>
           </div>

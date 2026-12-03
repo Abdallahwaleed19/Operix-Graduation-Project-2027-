@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../common/Sidebar';
 import { useAuth } from '../../context/AuthContext';
+import { LayoutProvider, useLayout } from '../../context/LayoutContext';
 import AccessDeniedPage from '../../pages/error/AccessDeniedPage';
 import { websocketService } from '../../services/websocketService';
+import { ShieldAlert, X } from 'lucide-react';
 
-export default function AppLayout() {
+function AppShell() {
   const { isViewer, isAuthenticated } = useAuth();
+  const { sidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
   const location = useLocation();
+  const [forbiddenBanner, setForbiddenBanner] = useState(null);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -18,19 +22,88 @@ export default function AppLayout() {
     };
   }, [isAuthenticated]);
 
-  // Screen 25: If a Viewer tries to navigate to Settings or Rule Builder, show Access Denied!
+  // Close mobile drawer on route navigation
+  useEffect(() => {
+    closeMobileDrawer();
+  }, [location.pathname]);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeMobileDrawer();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileDrawerOpen]);
+
+  // Global 403 Forbidden feedback listener
+  useEffect(() => {
+    const onForbidden = (e) => {
+      const msg = e?.detail?.message || 'Action blocked: your role does not have permission for this operation.';
+      setForbiddenBanner(msg);
+    };
+    window.addEventListener('operix:forbidden', onForbidden);
+    return () => window.removeEventListener('operix:forbidden', onForbidden);
+  }, []);
+
+  useEffect(() => {
+    if (!forbiddenBanner) return;
+    const t = setTimeout(() => setForbiddenBanner(null), 6000);
+    return () => clearTimeout(t);
+  }, [forbiddenBanner]);
+
+  // Viewer role route restrictions (Settings, Rules, Thermal)
+  // Note: Viewer IS permitted on read-only Dashboard, Live Monitoring, Incidents, Aggregated Analytics, Reports, and Read-only AI Assistant.
   const isRestrictedForViewer =
     isViewer &&
     (location.pathname.startsWith('/settings') ||
       location.pathname.startsWith('/rules') ||
-      location.pathname.startsWith('/assistant'));
+      location.pathname.startsWith('/thermal'));
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      {mobileDrawerOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={closeMobileDrawer}
+          aria-hidden="true"
+        />
+      )}
+
       <Sidebar />
+
       <main className="app-main">
-        {isRestrictedForViewer ? <AccessDeniedPage /> : <Outlet />}
+        {forbiddenBanner && (
+          <div className="global-alert-banner danger" role="alert">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldAlert size={16} />
+              <span>{forbiddenBanner}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-icon"
+              style={{ width: '26px', height: '26px', border: 'none', background: 'transparent' }}
+              onClick={() => setForbiddenBanner(null)}
+              aria-label="Dismiss permission alert"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        <div key={location.pathname} className="page-transition-enter">
+          {isRestrictedForViewer ? <AccessDeniedPage /> : <Outlet />}
+        </div>
       </main>
     </div>
+  );
+}
+
+export default function AppLayout() {
+  return (
+    <LayoutProvider>
+      <AppShell />
+    </LayoutProvider>
   );
 }

@@ -1,137 +1,176 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
-import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useData } from '../../context/DataContext';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Activity, AlertCircle } from 'lucide-react';
 
 export default function SensorsPage() {
-  const { sensors, toggleSensor } = useData();
+  const { cameras, sensors, toggleSensor } = useData();
+  const { hasPermission } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [actionError, setActionError] = useState('');
+  const canManageDevices = hasPermission('device.manage');
 
-  const filteredSensors = sensors.filter(s =>
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.department.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredSensors = (sensors || []).filter((s) =>
+    String(s.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    String(s.location || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    String(s.department || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleToggle = async (id) => {
+    setActionError('');
+    try {
+      await toggleSensor(id);
+    } catch (err) {
+      setActionError(err.message || 'Failed to update sensor status.');
+    }
+  };
 
   return (
     <>
       <Navbar
         title="Sensors"
-        subtitle="Register, edit and disable sensors"
+        subtitle="Register, edit, and enable or disable environmental sensors"
         backTo="/settings"
         backLabel="Back to Settings"
         rightActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <PendingBackendBadge moduleCode="S-3" dependency="Sensors API" />
+          canManageDevices && (
             <button
-              className="btn btn-primary"
+              type="button"
+              className="btn btn-primary btn-sm"
               onClick={() => navigate('/settings/sensors/edit/new')}
             >
               <Plus size={15} />
-              Add sensor
+              <span>Add sensor</span>
             </button>
-          </div>
+          )
         }
       />
 
       <div className="page-container">
+        {actionError && (
+          <div className="inline-feedback-banner error">
+            <AlertCircle size={16} />
+            <span>{actionError}</span>
+          </div>
+        )}
+
         {/* Sub-tabs & Search */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
           <div className="tab-pills">
             <button
+              type="button"
               className="tab-pill-btn"
               onClick={() => navigate('/settings/cameras')}
             >
-              Cameras · 22
+              Cameras · {cameras.length}
             </button>
-            <button className="tab-pill-btn active">
-              Sensors · 13
+            <button type="button" className="tab-pill-btn active">
+              Sensors · {sensors.length}
             </button>
           </div>
 
-          <div className="input-with-icon" style={{ width: '280px' }}>
+          <div className="input-with-icon" style={{ width: '280px', maxWidth: '100%' }}>
             <Search size={16} />
             <input
               type="text"
               className="form-control"
-              placeholder="Search by name"
+              placeholder="Search sensors..."
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
         </div>
 
         {/* Sensors Table Card */}
         <div className="operix-table-card">
-          <div className="table-responsive">
-            <table className="operix-table">
-              <thead>
-                <tr>
-                  <th style={{ minWidth: '150px' }}>Sensor</th>
-                  <th style={{ minWidth: '110px' }}>Department</th>
-                  <th style={{ minWidth: '110px' }}>Type</th>
-                  <th style={{ minWidth: '70px' }}>Unit</th>
-                  <th style={{ minWidth: '110px' }}>Sampling</th>
-                  <th style={{ minWidth: '100px' }}>Status</th>
-                  <th style={{ minWidth: '140px', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredSensors.map((s) => {
-                  const statusClass = s.status.toLowerCase();
-                  const isDisabled = s.status === 'Disabled';
+          {filteredSensors.length === 0 ? (
+            <div className="empty-state-box" style={{ padding: '3rem 1.5rem' }}>
+              <Activity size={28} color="var(--text-light)" />
+              <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                {sensors.length === 0 ? 'No sensors registered in database yet.' : 'No sensors match your search.'}
+              </span>
+              {sensors.length === 0 && canManageDevices && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/settings/sensors/edit/new')}>
+                  <Plus size={14} /> Add first sensor
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <table className="operix-table">
+                <thead>
+                  <tr>
+                    <th>Sensor</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Unit</th>
+                    <th>Sampling</th>
+                    <th>Status</th>
+                    {canManageDevices && <th style={{ textAlign: 'right' }}>Actions</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredSensors.map((s) => {
+                    const statusClass = String(s.status || 'online').toLowerCase();
+                    const isDisabled = s.status === 'Disabled' || !s.is_active;
 
-                  return (
-                    <tr key={s.id}>
-                      <td style={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                        {s.name}
-                      </td>
-                      <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                        {s.department}
-                      </td>
-                      <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                        {s.type}
-                      </td>
-                      <td style={{ fontFamily: 'JetBrains Mono', color: 'var(--text-secondary)' }}>
-                        {s.unit}
-                      </td>
-                      <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                        {s.sampling}
-                      </td>
-                      <td>
-                        <span className={`status-pill ${statusClass}`} style={{ whiteSpace: 'nowrap' }}>
-                          <span className="badge-dot" />
-                          {s.status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'inline-flex', gap: '8px' }}>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => navigate(`/settings/sensors/edit/${s.id}`)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className={isDisabled ? 'btn btn-secondary btn-sm' : 'btn btn-danger-outline btn-sm'}
-                            onClick={() => toggleSensor(s.id)}
-                          >
-                            {isDisabled ? 'Enable' : 'Disable'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    return (
+                      <tr key={s.id}>
+                        <td style={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                          {s.name}
+                        </td>
+                        <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap', textTransform: 'capitalize' }}>
+                          {s.type}
+                        </td>
+                        <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                          {s.location || 'Factory Floor'}
+                        </td>
+                        <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+                          {s.unit}
+                        </td>
+                        <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                          {s.sampling || `every ${s.sampling_interval_s || 60} s`}
+                        </td>
+                        <td>
+                          <span className={`status-pill ${statusClass}`} style={{ whiteSpace: 'nowrap' }}>
+                            <span className="badge-dot" />
+                            {s.status}
+                          </span>
+                        </td>
+                        {canManageDevices && (
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', gap: '8px' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => navigate(`/settings/sensors/edit/${s.id}`)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className={isDisabled ? 'btn btn-secondary btn-sm' : 'btn btn-danger-outline btn-sm'}
+                                onClick={() => handleToggle(s.id)}
+                              >
+                                {isDisabled ? 'Enable' : 'Disable'}
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="table-footer-meta">
-            <span>Showing 5 of 13 sensors · One reading is stored per sampling interval</span>
+            <span>Showing {filteredSensors.length} of {sensors.length} sensor(s)</span>
+            <span>One reading is ingested per sampling interval.</span>
           </div>
         </div>
       </div>

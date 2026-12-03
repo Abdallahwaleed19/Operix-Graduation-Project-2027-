@@ -1,46 +1,53 @@
-# Operix Verified FastAPI Endpoints
+# Operix Verified FastAPI Endpoints (Phase 4 & Phase 5)
 
-All endpoints below are verified against `docs/frontend-integration/openapi.json` and the live FastAPI routers in `backend/app/api/v1/router.py`.
+All endpoints below are verified against `docs/frontend-integration/openapi.json` (`be13c9f`) and [phase5-operational-apis.md](./phase5-operational-apis.md).
 
 ---
 
-## A. Workforce Analytics (`/api/v1/analytics`)
-- `GET /api/v1/analytics/overview` — Factory-wide safety & productivity KPIs.
-- `GET /api/v1/analytics/summary` — High-level operational summary.
-- `GET /api/v1/analytics/attendance` — Shift and workforce attendance metrics.
-- `GET /api/v1/analytics/incidents` — Incident trend breakdown by severity/type.
-- `GET /api/v1/analytics/productivity` — Productivity output metrics per department.
-- `GET /api/v1/analytics/camera-coverage` — Camera uptime and zone coverage telemetry.
+## S-1. Authentication (`/api/v1/auth`)
+- `POST /api/v1/auth/login` — Email/password login -> `{ access_token, refresh_token, expires_in, user }`.
+- `GET /api/v1/auth/me` — Current authenticated user context (`user_id`, `factory_id`, `role`, `full_name`, `email`).
+- `POST /api/v1/auth/refresh` — Rotate `{ refresh_token, factory_id? }` -> fresh tokens.
+- `POST /api/v1/auth/logout` — Revoke `{ refresh_token }`.
+- `POST /api/v1/auth/ws-ticket` — Issue single-use Redis-backed WebSocket ticket.
 
-## B. AI Assistant & Actions (`/api/v1/assistant`)
-- `POST /api/v1/assistant/ask` — RAG-powered safety assistant query; returns answer, `citations[]`, and `suggested_actions[]`.
-- `GET /api/v1/assistant/sources` — List indexed safety knowledge-base sources.
-- `DELETE /api/v1/assistant/conversations/{conversation_id}` — Delete user conversation (enforces `(factory_id, user_id)` ownership).
-- `GET /api/v1/assistant/health` — RAG vector store and LLM service health status.
-- `POST /api/v1/assistant/actions/execute` — Execute authorized AI action via `AIActionService.execute_action()` with RBAC & idempotency key.
+## S-2. Incidents Management (`/api/v1/incidents`)
+- `GET /api/v1/incidents` — List incidents (`state`, `severity`, `incident_type`, `limit`, `offset`).
+- `GET /api/v1/incidents/{incident_id}` — Get incident details.
+- `POST /api/v1/incidents` — Create incident (`{ incident_type, severity }`).
+- `PATCH /api/v1/incidents/{incident_id}` — Update `severity` or `resolution_note`.
+- `PATCH /api/v1/incidents/{incident_id}/acknowledge` — Transition to `under_review` + WS broadcast.
+- `PATCH /api/v1/incidents/{incident_id}/resolve` — Transition to `resolved` + WS broadcast.
 
-## C. Reports (`/api/v1/reports`)
-- `POST /api/v1/reports/generate` — Generate safety/compliance report (`pdf` or `xlsx`).
-- `GET /api/v1/reports` — List generated reports scoped to `factory_id`.
-- `GET /api/v1/reports/{report_id}` — Fetch single report metadata.
-- `GET /api/v1/reports/{report_id}/download` — Authenticated binary download.
+## S-3. Cameras & Sensors (`/api/v1/devices`)
+- `GET /api/v1/devices/cameras` — List cameras (`status`, `is_active`, `department_id`, `limit`, `offset`).
+- `GET /api/v1/devices/cameras/{camera_id}` — Get camera details (embedded credentials masked).
+- `POST /api/v1/devices/cameras` — Register camera.
+- `PATCH /api/v1/devices/cameras/{camera_id}` — Update camera configuration.
+- `POST /api/v1/devices/cameras/{camera_id}/toggle` — Toggle `is_active` and `status`.
+- `GET /api/v1/devices/sensors` — List sensors (excludes `device_key_hash`).
+- `GET /api/v1/devices/sensors/{sensor_id}` — Get sensor details.
+- `POST /api/v1/devices/sensors` — Register sensor.
+- `PATCH /api/v1/devices/sensors/{sensor_id}` — Update sensor configuration.
+- `POST /api/v1/devices/sensors/{sensor_id}/toggle` — Toggle `is_active` and `status`.
+- `GET /api/v1/devices/sensors/{sensor_id}/readings` — Retrieve historical sensor readings (`limit`, `offset`).
 
-## D. Incident Evidence (`/api/v1/evidence`)
-- `POST /api/v1/evidence/upload` — Upload snapshot/clip (`file_base64`, `event_id`, `kind`, `content_type`), computes SHA-256.
-- `GET /api/v1/evidence` — List evidence records filtered by `event_id`, `incident_id`, `kind`.
-- `GET /api/v1/evidence/{evidence_id}` — Fetch evidence metadata.
-- `GET /api/v1/evidence/{evidence_id}/download` — Protected binary blob download.
-- `POST /api/v1/evidence/{evidence_id}/verify-integrity` — Recomputes disk SHA-256 against PostgreSQL record.
+## S-4. Users, Roles & Factory Settings (`/api/v1/users`, `/roles`, `/factories`)
+- `GET /api/v1/users` — List factory users.
+- `GET /api/v1/users/{user_id}` — Get user details.
+- `POST /api/v1/users/invite` — Invite user (`{ email, full_name, role_code }`).
+- `PATCH /api/v1/users/{user_id}` — Update user (`full_name`, `status`, `membership_active`, `role_code`).
+- `GET /api/v1/roles` — List canonical roles with permissions.
+- `GET /api/v1/roles/permissions` — List canonical permissions.
+- `GET /api/v1/roles/{role_id}` — Get single role details.
+- `PATCH /api/v1/roles/memberships/{user_id}` — Assign role (`{ role_code }`).
+- `GET /api/v1/factories/current` — Get current factory settings.
+- `PATCH /api/v1/factories/current` — Update factory settings (`name`, `timezone`, `evidence_retention_days`).
 
-## E. Safety Rules (`/api/v1/rules`)
-- `POST /api/v1/rules` — Create `SafetyRule` (`SafetyRuleCreate` with scope exclusivity).
-- `GET /api/v1/rules` — List rules (`is_enabled`, `event_type`, `limit`, `offset`).
-- `GET /api/v1/rules/{rule_id}` — Get rule details.
-- `PUT /api/v1/rules/{rule_id}` — Update rule (`SafetyRuleUpdate`) and increment version.
-- `PATCH /api/v1/rules/{rule_id}/status` — Toggle `is_enabled` state.
-- `DELETE /api/v1/rules/{rule_id}` — Delete rule.
-
-## F. WebSockets & Auth Tickets
-- `POST /api/v1/auth/ws-ticket` — Issue single-use 60s Redis-backed WebSocket ticket.
-- `WS /ws/v2/events?ticket=<ticket>` — Primary ticket-authenticated real-time event stream.
-- `WS /ws/events?token=<jwt>&factory_id=<uuid>` — Legacy JWT-authenticated fallback stream.
+## Phase 4 Modules (Verified)
+- **Analytics:** `/api/v1/analytics/{overview,summary,attendance,incidents,productivity,camera-coverage}`
+- **AI Assistant:** `/api/v1/assistant/{ask,sources,conversations/{id},health,actions/execute}`
+- **Reports:** `/api/v1/reports/{generate, ,{id},{id}/download}`
+- **Evidence:** `/api/v1/evidence/{upload, ,{id},{id}/download,{id}/verify-integrity}`
+- **Rules:** `/api/v1/rules/{ ,{id},{id}/status}`
+- **WebSockets:** `WS /ws/v2/events?ticket=<ticket>` and `WS /ws/events?token=<jwt>&factory_id=<uuid>`

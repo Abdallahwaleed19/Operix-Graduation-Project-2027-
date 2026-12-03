@@ -1,50 +1,41 @@
-import apiClient, { isMockEnabled } from './apiClient';
-import { initialUsers, roleMatrixData } from '../data/mockData';
+import apiClient, { isMockEnabled } from './apiClient.js';
+import { initialUsers, roleMatrixData } from '../data/mockData.js';
 
-const ROLE_CODE_TO_LABEL = {
-  factory_admin: 'Administrator',
-  platform_admin: 'Administrator',
-  factory_manager: 'Factory Manager',
-  safety_supervisor: 'Safety Supervisor',
-  viewer: 'Viewer',
-  operator: 'Operator',
-};
+export function toBackendRoleCode(roleNameOrCode) {
+  if (!roleNameOrCode) return 'viewer';
+  const raw = String(roleNameOrCode).toLowerCase().trim();
+  if (raw === 'administrator' || raw === 'admin' || raw === 'factory_admin') return 'factory_admin';
+  if (raw === 'factory manager' || raw === 'manager' || raw === 'factory_manager') return 'factory_manager';
+  if (raw === 'safety supervisor' || raw === 'supervisor' || raw === 'safety_supervisor') return 'safety_supervisor';
+  if (raw === 'viewer') return 'viewer';
+  return raw;
+}
 
-const ROLE_LABEL_TO_CODE = {
-  Administrator: 'factory_admin',
-  'System Administrator': 'factory_admin',
-  'Factory Manager': 'factory_manager',
-  'Safety Supervisor': 'safety_supervisor',
-  Viewer: 'viewer',
-  Operator: 'operator',
-};
-
-const STATUS_TO_LABEL = {
-  active: 'Active',
-  invited: 'Invited',
-  disabled: 'Disabled',
-};
-
-function mapBackendUser(u) {
-  if (!u) return u;
-  const rawStatus = String(u.status || '').toLowerCase();
-  const roleCode = u.role_code || 'safety_supervisor';
+export function mapBackendUser(u) {
+  if (!u) return null;
+  const statusStr = String(u.status || 'active').toLowerCase();
+  const statusLabel = statusStr.charAt(0).toUpperCase() + statusStr.slice(1);
   return {
-    id: u.user_id || u.id,
-    name: u.full_name || u.name || u.email,
+    id: u.user_id,
+    user_id: u.user_id,
+    factory_id: u.factory_id,
+    name: u.full_name || u.email,
+    full_name: u.full_name,
     email: u.email,
-    roleCode,
-    role: ROLE_CODE_TO_LABEL[roleCode] || u.role_name || roleCode,
-    status: STATUS_TO_LABEL[rawStatus] || u.status || 'Invited',
+    role: u.role_name || u.role_code || 'Viewer',
+    role_code: u.role_code,
+    role_id: u.role_id,
+    status: statusLabel,
+    membership_active: Boolean(u.membership_active),
     access: u.membership_active ? 'Active' : 'Inactive',
-    rawStatus,
-    membershipActive: Boolean(u.membership_active),
+    activated_at: u.activated_at,
+    created_at: u.created_at
   };
 }
 
 /**
  * User Accounts & Role Permissions Service
- * Connects to FastAPI endpoint `/api/v1/users` and `/api/v1/roles`
+ * Connects to FastAPI `/api/v1/users` and `/api/v1/roles`
  */
 export const userService = {
   async getUsers(filters = {}) {
@@ -55,9 +46,12 @@ export const userService = {
       }
       return result;
     }
-    const params = new URLSearchParams(filters).toString();
-    const res = await apiClient.get(`/api/v1/users${params ? `?${params}` : ''}`);
-    const items = Array.isArray(res) ? res : (res?.items || []);
+
+    const params = new URLSearchParams();
+    if (filters.limit) params.set('limit', String(filters.limit));
+    if (filters.offset) params.set('offset', String(filters.offset));
+    const data = await apiClient.get(`/api/v1/users${params.toString() ? `?${params}` : ''}`);
+    const items = data?.items || (Array.isArray(data) ? data : []);
     return items.map(mapBackendUser);
   },
 
@@ -65,11 +59,11 @@ export const userService = {
     if (isMockEnabled('users')) {
       return initialUsers.find(u => u.id === id) || null;
     }
-    const res = await apiClient.get(`/api/v1/users/${id}`);
-    return mapBackendUser(res);
+    const data = await apiClient.get(`/api/v1/users/${id}`);
+    return mapBackendUser(data);
   },
 
-  async toggleUserAccess(id, currentUser = null) {
+  async toggleUserAccess(id, currentActiveOrUser) {
     if (isMockEnabled('users')) {
       const user = initialUsers.find(u => u.id === id);
       if (user) {
@@ -79,15 +73,42 @@ export const userService = {
       }
       return { success: true, id };
     }
-    const currentlyActive = currentUser
-      ? (currentUser.access === 'Active' && currentUser.status === 'Active')
-      : false;
+    let currentlyActive = false;
+    if (typeof currentActiveOrUser === 'boolean') {
+      currentlyActive = currentActiveOrUser;
+    } else if (currentActiveOrUser && typeof currentActiveOrUser === 'object') {
+      currentlyActive = currentActiveOrUser.access === 'Active' && currentActiveOrUser.status === 'Active';
+    }
     const nextActive = !currentlyActive;
-    const res = await apiClient.patch(`/api/v1/users/${id}`, {
+    const data = await apiClient.patch(`/api/v1/users/${id}`, {
       membership_active: nextActive,
-      status: nextActive ? 'active' : 'disabled',
+      status: nextActive ? 'active' : 'disabled'
     });
-    return mapBackendUser(res);
+    return mapBackendUser(data);
+  },
+
+  async deleteUser(id) {
+    if (isMockEnabled('users')) {
+      const idx = initialUsers.findIndex(u => u.id === id);
+      if (idx !== -1) initialUsers.splice(idx, 1);
+      return { deleted: true, user_id: id };
+    }
+    return apiClient.delete(`/api/v1/users/${id}`);
+  },
+
+  async updateUser(id, payload) {
+    if (isMockEnabled('users')) {
+      const user = initialUsers.find(u => u.id === id);
+      if (user) Object.assign(user, payload);
+      return user;
+    }
+    const body = {};
+    if (payload.full_name !== undefined) body.full_name = payload.full_name;
+    if (payload.status !== undefined) body.status = String(payload.status).toLowerCase();
+    if (payload.membership_active !== undefined) body.membership_active = Boolean(payload.membership_active);
+    if (payload.role_code !== undefined) body.role_code = toBackendRoleCode(payload.role_code);
+    const data = await apiClient.patch(`/api/v1/users/${id}`, body);
+    return mapBackendUser(data);
   },
 
   async inviteUser(userPayload) {
@@ -101,13 +122,12 @@ export const userService = {
       initialUsers.push(newUser);
       return { success: true, ...newUser };
     }
-    const roleCode = ROLE_LABEL_TO_CODE[userPayload.role] || userPayload.role_code || 'safety_supervisor';
-    const res = await apiClient.post('/api/v1/users/invite', {
+    const data = await apiClient.post('/api/v1/users/invite', {
       email: userPayload.email,
-      full_name: userPayload.name || userPayload.full_name || userPayload.email.split('@')[0],
-      role_code: roleCode,
+      full_name: userPayload.full_name || userPayload.name || userPayload.email.split('@')[0],
+      role_code: toBackendRoleCode(userPayload.role_code || userPayload.role)
     });
-    return mapBackendUser(res);
+    return mapBackendUser(data);
   },
 
   async updateUserRole(id, newRole) {
@@ -118,25 +138,45 @@ export const userService = {
       }
       return { success: true, id, role: newRole };
     }
-    const roleCode = ROLE_LABEL_TO_CODE[newRole] || newRole;
-    const res = await apiClient.patch(`/api/v1/users/${id}`, { role_code: roleCode });
-    return mapBackendUser(res);
+    const data = await apiClient.patch(`/api/v1/roles/memberships/${id}`, {
+      role_code: toBackendRoleCode(newRole)
+    });
+    return mapBackendUser(data);
   },
 
-  async deleteUser(id) {
+  async getRoles() {
     if (isMockEnabled('users')) {
-      const idx = initialUsers.findIndex(u => u.id === id);
-      if (idx !== -1) initialUsers.splice(idx, 1);
-      return { deleted: true, user_id: id };
+      return [];
     }
-    return apiClient.delete(`/api/v1/users/${id}`);
+    const data = await apiClient.get('/api/v1/roles');
+    return data?.items || (Array.isArray(data) ? data : []);
+  },
+
+  async getPermissions() {
+    if (isMockEnabled('users')) {
+      return [];
+    }
+    const data = await apiClient.get('/api/v1/roles/permissions');
+    return Array.isArray(data) ? data : (data?.items || []);
   },
 
   async getRoleMatrix() {
     if (isMockEnabled('users')) {
       return roleMatrixData;
     }
-    return apiClient.get('/api/v1/roles/matrix');
+    const [roles, permissions] = await Promise.all([this.getRoles(), this.getPermissions()]);
+    const permsByRole = new Map();
+    roles.forEach(r => {
+      permsByRole.set(String(r.code).toLowerCase(), new Set((r.permissions || []).map(p => p.code)));
+    });
+    return permissions.map(p => ({
+      code: p.code,
+      description: p.description,
+      admin: permsByRole.get('factory_admin')?.has(p.code) || false,
+      manager: permsByRole.get('factory_manager')?.has(p.code) || false,
+      supervisor: permsByRole.get('safety_supervisor')?.has(p.code) || false,
+      viewer: permsByRole.get('viewer')?.has(p.code) || false
+    }));
   }
 };
 

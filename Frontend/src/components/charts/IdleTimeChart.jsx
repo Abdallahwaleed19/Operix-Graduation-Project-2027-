@@ -1,43 +1,50 @@
 import React from 'react';
-import { initialIdleTimeZones } from '../../data/mockData';
 
-export default function IdleTimeChart({ data }) {
-  const zones = data && data.length > 0 ? data : initialIdleTimeZones;
+export default function IdleTimeChart({ bySeverity = null, totalIncidents = 0 }) {
+  const rows = bySeverity
+    ? [
+        { name: 'Critical', count: Number(bySeverity.critical || 0), color: '#DC2626' },
+        { name: 'High', count: Number(bySeverity.high || 0), color: '#EF4444' },
+        { name: 'Medium', count: Number(bySeverity.medium || 0), color: '#F59E0B' },
+        { name: 'Low', count: Number(bySeverity.low || 0), color: '#10B981' }
+      ]
+    : [];
+
+  if (rows.length === 0 || totalIncidents === 0) {
+    return (
+      <div className="empty-state-box" style={{ height: '230px', marginTop: '1rem' }}>
+        <span>No severity distribution data recorded for this period.</span>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ width: '100%', marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {zones.map((z, i) => (
-        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600 }}>
-            <span style={{ color: 'var(--text-primary)' }}>{z.name}</span>
-            <span style={{ color: z.isHigh ? '#D97706' : 'var(--text-muted)' }}>{z.percent}%</span>
-          </div>
+    <div style={{ width: '100%', marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {rows.map((z) => {
+        const pct = totalIncidents > 0 ? Math.round((z.count / totalIncidents) * 100) : 0;
+        return (
+          <div key={z.name} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600 }}>
+              <span style={{ color: 'var(--text-primary)' }}>{z.name}</span>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {z.count} ({pct}%)
+              </span>
+            </div>
 
-          <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--border-subtle)', borderRadius: '9999px', overflow: 'hidden' }}>
-            <div
-              style={{
-                width: `${(z.percent / 30) * 100}%`,
-                height: '100%',
-                backgroundColor: z.isHigh ? '#D97706' : '#3B6280',
-                borderRadius: '9999px',
-                transition: 'width 0.5s ease'
-              }}
-            />
+            <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--border-subtle)', borderRadius: '9999px', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${pct}%`,
+                  height: '100%',
+                  backgroundColor: z.color,
+                  borderRadius: '9999px',
+                  transition: 'width 0.4s ease'
+                }}
+              />
+            </div>
           </div>
-        </div>
-      ))}
-
-      <div style={{
-        marginTop: '0.75rem',
-        padding: '12px 16px',
-        borderRadius: '8px',
-        backgroundColor: 'var(--bg-card-subtle)',
-        border: '1px solid var(--border-subtle)',
-        fontSize: '12.5px',
-        color: 'var(--text-secondary)'
-      }}>
-        Zone C has the highest idle time at 24%.
-      </div>
+        );
+      })}
     </div>
   );
 }

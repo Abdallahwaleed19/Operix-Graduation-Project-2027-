@@ -129,7 +129,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleRegister}>
             {/* Name & Email Row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Full name</label>
                 <div className="input-with-icon">
@@ -162,7 +162,7 @@ export default function RegisterPage() {
             </div>
 
             {/* Password Row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Password</label>
                 <div className="input-with-icon">
@@ -218,7 +218,7 @@ export default function RegisterPage() {
                 <span style={{ fontSize: '11px', color: 'var(--text-light)', fontWeight: 600 }}>Required</span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+              <div className="form-grid-3">
                 {/* Role 1: Factory Manager */}
                 <div
                   onClick={() => setSelectedRole('Factory Manager')}

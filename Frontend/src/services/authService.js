@@ -218,7 +218,7 @@ export const authService = {
       Viewer: 'viewer',
       Operator: 'operator',
     };
-    const roleCode = roleMap[role] || role.toLowerCase().replace(/\s+/g, '_');
+    const roleCode = roleMap[role] || String(role || 'viewer').toLowerCase().replace(/\s+/g, '_');
 
     return apiClient.post('/api/v1/auth/register', {
       full_name: fullName.trim(),
@@ -393,48 +393,60 @@ export const authService = {
       return session;
     }
 
-    // Live FastAPI Backend: POST /api/v1/auth/login (JSON body)
-    const data = await apiClient.post('/api/v1/auth/login', {
+    // Live FastAPI Backend: POST /api/v1/auth/login
+    const payload = {
       email: normalizedEmail,
       password
-    });
-
-    const roleDisplayMap = {
-      admin: 'Administrator',
-      administrator: 'Administrator',
-      factory_admin: 'Administrator',
-      platform_admin: 'Administrator',
-      manager: 'Factory Manager',
-      factory_manager: 'Factory Manager',
-      supervisor: 'Safety Supervisor',
-      safety_supervisor: 'Safety Supervisor',
-      viewer: 'Viewer'
     };
+    const data = await apiClient.post('/api/v1/auth/login', payload);
 
     const backendUser = data.user || {};
-    const rawRole = String(backendUser.role || 'viewer');
-    const displayRole = roleDisplayMap[rawRole.toLowerCase()] || rawRole;
-    const expiresInMs = (Number(data.expires_in) || 3600) * 1000;
+    const name = backendUser.full_name || backendUser.email || normalizedEmail;
+    const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'OP';
+    const roleMap = {
+      factory_admin: 'Administrator',
+      admin: 'Administrator',
+      administrator: 'Administrator',
+      factory_manager: 'Factory Manager',
+      manager: 'Factory Manager',
+      safety_supervisor: 'Safety Supervisor',
+      supervisor: 'Safety Supervisor',
+      viewer: 'Viewer'
+    };
+    const role = roleMap[String(backendUser.role || '').toLowerCase()] || backendUser.role || 'Viewer';
 
     const session = {
       user: {
         id: backendUser.user_id,
         user_id: backendUser.user_id,
-        fullName: backendUser.full_name || normalizedEmail,
-        full_name: backendUser.full_name || normalizedEmail,
+        name,
+        full_name: backendUser.full_name,
         email: backendUser.email || normalizedEmail,
-        role: displayRole,
-        backendRole: rawRole,
-        factory: backendUser.factory_name || 'Operix Factory',
-        factory_name: backendUser.factory_name || 'Operix Factory',
-        factoryId: backendUser.factory_id,
+        role,
+        role_code: backendUser.role,
         factory_id: backendUser.factory_id,
-        isVerified: true
+        factory: backendUser.factory_name || 'Factory',
+        factory_name: backendUser.factory_name,
+        initials,
+        isEmailVerified: true,
+        memberships: [
+          {
+            factory_id: backendUser.factory_id,
+            factory: backendUser.factory_name || 'Factory',
+            role,
+            status: 'Active'
+          }
+        ],
+        notifications: {
+          dashboardAlerts: true,
+          emailAlerts: true,
+          minSeverity: 'Medium'
+        }
       },
       token: data.access_token,
+      accessToken: data.access_token,
       refreshToken: data.refresh_token,
-      tokenType: data.token_type || 'bearer',
-      expiresAt: Date.now() + expiresInMs
+      expiresAt: Date.now() + (data.expires_in ? data.expires_in * 1000 : 15 * 60 * 1000)
     };
 
     const storage = keepSignedIn ? localStorage : sessionStorage;
@@ -443,8 +455,49 @@ export const authService = {
     if (data.refresh_token) {
       localStorage.setItem('operix_refresh_token', data.refresh_token);
     }
-
     return session;
+  },
+
+  /**
+   * GET /api/v1/auth/me
+   * Fetch current authenticated user from backend
+   */
+  async getMe() {
+    if (isMockEnabled('auth')) {
+      const session = this.getCurrentSession();
+      return session ? session.user : null;
+    }
+    return apiClient.get('/api/v1/auth/me');
+  },
+
+  /**
+   * POST /api/v1/auth/refresh
+   * Rotate refresh token
+   */
+  async refreshSession() {
+    const session = this.getCurrentSession();
+    if (!session?.refreshToken) return null;
+    if (isMockEnabled('auth')) return session;
+
+    const data = await apiClient.post('/api/v1/auth/refresh', {
+      refresh_token: session.refreshToken,
+      ...(session.user?.factory_id ? { factory_id: session.user.factory_id } : {})
+    });
+
+    const updated = {
+      ...session,
+      token: data.access_token,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || session.refreshToken,
+      expiresAt: Date.now() + (data.expires_in ? data.expires_in * 1000 : 15 * 60 * 1000)
+    };
+    if (localStorage.getItem(SESSION_STORAGE_KEY)) {
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+    } else {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+    }
+    localStorage.setItem('operix_token', data.access_token);
+    return updated;
   },
 
   /**
@@ -468,47 +521,24 @@ export const authService = {
   },
 
   /**
-   * Log out active user
+   * Log out active user (revokes refresh token on backend if present)
    */
   logout() {
-    const refreshToken = localStorage.getItem('operix_refresh_token');
-    if (!isMockEnabled('auth') && refreshToken) {
-      apiClient.post('/api/v1/auth/logout', { refresh_token: refreshToken }).catch(() => {});
-    }
+    try {
+      const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (raw && !isMockEnabled('auth')) {
+        const session = JSON.parse(raw);
+        if (session?.refreshToken) {
+          apiClient.post('/api/v1/auth/logout', { refresh_token: session.refreshToken }).catch(() => {});
+        }
+      }
+    } catch {}
+
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
     localStorage.removeItem('operix_token');
     localStorage.removeItem('operix_refresh_token');
     return true;
-  },
-
-  /**
-   * GET /api/v1/auth/me
-   * Fetch authenticated user profile from Backend
-   */
-  async getMe() {
-    if (isMockEnabled('auth')) {
-      const session = this.getCurrentSession();
-      return session ? session.user : null;
-    }
-    return apiClient.get('/api/v1/auth/me');
-  },
-
-  /**
-   * POST /api/v1/auth/refresh
-   * Rotate access and refresh tokens
-   */
-  async refreshSession() {
-    const refreshToken = localStorage.getItem('operix_refresh_token');
-    if (!refreshToken) {
-      throw new Error('No refresh token available.');
-    }
-    const data = await apiClient.post('/api/v1/auth/refresh', { refresh_token: refreshToken });
-    localStorage.setItem('operix_token', data.access_token);
-    if (data.refresh_token) {
-      localStorage.setItem('operix_refresh_token', data.refresh_token);
-    }
-    return data;
   },
 
   /**

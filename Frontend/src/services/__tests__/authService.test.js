@@ -22,6 +22,9 @@ global.localStorage = {
 
 global.sessionStorage = { ...global.localStorage };
 
+// Explicitly opt into Mock Mode for this offline mock unit test suite
+process.env.VITE_USE_MOCK_DATA = 'true';
+
 // Mock import.meta.env
 global.import_meta = {
   env: {

@@ -1,58 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
-import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useData } from '../../context/DataContext';
-import { Plus, Trash2, Edit2, Check } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { Check, AlertCircle, Info } from 'lucide-react';
+
+const TIMEZONE_OPTIONS = [
+  'Africa/Cairo',
+  'UTC',
+  'Europe/London',
+  'Asia/Dubai',
+  'Asia/Riyadh',
+  'America/New_York'
+];
 
 export default function FactorySettingsPage() {
-  const {
-    factory,
-    updateFactorySettings,
-    notificationTargets,
-    toggleNotificationTarget,
-    removeNotificationTarget,
-    addNotificationTarget
-  } = useData();
+  const { factory, updateFactorySettings } = useData();
+  const { hasPermission } = useAuth();
+  const canManageFactory = hasPermission('factory.manage');
 
-  const [factoryName, setFactoryName] = useState(factory.name);
-  const [slug, setSlug] = useState(factory.slug);
-  const [timezone, setTimezone] = useState(factory.timezone);
-  const [retentionDays, setRetentionDays] = useState(factory.evidenceRetentionDays);
-  const [departments, setDepartments] = useState(factory.departments || ['Production', 'Storage', 'Security']);
+  const [factoryName, setFactoryName] = useState(factory.name || '');
+  const [timezone, setTimezone] = useState(factory.timezone || 'UTC');
+  const [retentionDays, setRetentionDays] = useState(factory.evidenceRetentionDays || 90);
+  const [saving, setSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSaveChanges = () => {
-    updateFactorySettings({
-      name: factoryName,
-      slug,
-      timezone,
-      evidenceRetentionDays: parseInt(retentionDays),
-      departments
-    });
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
-  };
+  useEffect(() => {
+    setFactoryName(factory.name || '');
+    setTimezone(factory.timezone || 'UTC');
+    setRetentionDays(factory.evidenceRetentionDays || 90);
+  }, [factory?.name, factory?.timezone, factory?.evidenceRetentionDays]);
 
-  const handleAddDept = () => {
-    const newDept = prompt('Enter new department name:');
-    if (newDept && newDept.trim()) {
-      setDepartments([...departments, newDept.trim()]);
-    }
-  };
-
-  const handleAddTarget = () => {
-    const label = prompt('Enter target label (e.g. On-Call Team):');
-    if (!label) return;
-    const channel = prompt('Enter channel (WhatsApp / Email / Telegram / SMS):', 'Telegram');
-    const address = prompt('Enter destination address / number / group:');
-    if (label && address) {
-      addNotificationTarget({
-        label,
-        channel: channel || 'Telegram',
-        address,
-        minSeverity: 'High',
-        enabled: true
+  const handleSaveChanges = async (e) => {
+    if (e) e.preventDefault();
+    if (!canManageFactory) return;
+    setSaving(true);
+    setErrorMsg('');
+    setIsSaved(false);
+    try {
+      await updateFactorySettings({
+        name: factoryName.trim(),
+        timezone,
+        evidenceRetentionDays: Math.max(1, parseInt(retentionDays, 10) || 90)
       });
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 3500);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to update factory settings.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -60,65 +56,61 @@ export default function FactorySettingsPage() {
     <>
       <Navbar
         title="Factory Settings"
-        subtitle="Plant profile, departments and alert targets"
+        subtitle="Plant profile, timezone, and evidence retention policy"
         backTo="/settings"
         backLabel="Back to Settings"
         rightActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <PendingBackendBadge moduleCode="S-4" dependency="Factory Settings API" />
-            <button className="btn btn-primary" onClick={handleSaveChanges}>
+          canManageFactory && (
+            <button type="button" disabled={saving} className="btn btn-primary btn-sm" onClick={handleSaveChanges}>
               <Check size={14} />
-              Save changes
+              <span>{saving ? 'Saving...' : 'Save changes'}</span>
             </button>
-          </div>
+          )
         }
       />
 
       <div className="page-container">
         {isSaved && (
-          <div style={{
-            padding: '12px 16px',
-            backgroundColor: 'var(--success-bg)',
-            border: '1px solid var(--success-border)',
-            color: 'var(--success-text)',
-            borderRadius: '8px',
-            fontSize: '13px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
+          <div className="inline-feedback-banner success">
             <Check size={16} />
             <span>Factory configuration updated successfully.</span>
           </div>
         )}
+        {errorMsg && (
+          <div className="inline-feedback-banner error">
+            <AlertCircle size={16} />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
-        {/* Top 2 Columns: Profile & Departments */}
         <div className="grid-2col-settings">
           {/* Plant Profile */}
-          <div className="operix-card">
+          <form onSubmit={handleSaveChanges} className="operix-card">
             <h3 className="card-title">Plant profile</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.5rem' }}>
-              Basic details and data retention
+              Persisted via /api/v1/factories/current
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Factory name</label>
                 <input
                   type="text"
                   className="form-control"
                   value={factoryName}
-                  onChange={e => setFactoryName(e.target.value)}
+                  disabled={!canManageFactory}
+                  onChange={(e) => setFactoryName(e.target.value)}
+                  required
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label">Slug</label>
+                <label className="form-label">Slug (read-only)</label>
                 <input
                   type="text"
                   className="form-control font-mono"
-                  value={slug}
-                  onChange={e => setSlug(e.target.value)}
+                  value={factory.slug || '—'}
+                  disabled
                 />
               </div>
 
@@ -126,13 +118,13 @@ export default function FactorySettingsPage() {
                 <label className="form-label">Timezone</label>
                 <select
                   className="form-control form-select"
-                  value={timezone}
-                  onChange={e => setTimezone(e.target.value)}
+                  value={TIMEZONE_OPTIONS.includes(timezone) ? timezone : 'UTC'}
+                  disabled={!canManageFactory}
+                  onChange={(e) => setTimezone(e.target.value)}
                 >
-                  <option value="Africa/Cairo (UTC+02:00)">Africa/Cairo (UTC+02:00)</option>
-                  <option value="Europe/London (UTC+00:00)">Europe/London (UTC+00:00)</option>
-                  <option value="America/New_York (UTC-05:00)">America/New_York (UTC-05:00)</option>
-                  <option value="Asia/Dubai (UTC+04:00)">Asia/Dubai (UTC+04:00)</option>
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz} value={tz}>{tz}</option>
+                  ))}
                 </select>
               </div>
 
@@ -140,147 +132,49 @@ export default function FactorySettingsPage() {
                 <label className="form-label">Evidence retention (days)</label>
                 <input
                   type="number"
+                  min="1"
                   className="form-control font-mono"
                   value={retentionDays}
-                  onChange={e => setRetentionDays(e.target.value)}
+                  disabled={!canManageFactory}
+                  onChange={(e) => setRetentionDays(e.target.value)}
+                  required
                 />
               </div>
             </div>
 
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '0.5rem', marginBottom: '1.25rem' }}>
-              Evidence files are purged automatically after this period.
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Factory status</span>
+                <span className="status-pill online">
+                  <span className="badge-dot" /> {factory.status || 'Active'}
+                </span>
+              </div>
+              {!canManageFactory && (
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Read-only: Factory Manager or Admin role required to edit.
+                </span>
+              )}
             </div>
+          </form>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Factory status</span>
-              <span className="status-pill online">
-                <span className="badge-dot" /> Active
-              </span>
-            </div>
-          </div>
+          {/* Pending Backend Endpoints Info */}
+          <div className="operix-card" style={{ height: 'fit-content' }}>
+            <h3 className="card-title">Departments & alert targets</h3>
+            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>
+              Backend integration status
+            </p>
 
-          {/* Departments */}
-          <div className="operix-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <h3 className="card-title">Departments</h3>
-              <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>
-                Group cameras, sensors and zones
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {departments.map((dept, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '10px 14px',
-                      backgroundColor: 'var(--bg-card-subtle)',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: '8px'
-                    }}
-                  >
-                    <span style={{ fontWeight: 600, fontSize: '13.5px' }}>{dept}</span>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => {
-                        const renamed = prompt('Rename department:', dept);
-                        if (renamed) {
-                          setDepartments(departments.map((d, i) => (i === idx ? renamed : d)));
-                        }
-                      }}
-                    >
-                      Edit
-                    </button>
-                  </div>
-                ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-card-subtle)', border: '1px solid var(--border-color)', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                <Info size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <strong>Notification Targets & Departments</strong>
+                  <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    CRUD endpoints for factory departments and alert notification targets (<code>/api/v1/factories/current/notification-targets</code>) are pending backend implementation.
+                  </p>
+                </div>
               </div>
             </div>
-
-            <div style={{ marginTop: '1.5rem' }}>
-              <button className="btn btn-secondary btn-sm" onClick={handleAddDept}>
-                <Plus size={13} />
-                Add department
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Card: Notification Targets */}
-        <div className="operix-table-card">
-          <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-            <h3 className="card-title">Notification targets</h3>
-            <p className="card-subtitle">Who receives alerts, by channel and minimum severity</p>
-          </div>
-
-          <div className="table-responsive">
-            <table className="operix-table">
-              <thead>
-                <tr>
-                  <th style={{ minWidth: '150px' }}>Label</th>
-                  <th style={{ minWidth: '110px' }}>Channel</th>
-                  <th style={{ minWidth: '180px' }}>Address</th>
-                  <th style={{ minWidth: '110px' }}>Min. severity</th>
-                  <th style={{ minWidth: '90px' }}>Enabled</th>
-                  <th style={{ minWidth: '140px', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {notificationTargets.map((target) => (
-                  <tr key={target.id}>
-                    <td style={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                      {target.label}
-                    </td>
-                    <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                      {target.channel}
-                    </td>
-                    <td style={{ fontFamily: 'JetBrains Mono', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                      {target.address}
-                    </td>
-                    <td>
-                      <span className="status-pill neutral font-mono">
-                        {target.minSeverity}
-                      </span>
-                    </td>
-                    <td>
-                      <label className="switch-wrapper">
-                        <input
-                          type="checkbox"
-                          className="switch-input"
-                          checked={target.enabled}
-                          onChange={() => toggleNotificationTarget(target.id)}
-                        />
-                        <span className="switch-slider" />
-                      </label>
-                    </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'inline-flex', gap: '8px' }}>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => alert(`Editing target: ${target.label}`)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-danger-outline btn-sm"
-                          onClick={() => removeNotificationTarget(target.id)}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div style={{ padding: '1rem 1.5rem', backgroundColor: 'var(--bg-card)' }}>
-            <button className="btn btn-secondary btn-sm" onClick={handleAddTarget}>
-              <Plus size={13} />
-              Add target
-            </button>
           </div>
         </div>
       </div>

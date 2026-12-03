@@ -11,14 +11,9 @@
  * 8. authService ws-ticket endpoint (/auth/ws-ticket)
  */
 
-import { buildUrl } from '../apiClient.js';
-import { analyticsService } from '../analyticsService.js';
-import { assistantService } from '../assistantService.js';
-import { incidentService } from '../incidentService.js';
-import { reportService } from '../reportService.js';
-import { authService } from '../authService.js';
+// Setup mock browser environment before loading services in Mock Mode
+process.env.VITE_USE_MOCK_DATA = 'true';
 
-// Setup mock browser environment
 const store = new Map();
 global.localStorage = {
   getItem: (key) => store.get(key) || null,
@@ -29,6 +24,12 @@ global.localStorage = {
 global.sessionStorage = { ...global.localStorage };
 
 async function runTests() {
+  const { buildUrl } = await import('../apiClient.js');
+  const { analyticsService } = await import('../analyticsService.js');
+  const { assistantService } = await import('../assistantService.js');
+  const { incidentService } = await import('../incidentService.js');
+  const { reportService } = await import('../reportService.js');
+  const { authService } = await import('../authService.js');
   console.log('--- STARTING FASTAPI BACKEND INTEGRATION TEST SUITE ---');
   let passed = 0;
   let failed = 0;
