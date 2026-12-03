@@ -582,12 +582,28 @@
 }
 
 @media (max-width: 560px) {
+  .auth-brand-side {
+    padding: 1.35rem 1rem;
+  }
+  .auth-form-side {
+    padding: 1.25rem 0.875rem 2rem;
+  }
   .auth-card,
   .auth-card.wide {
-    padding: 1.5rem 1.25rem;
+    padding: 1.25rem 1rem;
   }
   .auth-role-grid {
     grid-template-columns: 1fr;
+  }
+  .metrics-grid,
+  .responsive-grid-3,
+  .grid-2col-dashboard,
+  .grid-2col-equal,
+  .grid-2col-settings {
+    gap: 0.9rem;
+  }
+  .access-denied-box {
+    padding: 1.75rem 1.25rem;
   }
 }
 

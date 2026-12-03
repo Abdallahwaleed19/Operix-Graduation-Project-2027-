@@ -988,3 +988,48 @@
   font-weight: 500;
   min-height: 18px;
 }
+
+/* ==========================================================================
+   Responsive Card, Table & Modal Padding (Tablet & Mobile)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .operix-card {
+    padding: 1.15rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .operix-card {
+    padding: 0.95rem 1rem;
+    border-radius: var(--radius-md);
+  }
+
+  .card-header-flex {
+    flex-wrap: wrap;
+    margin-bottom: 0.95rem;
+    gap: 8px;
+  }
+
+  .modal-overlay {
+    padding: 0.65rem;
+  }
+
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding: 1rem;
+  }
+
+  .operix-table th,
+  .operix-table td {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .operix-login-splash {
+    padding: 1rem;
+  }
+
+  .operix-splash-card {
+    padding: 1.75rem 1.25rem;
+  }
+}
