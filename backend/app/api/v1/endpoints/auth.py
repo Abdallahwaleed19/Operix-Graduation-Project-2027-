@@ -500,7 +500,7 @@ async def issue_ws_ticket(
     )
 
 
-_SELF_REGISTER_ROLES = frozenset({"safety_supervisor", "factory_manager", "viewer", "operator"})
+_SELF_REGISTER_ROLES = frozenset({"factory_admin", "safety_supervisor", "factory_manager", "viewer", "operator"})
 
 
 @router.post(

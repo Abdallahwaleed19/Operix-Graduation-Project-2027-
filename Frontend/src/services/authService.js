@@ -152,6 +152,12 @@ function saveResetTokens(data) {
 }
 
 const SELF_REGISTER_ROLE_MAP = {
+  Administrator: 'factory_admin',
+  administrator: 'factory_admin',
+  'System Administrator': 'factory_admin',
+  'system administrator': 'factory_admin',
+  factory_admin: 'factory_admin',
+  admin: 'factory_admin',
   'Factory Manager': 'factory_manager',
   factory_manager: 'factory_manager',
   manager: 'factory_manager',
@@ -184,8 +190,8 @@ export const authService = {
     if (!password || password.length < 6 || password.length > 72) {
       throw new Error('Password must be between 6 and 72 characters.');
     }
-    if (['administrator', 'factory_admin', 'platform_admin', 'admin', 'system administrator'].includes(rawRole)) {
-      throw new Error('Administrator accounts require an authorized factory invitation and cannot be created via public self-registration.');
+    if (rawRole === 'platform_admin') {
+      throw new Error('Platform administrator accounts cannot be created via public self-registration.');
     }
 
     const roleCode = SELF_REGISTER_ROLE_MAP[role] || SELF_REGISTER_ROLE_MAP[rawRole];

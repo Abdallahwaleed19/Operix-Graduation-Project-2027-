@@ -29,7 +29,7 @@ const REGISTER_ROLES = [
     label: 'Administrator',
     description: 'Manages authorized factory administration, users, and settings.',
     icon: Sliders,
-    requiresInvitation: true
+    requiresInvitation: false
   },
   {
     code: 'factory_manager',
@@ -176,11 +176,10 @@ export default function RegisterPage() {
         factoryId: useCustomFactoryId ? factoryId.trim() : ''
       });
 
-      if (res?.testVerificationCode) {
+      if (res?.requiresVerification) {
         navigate('/verify-email', {
           state: {
             email: cleanEmail,
-            testVerificationCode: res.testVerificationCode,
             role: selectedRoleObj.label
           }
         });

@@ -5,7 +5,7 @@ import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services';
 import { isMockEnabled } from '../../services/apiClient';
-import { Plus, UserPlus, Trash2, Check, AlertCircle, CheckCircle2, Users } from 'lucide-react';
+import { Plus, UserPlus, Trash2, Check, XCircle, AlertCircle, CheckCircle2, Users } from 'lucide-react';
 
 export default function UsersRolesPage() {
   const { users, factory, toggleUserAccess, inviteUser, updateUserRole, deleteUser } = useData();
@@ -176,20 +176,7 @@ export default function UsersRolesPage() {
                             </div>
                           </td>
                           <td>
-                            {canManageUsers && !targetIsHigherOrEqualForManager && !isSelf ? (
-                              <select
-                                className="form-control form-select"
-                                style={{ width: '160px', padding: '0.4rem 0.75rem', fontSize: '12.5px' }}
-                                value={u.role}
-                                onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                              >
-                                {assignableRoles.map((r) => (
-                                  <option key={r} value={r}>{r}</option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span className="status-pill neutral">{u.role}</span>
-                            )}
+                            <span className="status-pill neutral">{u.role}</span>
                           </td>
                           <td>
                             <span className={`status-pill ${u.status === 'Active' ? 'online' : 'warning'}`} style={{ whiteSpace: 'nowrap' }}>
@@ -221,16 +208,29 @@ export default function UsersRolesPage() {
                                     </>
                                   ) : isActive ? 'Deactivate' : 'Activate'}
                                 </button>
-                                <button
-                                  type="button"
-                                  disabled={isSelf}
-                                  className="btn btn-danger-outline btn-sm"
-                                  title="Delete user"
-                                  onClick={() => handleDeleteUser(u)}
-                                  style={{ padding: '0.35rem 0.55rem' }}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
+                                {u.status === 'Invited' && !isActive ? (
+                                  <button
+                                    type="button"
+                                    disabled={isSelf}
+                                    className="btn btn-danger-outline btn-sm"
+                                    title="Reject request"
+                                    onClick={() => handleDeleteUser(u)}
+                                  >
+                                    <XCircle size={13} />
+                                    <span>Reject</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={isSelf}
+                                    className="btn btn-danger-outline btn-sm"
+                                    title="Delete user"
+                                    onClick={() => handleDeleteUser(u)}
+                                    style={{ padding: '0.35rem 0.55rem' }}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           )}

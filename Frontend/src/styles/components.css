@@ -670,3 +670,114 @@
   gap: 0.75rem;
   background-color: var(--bg-card-subtle);
 }
+
+/* ==========================================================================
+   Modern Motion & Micro-Interactions
+   ========================================================================== */
+@keyframes operix-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes operix-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-content > * {
+  animation: operix-fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.page-content > *:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.page-content > *:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.page-content > *:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.operix-card,
+.metric-card,
+.auth-card {
+  animation: operix-fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.operix-card:hover,
+.metric-card:hover {
+  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16);
+}
+
+.btn {
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.btn:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+.auth-role-card {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.auth-role-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.22);
+}
+
+.operix-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.inline-feedback-banner {
+  animation: operix-fade-in 0.22s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-content > *,
+  .operix-card,
+  .metric-card,
+  .auth-card,
+  .inline-feedback-banner,
+  .modal-dialog {
+    animation: none !important;
+  }
+
+  .operix-card,
+  .metric-card,
+  .auth-card,
+  .btn,
+  .auth-role-card,
+  .operix-table tbody tr {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -235,34 +235,6 @@ export default function VerifyEmailPage() {
                 />
               </div>
 
-              {/* Dev Helper Pill (Mock Mode) */}
-              {testCode && (
-                <div style={{
-                  backgroundColor: 'var(--bg-app)',
-                  border: '1px dashed var(--primary)',
-                  borderRadius: '6px',
-                  padding: '8px 12px',
-                  fontSize: '11.5px',
-                  color: 'var(--text-secondary)',
-                  marginBottom: '1.25rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}>
-                  <span>
-                    Mock Mode Code: <strong style={{ color: 'var(--primary)', letterSpacing: '0.1em' }}>{testCode}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={fillTestCode}
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '3px 8px', fontSize: '11px' }}
-                  >
-                    Auto-Fill
-                  </button>
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={isSubmitting}
