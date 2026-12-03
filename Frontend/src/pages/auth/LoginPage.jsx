@@ -31,6 +31,11 @@ export default function LoginPage() {
 
     try {
       await login(email.trim(), password, keepSignedIn);
+      try {
+        sessionStorage.setItem('operix_login_splash', '1');
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
       navigate(redirectPath, { replace: true });
     } catch (err) {
       if (err.code === 'EMAIL_NOT_VERIFIED' || err.message.toLowerCase().includes('not verified')) {

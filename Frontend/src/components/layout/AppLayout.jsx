@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../common/Sidebar';
+import LoginSplash from '../common/LoginSplash';
 import { useAuth } from '../../context/AuthContext';
 import { LayoutProvider, useLayout } from '../../context/LayoutContext';
 import AccessDeniedPage from '../../pages/error/AccessDeniedPage';
@@ -8,10 +9,26 @@ import { websocketService } from '../../services/websocketService';
 import { ShieldAlert, X } from 'lucide-react';
 
 function AppShell() {
-  const { isViewer, isAuthenticated } = useAuth();
+  const { isViewer, isAuthenticated, currentUser } = useAuth();
   const { sidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
   const location = useLocation();
   const [forbiddenBanner, setForbiddenBanner] = useState(null);
+  const [showLoginSplash, setShowLoginSplash] = useState(() => {
+    try {
+      return sessionStorage.getItem('operix_login_splash') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (!showLoginSplash) return;
+    try {
+      sessionStorage.removeItem('operix_login_splash');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [showLoginSplash]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -63,6 +80,9 @@ function AppShell() {
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      {showLoginSplash && (
+        <LoginSplash user={currentUser} onDone={() => setShowLoginSplash(false)} />
+      )}
       {mobileDrawerOpen && (
         <div
           className="sidebar-backdrop"
