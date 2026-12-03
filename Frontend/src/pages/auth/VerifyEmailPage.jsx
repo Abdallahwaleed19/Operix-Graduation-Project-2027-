@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, Check, AlertCircle, Shield, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Mail, Check, AlertCircle, Shield, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { API_CONFIG } from '../../services/apiClient';
 import Logo from '../../components/common/Logo';
 
 export default function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Read email from navigation state or fallback
+  const isMockMode = API_CONFIG.useMock;
   const passedEmail = location.state?.email || '';
-  const initialTestCode = location.state?.testVerificationCode || '123456';
+  const initialTestCode = isMockMode ? (location.state?.testVerificationCode || '123456') : '';
 
-  const [email, setEmail] = useState(passedEmail || 'karim.adel@operix.io');
+  const [email] = useState(passedEmail || (isMockMode ? 'karim.adel@operix.io' : 'your work email'));
   const [code, setCode] = useState('');
   const [testCode, setTestCode] = useState(initialTestCode);
   const [isVerified, setIsVerified] = useState(false);
@@ -99,10 +100,12 @@ export default function VerifyEmailPage() {
 
           <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
             <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '6px', letterSpacing: '-0.02em' }}>
-              {isVerified ? 'Email verified!' : 'Check your inbox'}
+              {!isMockMode ? 'Account activation' : isVerified ? 'Email verified!' : 'Check your inbox'}
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              {isVerified ? (
+              {!isMockMode ? (
+                <>Account activation in Operix is handled via factory administrator approval or an organization invitation link.</>
+              ) : isVerified ? (
                 <>Your email address <strong>{email}</strong> has been successfully confirmed.</>
               ) : (
                 <>We sent a verification code to <strong>{email}</strong>.<br />Enter the 6-digit code below to confirm your account.</>
@@ -160,8 +163,13 @@ export default function VerifyEmailPage() {
             marginBottom: '1.5rem'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Email verification</span>
-              {isVerified ? (
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Account verification</span>
+              {!isMockMode ? (
+                <span style={{ color: '#D97706', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                  <span className="badge-dot" style={{ backgroundColor: '#F59E0B' }} />
+                  Admin Approval / Invite
+                </span>
+              ) : isVerified ? (
                 <span style={{ color: '#10B981', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
                   <Check size={14} /> Verified
                 </span>
@@ -174,7 +182,7 @@ export default function VerifyEmailPage() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Factory membership · Plant 1</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Factory membership</span>
               <span style={{ color: '#3B6280', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
                 <Shield size={13} color="var(--primary)" />
                 {isVerified ? 'Active & Assigned' : 'Awaiting activation'}
@@ -182,7 +190,27 @@ export default function VerifyEmailPage() {
             </div>
           </div>
 
-          {!isVerified ? (
+          {!isMockMode ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <Link
+                to="/accept-invite"
+                className="btn btn-primary"
+                style={{ width: '100%', padding: '0.75rem', fontSize: '14px' }}
+              >
+                <KeyRound size={15} />
+                <span>Activate via Invitation Token</span>
+              </Link>
+              <Link
+                to="/login"
+                state={{ email: passedEmail }}
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: '0.7rem', fontSize: '13.5px' }}
+              >
+                <span>Proceed to Sign In</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          ) : !isVerified ? (
             <form onSubmit={handleVerify}>
               {/* Verification Code Form Field */}
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>

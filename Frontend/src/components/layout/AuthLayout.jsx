@@ -18,7 +18,7 @@ export default function AuthLayout({
     if (type === 'register') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <UserCheck size={18} color="var(--primary)" />
             </div>
@@ -28,17 +28,17 @@ export default function AuthLayout({
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <ShieldCheck size={18} color="var(--primary)" />
             </div>
             <div>
               <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Choose your role</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Permissions follow your role inside the factory</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Permissions follow your authorized role inside the factory</div>
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <PlayCircle size={18} color="var(--primary)" />
             </div>
@@ -188,14 +188,15 @@ export default function AuthLayout({
 
       {/* Brand Side (Left) */}
       <div className="auth-brand-side">
-        <div>
+        <div className="auth-brand-backdrop" aria-hidden="true" />
+        <div className="auth-brand-content">
           {/* Top Industrial Diagonal Caution Stripes */}
           <div
             className="sidebar-stripe-ribbon"
             style={{ borderRadius: '4px', marginBottom: '2rem' }}
           />
 
-          <div style={{ marginBottom: '3rem' }}>
+          <div style={{ marginBottom: '2.75rem' }}>
             <Logo size={52} showText={true} />
           </div>
 
@@ -233,11 +234,14 @@ export default function AuthLayout({
           </div>
         </div>
 
-        <div style={{
-          marginTop: '3rem',
-          fontSize: '12px',
-          color: 'var(--text-light)'
-        }}>
+        <div
+          className="auth-brand-content"
+          style={{
+            marginTop: '3rem',
+            fontSize: '12px',
+            color: 'var(--text-light)'
+          }}
+        >
           AI-Powered Industrial Vision & Safety Intelligence Platform · Graduation Project
         </div>
       </div>

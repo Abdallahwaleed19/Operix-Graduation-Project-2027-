@@ -91,12 +91,11 @@ export default function AcceptInvitePage() {
             {!searchParams.get('token') && (
               <div className="form-group">
                 <label className="form-label">Invitation Token</label>
-                <div style={{ position: 'relative' }}>
-                  <KeyRound size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <div className="input-with-icon">
+                  <KeyRound size={15} />
                   <input
                     type="text"
-                    className="form-control"
-                    style={{ paddingLeft: '36px' }}
+                    className="form-control font-mono"
                     placeholder="Paste token from email"
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
@@ -108,21 +107,24 @@ export default function AcceptInvitePage() {
 
             <div className="form-group">
               <label className="form-label">New Password</label>
-              <div style={{ position: 'relative' }}>
-                <Lock size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <div className="input-with-icon">
+                <Lock size={15} />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="form-control"
-                  style={{ paddingLeft: '36px', paddingRight: '38px' }}
+                  className="form-control has-toggle"
                   placeholder="At least 6 characters"
+                  autoComplete="new-password"
+                  maxLength={72}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
                 <button
                   type="button"
+                  className="password-toggle-btn"
                   onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -131,13 +133,14 @@ export default function AcceptInvitePage() {
 
             <div className="form-group">
               <label className="form-label">Confirm Password</label>
-              <div style={{ position: 'relative' }}>
-                <Lock size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <div className="input-with-icon">
+                <Lock size={15} />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   className="form-control"
-                  style={{ paddingLeft: '36px' }}
                   placeholder="Repeat your password"
+                  autoComplete="new-password"
+                  maxLength={72}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required

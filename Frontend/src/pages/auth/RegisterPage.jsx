@@ -1,38 +1,166 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Building, LayoutGrid, Shield, Sliders, CheckCircle2, Lock as LockIcon, AlertCircle } from 'lucide-react';
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Building,
+  LayoutGrid,
+  Shield,
+  Sliders,
+  Eye as ViewerIcon,
+  CheckCircle2,
+  AlertCircle,
+  KeyRound,
+  ArrowRight,
+  RefreshCw,
+  Info
+} from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import { authService } from '../../services/authService';
+import { API_CONFIG } from '../../services/apiClient';
+
+const REGISTER_ROLES = [
+  {
+    code: 'factory_admin',
+    label: 'Administrator',
+    description: 'Manages authorized factory administration, users, and settings.',
+    icon: Sliders,
+    requiresInvitation: true
+  },
+  {
+    code: 'factory_manager',
+    label: 'Factory Manager',
+    description: 'Monitors factory operations, performance, and approved analytics.',
+    icon: LayoutGrid,
+    requiresInvitation: false
+  },
+  {
+    code: 'safety_supervisor',
+    label: 'Safety Supervisor',
+    description: 'Handles authorized safety operations, incidents, alerts, and evidence.',
+    icon: Shield,
+    requiresInvitation: false
+  },
+  {
+    code: 'viewer',
+    label: 'Viewer',
+    description: 'Provides read-only access to authorized dashboards and information.',
+    icon: ViewerIcon,
+    requiresInvitation: false
+  }
+];
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function evaluatePasswordStrength(pwd) {
+  if (!pwd) return { score: 0, label: '', color: 'var(--border-color)', pct: 0 };
+  let score = 0;
+  if (pwd.length >= 6) score += 1;
+  if (pwd.length >= 10) score += 1;
+  if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score += 1;
+  if (/[0-9]/.test(pwd) || /[^A-Za-z0-9]/.test(pwd)) score += 1;
+
+  if (pwd.length < 6) {
+    return { score: 1, label: 'Too short (min 6 characters)', color: '#EF4444', pct: 22 };
+  }
+  if (score <= 1) return { score: 1, label: 'Weak', color: '#EF4444', pct: 30 };
+  if (score === 2) return { score: 2, label: 'Fair', color: '#F59E0B', pct: 55 };
+  if (score === 3) return { score: 3, label: 'Good', color: '#0284C7', pct: 78 };
+  return { score: 4, label: 'Strong', color: '#10B981', pct: 100 };
+}
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [factory, setFactory] = useState('Plant 1');
-  const [selectedRole, setSelectedRole] = useState('Safety Supervisor');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [selectedRoleCode, setSelectedRoleCode] = useState('safety_supervisor');
+  const [adminNoticeOpen, setAdminNoticeOpen] = useState(false);
+
+  const [useCustomFactoryId, setUseCustomFactoryId] = useState(false);
+  const [factoryId, setFactoryId] = useState('');
   const [agreed, setAgreed] = useState(true);
+
+  const [touched, setTouched] = useState({});
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const [registrationResult, setRegistrationResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setSuccessMsg('');
+  const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+  const fieldErrors = useMemo(() => {
+    const errs = {};
+    if (touched.fullName && fullName.trim().length < 2) {
+      errs.fullName = 'Full name must be at least 2 characters.';
+    }
+    if (touched.email && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+      errs.email = 'Please enter a valid work email address.';
+    }
+    if (touched.password && (password.length < 6 || password.length > 72)) {
+      errs.password = 'Password must be between 6 and 72 characters.';
+    }
+    if (touched.confirmPassword && confirmPassword !== password) {
+      errs.confirmPassword = 'Passwords do not match.';
+    }
+    if (touched.factoryId && useCustomFactoryId && factoryId.trim() && !UUID_REGEX.test(factoryId.trim())) {
+      errs.factoryId = 'Enter a valid factory UUID or leave blank for the default factory.';
+    }
+    return errs;
+  }, [touched, fullName, email, password, confirmPassword, useCustomFactoryId, factoryId]);
+
+  const selectedRoleObj = REGISTER_ROLES.find((r) => r.code === selectedRoleCode) || REGISTER_ROLES[2];
+
+  const handleRoleCardClick = (roleOption) => {
+    if (roleOption.requiresInvitation) {
+      setAdminNoticeOpen(true);
       return;
     }
+    setAdminNoticeOpen(false);
+    setSelectedRoleCode(roleOption.code);
+  };
 
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setTouched({
+      fullName: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+      factoryId: true
+    });
+    setErrorMsg('');
+
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
+
+    if (cleanName.length < 2) {
+      setErrorMsg('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid work email address.');
+      return;
+    }
+    if (password.length < 6 || password.length > 72) {
+      setErrorMsg('Password must be between 6 and 72 characters.');
+      return;
+    }
     if (password !== confirmPassword) {
       setErrorMsg('Passwords do not match.');
       return;
     }
-
+    if (useCustomFactoryId && factoryId.trim() && !UUID_REGEX.test(factoryId.trim())) {
+      setErrorMsg('Factory ID must be a valid UUID or left blank for the default workspace.');
+      return;
+    }
     if (!agreed) {
       setErrorMsg('You must agree to the Terms of use and Privacy policy.');
       return;
@@ -41,30 +169,27 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       const res = await authService.register({
-        fullName,
-        email,
+        fullName: cleanName,
+        email: cleanEmail,
         password,
-        role: selectedRole,
-        factory
+        role: selectedRoleObj.label,
+        factoryId: useCustomFactoryId ? factoryId.trim() : ''
       });
 
-      if (res.testVerificationCode) {
+      if (res?.testVerificationCode) {
         navigate('/verify-email', {
           state: {
-            email,
+            email: cleanEmail,
             testVerificationCode: res.testVerificationCode,
-            role: selectedRole,
-            factory
+            role: selectedRoleObj.label
           }
         });
-      } else {
-        setSuccessMsg(
-          res.message ||
-            'Account request submitted. An administrator has been notified and must approve your account before you can sign in.'
-        );
+        return;
       }
+
+      setRegistrationResult(res);
     } catch (err) {
-      setErrorMsg(err.message || 'Registration failed. Please try again.');
+      setErrorMsg(err.message || 'Registration failed. Please check your details and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -74,292 +199,493 @@ export default function RegisterPage() {
     <AuthLayout
       badge="GET STARTED"
       title="Get the right access from day one."
-      subtitle="Create your account, pick your role and your factory admin activates your membership."
+      subtitle="Submit your workspace account request and select your operational role. Your factory administrator reviews and activates membership."
       type="register"
     >
-      <div style={{ width: '100%', maxWidth: '520px' }}>
-        <div className="auth-card" style={{ padding: '2rem 2.25rem' }}>
+      <div style={{ width: '100%', maxWidth: '560px' }}>
+        <div className="auth-card wide">
           <div style={{ marginBottom: '1.5rem' }}>
             <div className="auth-mobile-logo" style={{ marginBottom: '1.25rem' }}>
               <Logo size={46} showText={true} />
             </div>
-            <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '4px' }}>
-              Create your account
-            </h2>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '4px' }}>
+                Create your account
+              </h2>
+              {API_CONFIG.useMock && (
+                <span className="status-pill warning" style={{ fontSize: '11px' }}>
+                  <span className="badge-dot" />
+                  Mock Mode
+                </span>
+              )}
+            </div>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              Choose your role so Operix can set the right permissions
+              Enter your work details and select a role aligned with your factory responsibilities
             </p>
           </div>
 
           {errorMsg && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              fontSize: '13px',
-              color: '#EF4444',
-              marginBottom: '1.25rem'
-            }}>
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: 'var(--danger-bg)',
+                border: '1px solid var(--danger-border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '10px 14px',
+                fontSize: '13px',
+                color: 'var(--danger-text)',
+                fontWeight: 600,
+                marginBottom: '1.25rem'
+              }}
+            >
               <AlertCircle size={16} style={{ flexShrink: 0 }} />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          {successMsg && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              borderRadius: '8px',
-              padding: '12px 14px',
-              fontSize: '13px',
-              color: '#10B981',
-              marginBottom: '1.25rem'
-            }}>
-              <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
-              <span>{successMsg}</span>
+          {registrationResult ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div
+                style={{
+                  backgroundColor: 'var(--success-bg)',
+                  border: '1px solid var(--success-border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '1.25rem',
+                  display: 'flex',
+                  gap: '12px',
+                  alignItems: 'flex-start'
+                }}
+              >
+                <CheckCircle2 size={22} color="var(--success)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                    Account request submitted
+                  </div>
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    {registrationResult.message ||
+                      'Your pending account has been recorded. A factory administrator must approve and activate your membership before you can sign in.'}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: 'var(--bg-card-subtle)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '1rem 1.15rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  fontSize: '13px'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Applicant email</span>
+                  <span style={{ fontWeight: 700 }}>{registrationResult.email || email}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Assigned factory</span>
+                  <span style={{ fontWeight: 600 }}>{registrationResult.factory_name || 'Default Factory'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Requested role</span>
+                  <span className="font-mono" style={{ fontWeight: 600 }}>
+                    {registrationResult.role || selectedRoleObj.code}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Membership status</span>
+                  <span className="status-pill warning">
+                    <span className="badge-dot" />
+                    Pending Admin Approval
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <Link
+                  to="/login"
+                  state={{ email: registrationResult.email || email }}
+                  className="btn btn-primary"
+                  style={{ flex: 1, padding: '0.75rem', fontSize: '14px' }}
+                >
+                  <span>Go to Sign in</span>
+                  <ArrowRight size={15} />
+                </Link>
+                <Link to="/accept-invite" className="btn btn-secondary" style={{ padding: '0.75rem 1rem', fontSize: '13px' }}>
+                  Have an invite token?
+                </Link>
+              </div>
             </div>
+          ) : (
+            <form onSubmit={handleRegister} noValidate>
+              {/* Name & Email Row */}
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label htmlFor="reg-fullname" className="form-label">Full name</label>
+                  <div className="input-with-icon">
+                    <User size={15} />
+                    <input
+                      id="reg-fullname"
+                      type="text"
+                      className="form-control"
+                      placeholder="Your full name"
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      onBlur={() => setTouched((t) => ({ ...t, fullName: true }))}
+                      aria-invalid={Boolean(fieldErrors.fullName)}
+                      required
+                    />
+                  </div>
+                  {fieldErrors.fullName && <div className="field-error-text">{fieldErrors.fullName}</div>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="reg-email" className="form-label">Work email</label>
+                  <div className="input-with-icon">
+                    <Mail size={15} />
+                    <input
+                      id="reg-email"
+                      type="email"
+                      className="form-control"
+                      placeholder="name@company.com"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      required
+                    />
+                  </div>
+                  {fieldErrors.email && <div className="field-error-text">{fieldErrors.email}</div>}
+                </div>
+              </div>
+
+              {/* Password & Confirm Password Row */}
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label htmlFor="reg-password" className="form-label">Password</label>
+                  <div className="input-with-icon">
+                    <Lock size={15} />
+                    <input
+                      id="reg-password"
+                      type={showPassword ? 'text' : 'password'}
+                      className="form-control has-toggle"
+                      placeholder="Min 6 characters"
+                      autoComplete="new-password"
+                      maxLength={72}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPassword((v) => !v)}
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+
+                  {password && (
+                    <div>
+                      <div className="password-strength-track">
+                        <div
+                          className="password-strength-fill"
+                          style={{ width: `${strength.pct}%`, backgroundColor: strength.color }}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                        <span style={{ color: strength.color, fontWeight: 600 }}>{strength.label}</span>
+                        <span>{password.length}/72</span>
+                      </div>
+                    </div>
+                  )}
+                  {fieldErrors.password && <div className="field-error-text">{fieldErrors.password}</div>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="reg-confirm-password" className="form-label">Confirm password</label>
+                  <div className="input-with-icon">
+                    <Lock size={15} />
+                    <input
+                      id="reg-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      className="form-control has-toggle"
+                      placeholder="Repeat your password"
+                      autoComplete="new-password"
+                      maxLength={72}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onBlur={() => setTouched((t) => ({ ...t, confirmPassword: true }))}
+                      aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    >
+                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                  {confirmPassword && confirmPassword === password && (
+                    <div style={{ fontSize: '11px', color: '#10B981', fontWeight: 600, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <CheckCircle2 size={12} /> Passwords match
+                    </div>
+                  )}
+                  {fieldErrors.confirmPassword && <div className="field-error-text">{fieldErrors.confirmPassword}</div>}
+                </div>
+              </div>
+
+              {/* Factory Assignment Context */}
+              <div className="form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', gap: '8px' }}>
+                  <label htmlFor="reg-factory-id" className="form-label" style={{ margin: 0 }}>
+                    Factory workspace
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setUseCustomFactoryId((v) => !v)}
+                    style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--primary)' }}
+                  >
+                    {useCustomFactoryId ? 'Use default workspace' : 'Have a specific Factory ID?'}
+                  </button>
+                </div>
+
+                {useCustomFactoryId ? (
+                  <>
+                    <div className="input-with-icon">
+                      <Building size={15} />
+                      <input
+                        id="reg-factory-id"
+                        type="text"
+                        className="form-control font-mono"
+                        placeholder="Optional factory UUID (e.g. aaaaaaaa-0001-...)"
+                        value={factoryId}
+                        onChange={(e) => setFactoryId(e.target.value)}
+                        onBlur={() => setTouched((t) => ({ ...t, factoryId: true }))}
+                        aria-invalid={Boolean(fieldErrors.factoryId)}
+                      />
+                    </div>
+                    {fieldErrors.factoryId && <div className="field-error-text">{fieldErrors.factoryId}</div>}
+                  </>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '0.62rem 0.9rem',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--bg-card-subtle)',
+                      border: '1px solid var(--border-color)',
+                      fontSize: '12.5px',
+                      color: 'var(--text-secondary)'
+                    }}
+                  >
+                    <Building size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
+                    <span>Assigned automatically to your organization&apos;s primary factory upon admin approval</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Role Selection Cards (All 4 canonical roles) */}
+              <div style={{ marginBottom: '1.15rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <label className="form-label" style={{ margin: 0 }}>Select your role</label>
+                  <span style={{ fontSize: '11px', color: 'var(--text-light)', fontWeight: 600 }}>
+                    Backend verified · Required
+                  </span>
+                </div>
+
+                <div className="auth-role-grid" role="radiogroup" aria-label="Workspace role selection">
+                  {REGISTER_ROLES.map((r) => {
+                    const Icon = r.icon;
+                    const isSelected = !r.requiresInvitation && selectedRoleCode === r.code;
+                    return (
+                      <button
+                        key={r.code}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-disabled={r.requiresInvitation}
+                        onClick={() => handleRoleCardClick(r)}
+                        className={`auth-role-card ${isSelected ? 'selected' : ''} ${r.requiresInvitation ? 'locked' : ''}`}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '6px' }}>
+                          <Icon size={16} color={isSelected ? 'var(--primary)' : 'var(--text-muted)'} />
+                          {r.requiresInvitation ? (
+                            <span className="auth-role-pill locked" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <Lock size={10} />
+                              Invite Only
+                            </span>
+                          ) : isSelected ? (
+                            <CheckCircle2 size={16} color="var(--primary)" />
+                          ) : (
+                            <span
+                              style={{
+                                width: '16px',
+                                height: '16px',
+                                borderRadius: '50%',
+                                border: '1.5px solid var(--border-color)'
+                              }}
+                            />
+                          )}
+                        </div>
+
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
+                            {r.label}
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                            {r.description}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {adminNoticeOpen && (
+                  <div
+                    style={{
+                      marginTop: '10px',
+                      padding: '10px 12px',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--warning-bg)',
+                      border: '1px solid var(--warning-border)',
+                      color: 'var(--warning-text)',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '8px'
+                    }}
+                  >
+                    <Info size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div style={{ flex: 1 }}>
+                      <strong>Administrator access requires authorization:</strong> For security,{' '}
+                      <code className="font-mono">factory_admin</code> privileges cannot be self-assigned through public registration. Ask an existing Administrator to provision your account or{' '}
+                      <Link to="/accept-invite" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                        accept an invitation link
+                      </Link>
+                      .
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Admin approval info banner */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-card-subtle)',
+                  border: '1px solid var(--border-color)',
+                  fontSize: '12px',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '1.15rem'
+                }}
+              >
+                <Shield size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
+                <span>
+                  Requests enter pending status until your factory administrator activates your membership.
+                </span>
+              </div>
+
+              {/* Terms checkbox */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.35rem' }}>
+                <input
+                  type="checkbox"
+                  id="terms"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  style={{ width: '16px', height: '16px', accentColor: 'var(--primary)' }}
+                  required
+                />
+                <label htmlFor="terms" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                  I agree to the <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Terms of use</span> and{' '}
+                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Privacy policy</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="btn btn-primary"
+                style={{ width: '100%', padding: '0.78rem', fontSize: '14px', borderRadius: 'var(--radius-md)' }}
+              >
+                {isLoading ? (
+                  <>
+                    <RefreshCw size={15} className="spin-anim" />
+                    <span>Submitting request...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Create account</span>
+                    <ArrowRight size={15} />
+                  </>
+                )}
+              </button>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginTop: '1.25rem',
+                  fontSize: '12.5px',
+                  color: 'var(--text-muted)',
+                  flexWrap: 'wrap',
+                  gap: '8px'
+                }}
+              >
+                <span>
+                  Already have an account?{' '}
+                  <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 700 }}>
+                    Sign in
+                  </Link>
+                </span>
+                <Link
+                  to="/accept-invite"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)', fontWeight: 600 }}
+                >
+                  <KeyRound size={13} />
+                  <span>Accept invite token</span>
+                </Link>
+              </div>
+            </form>
           )}
+        </div>
 
-          <form onSubmit={handleRegister}>
-            {/* Name & Email Row */}
-            <div className="form-grid-2">
-              <div className="form-group">
-                <label className="form-label">Full name</label>
-                <div className="input-with-icon">
-                  <User size={15} />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Your full name"
-                    value={fullName}
-                    onChange={e => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Work email</label>
-                <div className="input-with-icon">
-                  <Mail size={15} />
-                  <input
-                    type="email"
-                    className="form-control"
-                    placeholder="name@company.com"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Password Row */}
-            <div className="form-grid-2">
-              <div className="form-group">
-                <label className="form-label">Password</label>
-                <div className="input-with-icon">
-                  <Lock size={15} />
-                  <input
-                    type="password"
-                    className="form-control"
-                    placeholder="Create a password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Confirm password</label>
-                <div className="input-with-icon">
-                  <Lock size={15} />
-                  <input
-                    type="password"
-                    className="form-control"
-                    placeholder="Repeat your password"
-                    value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Factory Selector */}
-            <div className="form-group">
-              <label className="form-label">Factory</label>
-              <div className="input-with-icon">
-                <Building size={15} />
-                <select
-                  className="form-control form-select"
-                  value={factory}
-                  onChange={e => setFactory(e.target.value)}
-                >
-                  <option value="Plant 1">Plant 1 · Menoufia</option>
-                  <option value="Plant 2">Plant 2 · 10th of Ramadan</option>
-                  <option value="Plant 3">Plant 3 · Helwan Logistics</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Role Selection Cards */}
-            <div style={{ marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <label className="form-label" style={{ margin: 0 }}>Select your role</label>
-                <span style={{ fontSize: '11px', color: 'var(--text-light)', fontWeight: 600 }}>Required</span>
-              </div>
-
-              <div className="form-grid-3">
-                {/* Role 1: Factory Manager */}
-                <div
-                  onClick={() => setSelectedRole('Factory Manager')}
-                  style={{
-                    border: selectedRole === 'Factory Manager' ? '2px solid var(--primary)' : '1px solid var(--border-color)',
-                    backgroundColor: selectedRole === 'Factory Manager' ? 'var(--bg-active-nav)' : 'var(--bg-card)',
-                    borderRadius: '8px',
-                    padding: '12px 10px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    minHeight: '110px'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <LayoutGrid size={16} color="var(--primary)" />
-                    <div style={{
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      border: '1.5px solid var(--border-color)',
-                      backgroundColor: selectedRole === 'Factory Manager' ? 'var(--primary)' : 'transparent'
-                    }} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
-                      Factory Manager
-                    </div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', lineHeight: 1.3 }}>
-                      Dashboard, workforce analytics and reports
-                    </div>
-                  </div>
-                </div>
-
-                {/* Role 2: Safety Supervisor */}
-                <div
-                  onClick={() => setSelectedRole('Safety Supervisor')}
-                  style={{
-                    border: selectedRole === 'Safety Supervisor' ? '2px solid var(--primary)' : '1px solid var(--border-color)',
-                    backgroundColor: selectedRole === 'Safety Supervisor' ? 'var(--bg-active-nav)' : 'var(--bg-card)',
-                    borderRadius: '8px',
-                    padding: '12px 10px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    minHeight: '110px'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Shield size={16} color="var(--primary)" />
-                    <CheckCircle2 size={16} color="var(--primary)" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
-                      Safety Supervisor
-                    </div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', lineHeight: 1.3 }}>
-                      Live alerts, incidents and evidence review
-                    </div>
-                  </div>
-                </div>
-
-                {/* Role 3: System Administrator */}
-                <div
-                  style={{
-                    border: '1px dashed var(--border-color)',
-                    borderRadius: '8px',
-                    padding: '12px 10px',
-                    opacity: 0.65,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    minHeight: '110px',
-                    backgroundColor: 'var(--bg-card-subtle)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Sliders size={16} color="var(--text-muted)" />
-                    <LockIcon size={14} color="var(--text-muted)" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '2px' }}>
-                      System Administrator
-                    </div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                      By invitation only
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Admin approval info banner */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 14px',
-              borderRadius: '8px',
-              backgroundColor: 'var(--bg-card-subtle)',
-              border: '1px solid var(--border-color)',
-              fontSize: '12px',
-              color: 'var(--text-secondary)',
-              marginBottom: '1.25rem'
-            }}>
-              <Shield size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
-              <span>After you verify your email, your factory admin activates your membership.</span>
-            </div>
-
-            {/* Terms checkbox */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.5rem' }}>
-              <input
-                type="checkbox"
-                id="terms"
-                checked={agreed}
-                onChange={e => setAgreed(e.target.checked)}
-                style={{ width: '16px', height: '16px', accentColor: 'var(--primary)' }}
-                required
-              />
-              <label htmlFor="terms" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                I agree to the <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Terms of use</span> and <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Privacy policy</span>
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '0.75rem', fontSize: '14px', borderRadius: '8px' }}
-            >
-              Create account
-            </button>
-
-            <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '13px', color: 'var(--text-muted)' }}>
-              Already have an account?{' '}
-              <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                Sign in
-              </Link>
-            </div>
-          </form>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            fontSize: '11.5px',
+            color: 'var(--text-light)',
+            marginTop: '1.15rem'
+          }}
+        >
+          <Shield size={13} />
+          <span>Role assignments and access are strictly enforced by the Operix backend</span>
         </div>
       </div>
     </AuthLayout>

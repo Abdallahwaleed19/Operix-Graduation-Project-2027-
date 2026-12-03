@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../../components/common/Logo';
 import { API_CONFIG } from '../../services/apiClient';
@@ -64,9 +64,17 @@ export default function LoginPage() {
             <div className="auth-mobile-logo" style={{ marginBottom: '1.25rem' }}>
               <Logo size={46} showText={true} />
             </div>
-            <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '6px' }}>
-              Welcome back
-            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '6px' }}>
+                Welcome back
+              </h2>
+              {API_CONFIG.useMock ? (
+                <span className="status-pill warning" style={{ fontSize: '11px' }}>
+                  <span className="badge-dot" />
+                  Mock Mode
+                </span>
+              ) : null}
+            </div>
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>
               Sign in to your Operix workspace
             </p>
@@ -74,15 +82,18 @@ export default function LoginPage() {
 
           {/* Error Banner */}
           {errorMsg && (
-            <div style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              padding: '12px 14px',
-              fontSize: '13px',
-              color: '#EF4444',
-              marginBottom: '1.25rem'
-            }}>
+            <div
+              role="alert"
+              style={{
+                backgroundColor: 'var(--danger-bg)',
+                border: '1px solid var(--danger-border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '12px 14px',
+                fontSize: '13px',
+                color: 'var(--danger-text)',
+                marginBottom: '1.25rem'
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                 <AlertCircle size={16} style={{ flexShrink: 0 }} />
                 <span>{errorMsg}</span>
@@ -167,9 +178,19 @@ export default function LoginPage() {
               type="submit"
               disabled={isLoading}
               className="btn btn-primary"
-              style={{ width: '100%', padding: '0.75rem', fontSize: '14px', borderRadius: '8px' }}
+              style={{ width: '100%', padding: '0.78rem', fontSize: '14px', borderRadius: 'var(--radius-md)' }}
             >
-              {isLoading ? 'Signing in...' : 'Sign in'}
+              {isLoading ? (
+                <>
+                  <RefreshCw size={15} className="spin-anim" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign in</span>
+                  <ArrowRight size={15} />
+                </>
+              )}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '13px', color: 'var(--text-muted)' }}>

@@ -5,6 +5,7 @@ import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
 import { Sun, Moon, User, ArrowLeft, LogOut, Menu, Bell, ChevronDown, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_CONFIG } from '../../services/apiClient';
 
 export default function Navbar({ title, subtitle, rightActions, backTo, backLabel = 'Back to Settings' }) {
   const { isDark, toggleTheme } = useTheme();
@@ -67,6 +68,18 @@ export default function Navbar({ title, subtitle, rightActions, backTo, backLabe
       </div>
 
       <div className="header-right">
+        {/* Development-only Mock Mode indicator (shown only when explicitly enabled via VITE_USE_MOCK_DATA=true) */}
+        {API_CONFIG.useMock && (
+          <span
+            className="status-pill warning"
+            title="Running in explicit local Mock Mode (VITE_USE_MOCK_DATA=true)"
+            style={{ fontSize: '11px', padding: '5px 10px' }}
+          >
+            <span className="badge-dot" />
+            Mock Mode
+          </span>
+        )}
+
         {/* Dynamic actions passed from page (e.g. Export report, Add camera, etc.) */}
         {rightActions}
 

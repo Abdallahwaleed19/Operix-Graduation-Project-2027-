@@ -365,6 +365,7 @@
   position: absolute;
   top: calc(100% + 8px);
   inset-inline-end: 0;
+  max-width: calc(100vw - 24px);
   background-color: var(--bg-dropdown);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);

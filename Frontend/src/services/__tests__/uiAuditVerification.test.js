@@ -104,6 +104,33 @@ async function runTests() {
   assert(mapped.ppeCompliance === '96.4%', 'getOverviewMetrics maps nested summary.camera_coverage.overall_coverage_pct');
   assert(mapped.avgResponse === '30m', 'getOverviewMetrics formats avg_time_to_resolve_hrs cleanly');
 
+  // 7. Register Page 4-Role, Admin Security, Viewer Support & Mock-Leak Guards
+  const registerSrc = fs.readFileSync('src/pages/auth/RegisterPage.jsx', 'utf-8');
+  assert(registerSrc.includes("code: 'factory_admin'") && registerSrc.includes("label: 'Administrator'"), 'Register displays Administrator (factory_admin) role');
+  assert(registerSrc.includes("code: 'factory_manager'") && registerSrc.includes("label: 'Factory Manager'"), 'Register displays Factory Manager (factory_manager) role');
+  assert(registerSrc.includes("code: 'safety_supervisor'") && registerSrc.includes("label: 'Safety Supervisor'"), 'Register displays Safety Supervisor (safety_supervisor) role');
+  assert(registerSrc.includes("code: 'viewer'") && registerSrc.includes("label: 'Viewer'"), 'Register displays Viewer (viewer) role');
+  assert(registerSrc.includes('requiresInvitation: true') && registerSrc.includes('/accept-invite'), 'Administrator role on Register requires invitation and cannot self-escalate');
+  assert(registerSrc.includes('evaluatePasswordStrength') && registerSrc.includes('showConfirmPassword'), 'Register includes password strength meter and dual password visibility toggles');
+
+  const verifySrc = fs.readFileSync('src/pages/auth/VerifyEmailPage.jsx', 'utf-8');
+  assert(verifySrc.includes('const isMockMode = API_CONFIG.useMock;') && verifySrc.includes("isMockMode ? (location.state?.testVerificationCode || '123456') : ''"), 'VerifyEmailPage gates mock code behind API_CONFIG.useMock');
+  assert(navbarSrc.includes('API_CONFIG.useMock && ('), 'Navbar shows Mock Mode badge only when API_CONFIG.useMock is true');
+
+  const { authService } = await import('../authService.js');
+  let adminBlocked = false;
+  try {
+    await authService.register({
+      fullName: 'Escalation Test',
+      email: 'escalation@operix.io',
+      password: 'Password123!',
+      role: 'Administrator'
+    });
+  } catch (err) {
+    adminBlocked = err.message.toLowerCase().includes('invitation');
+  }
+  assert(adminBlocked, 'authService.register rejects public Administrator privilege escalation');
+
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed} | PASSED: ${passed} | FAILED: ${failed}`);
   console.log(`========================================`);

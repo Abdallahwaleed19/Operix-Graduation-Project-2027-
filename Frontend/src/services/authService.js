@@ -151,12 +151,47 @@ function saveResetTokens(data) {
   localStorage.setItem(RESET_TOKENS_KEY, JSON.stringify(data));
 }
 
+const SELF_REGISTER_ROLE_MAP = {
+  'Factory Manager': 'factory_manager',
+  factory_manager: 'factory_manager',
+  manager: 'factory_manager',
+  'Safety Supervisor': 'safety_supervisor',
+  safety_supervisor: 'safety_supervisor',
+  supervisor: 'safety_supervisor',
+  Viewer: 'viewer',
+  viewer: 'viewer',
+  Operator: 'operator',
+  operator: 'operator'
+};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const authService = {
   /**
    * Register a new user
    */
-  async register({ fullName, email, password, role = 'Safety Supervisor', factory = 'Plant 1' }) {
-    const normalizedEmail = email.trim().toLowerCase();
+  async register({ fullName, email, password, role = 'Safety Supervisor', factory = 'Plant 1', factoryId = '' }) {
+    const cleanName = String(fullName || '').trim();
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const rawRole = String(role || 'Safety Supervisor').trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      throw new Error('Full name must be at least 2 characters.');
+    }
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new Error('Please enter a valid work email address.');
+    }
+    if (!password || password.length < 6 || password.length > 72) {
+      throw new Error('Password must be between 6 and 72 characters.');
+    }
+    if (['administrator', 'factory_admin', 'platform_admin', 'admin', 'system administrator'].includes(rawRole)) {
+      throw new Error('Administrator accounts require an authorized factory invitation and cannot be created via public self-registration.');
+    }
+
+    const roleCode = SELF_REGISTER_ROLE_MAP[role] || SELF_REGISTER_ROLE_MAP[rawRole];
+    if (!roleCode) {
+      throw new Error('Please select a valid role for registration.');
+    }
 
     if (isMockEnabled('auth')) {
       const users = await getMockUsers();
@@ -212,20 +247,21 @@ export const authService = {
     }
 
     // Live FastAPI Backend: submit registration request for admin approval
-    const roleMap = {
-      'Safety Supervisor': 'safety_supervisor',
-      'Factory Manager': 'factory_manager',
-      Viewer: 'viewer',
-      Operator: 'operator',
-    };
-    const roleCode = roleMap[role] || String(role || 'viewer').toLowerCase().replace(/\s+/g, '_');
-
-    return apiClient.post('/api/v1/auth/register', {
-      full_name: fullName.trim(),
+    const body = {
+      full_name: cleanName,
       email: normalizedEmail,
       password,
       role_code: roleCode,
-    });
+    };
+    const cleanFactoryId = String(factoryId || '').trim();
+    if (cleanFactoryId) {
+      if (!UUID_REGEX.test(cleanFactoryId)) {
+        throw new Error('Factory ID must be a valid UUID (or leave blank for the default workspace).');
+      }
+      body.factory_id = cleanFactoryId;
+    }
+
+    return apiClient.post('/api/v1/auth/register', body);
   },
 
   /**
