@@ -992,22 +992,104 @@
 /* ==========================================================================
    Responsive Card, Table & Modal Padding (Tablet & Mobile)
    ========================================================================== */
+.operix-card,
+.metric-card,
+.operix-table-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 900px) {
   .operix-card {
-    padding: 1.15rem;
+    padding: 1.1rem;
+  }
+
+  .metric-card {
+    padding: 1rem 1.15rem;
+  }
+
+  .metric-value {
+    font-size: 24px;
   }
 }
 
 @media (max-width: 600px) {
   .operix-card {
-    padding: 0.95rem 1rem;
+    padding: 0.85rem 0.9rem;
     border-radius: var(--radius-md);
+  }
+
+  .metric-card {
+    padding: 0.85rem 0.95rem;
+    gap: 0.3rem;
+  }
+
+  .metric-label {
+    font-size: 12px;
+  }
+
+  .metric-value {
+    font-size: 21px;
+  }
+
+  .metric-value-sub {
+    font-size: 11.5px;
+  }
+
+  .card-title {
+    font-size: 14.5px;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
   }
 
   .card-header-flex {
     flex-wrap: wrap;
-    margin-bottom: 0.95rem;
+    margin-bottom: 0.9rem;
     gap: 8px;
+  }
+
+  .btn {
+    padding: 0.42rem 0.78rem;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .btn-sm {
+    padding: 0.32rem 0.65rem;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .btn-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .status-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .tab-pills {
+    max-width: 100%;
+  }
+
+  .tab-pill-btn {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  .form-control {
+    padding: 0.55rem 0.75rem;
+    font-size: 13px;
   }
 
   .modal-overlay {
@@ -1017,12 +1099,22 @@
   .modal-header,
   .modal-body,
   .modal-footer {
-    padding: 1rem;
+    padding: 0.95rem 1rem;
   }
 
-  .operix-table th,
+  .operix-table th {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
   .operix-table td {
-    padding: 0.65rem 0.75rem;
+    padding: 10px 10px;
+    font-size: 12px;
+  }
+
+  .table-footer-meta {
+    padding: 10px 12px;
+    font-size: 11.5px;
   }
 
   .operix-login-splash {

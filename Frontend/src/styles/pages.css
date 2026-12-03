@@ -348,8 +348,8 @@
 
 @media (max-width: 960px) {
   .assistant-shell {
-    height: calc(100vh - 150px);
-    min-height: 480px;
+    height: calc(100dvh - 140px);
+    min-height: 380px;
   }
   .assistant-drawer-backdrop {
     display: block;
@@ -605,6 +605,18 @@
   .access-denied-box {
     padding: 1.75rem 1.25rem;
   }
+  .assistant-shell {
+    height: calc(100dvh - 130px);
+    min-height: 360px;
+  }
+}
+
+.metrics-grid > *,
+.responsive-grid-3 > *,
+.grid-2col-dashboard > *,
+.grid-2col-equal > *,
+.grid-2col-settings > * {
+  min-width: 0;
 }
 
 /* 403 Access Denied */
