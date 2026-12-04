@@ -3,8 +3,10 @@ app/services/discovery_service.py
 Business logic for OptiWork Edge Agent registration, heartbeats, smart camera discovery,
 MAC-based matching with conflict detection, and admin confirmation.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hmac
 import re
+import secrets
 from typing import List, Optional, Tuple
 import uuid
 
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..core.errors import OperixException, ResourceNotFoundException
 from ..core.security import generate_refresh_token, hash_refresh_token
-from ..models.edge import CameraDiscoverySession, DiscoveredCamera, EdgeAgent
+from ..models.edge import CameraDiscoverySession, DiscoveredCamera, EdgeAgent, EdgePairingRequest
 from ..models.enums import SourceStatus
 from ..models.operational import Camera
 from ..schemas.devices import CameraCreate
@@ -496,3 +498,122 @@ class DiscoveryService:
             updated += 1
         db.flush()
         return updated
+
+    # ── Zero-Config Auto-Pairing ──────────────────────────────────────────────
+
+    @staticmethod
+    def create_pairing_request(
+        db: Session,
+        hostname: Optional[str],
+        version: Optional[str],
+        network_cidrs: Optional[List[str]],
+    ) -> dict:
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=15)
+        code = f"OPX-{secrets.randbelow(900000) + 100000}"
+        raw_secret = generate_refresh_token()
+        req = EdgePairingRequest(
+            pairing_code=code,
+            pairing_secret_hash=hash_refresh_token(raw_secret),
+            hostname=hostname,
+            version=version,
+            network_cidrs=network_cidrs,
+            status="pending",
+            expires_at=expires_at,
+        )
+        db.add(req)
+        db.flush()
+        return {
+            "pairing_id": req.id,
+            "pairing_code": req.pairing_code,
+            "pairing_secret": raw_secret,
+            "expires_at": req.expires_at,
+        }
+
+    @staticmethod
+    def pair_agent_by_code(
+        db: Session,
+        factory_id: uuid.UUID,
+        pairing_code: str,
+        name: Optional[str] = None,
+    ) -> EdgeAgent:
+        norm_code = pairing_code.strip().upper()
+        req = db.execute(
+            select(EdgePairingRequest).where(EdgePairingRequest.pairing_code == norm_code)
+        ).scalar_one_or_none()
+        if req is None:
+            raise ResourceNotFoundException("EdgePairingRequest", norm_code)
+
+        now = datetime.now(timezone.utc)
+        expires_at = req.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < now:
+            req.status = "expired"
+            db.flush()
+            raise OperixException(
+                message="Pairing code has expired. Restart the Edge Agent to generate a new code.",
+                status_code=410,
+                error_code="PAIRING_CODE_EXPIRED",
+            )
+        if req.status != "pending":
+            raise OperixException(
+                message="Pairing code has already been used.",
+                status_code=409,
+                error_code="PAIRING_CODE_ALREADY_USED",
+            )
+
+        agent_name = (name or req.hostname or f"Edge-{norm_code}").strip()
+        agent, raw_key = DiscoveryService.register_agent(
+            db,
+            factory_id,
+            EdgeAgentRegisterRequest(
+                name=agent_name,
+                hostname=req.hostname,
+                version=req.version or "1.0.0",
+                network_cidrs=req.network_cidrs,
+            ),
+        )
+        req.status = "paired"
+        req.factory_id = factory_id
+        req.agent_id = agent.id
+        req.issued_agent_key = raw_key
+        db.flush()
+        return agent
+
+    @staticmethod
+    def poll_pairing_request(
+        db: Session,
+        pairing_id: uuid.UUID,
+        pairing_secret: str,
+    ) -> dict:
+        req = db.execute(
+            select(EdgePairingRequest).where(EdgePairingRequest.id == pairing_id)
+        ).scalar_one_or_none()
+        if req is None:
+            raise ResourceNotFoundException("EdgePairingRequest", pairing_id)
+
+        if not hmac.compare_digest(hash_refresh_token(pairing_secret), req.pairing_secret_hash):
+            raise OperixException(
+                message="Invalid pairing secret.",
+                status_code=401,
+                error_code="INVALID_PAIRING_SECRET",
+            )
+
+        now = datetime.now(timezone.utc)
+        expires_at = req.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if req.status == "pending" and expires_at < now:
+            req.status = "expired"
+            db.flush()
+            return {"status": "expired", "agent_id": None, "agent_key": None}
+
+        if req.status == "paired" and req.issued_agent_key:
+            key = req.issued_agent_key
+            req.issued_agent_key = None
+            req.status = "claimed"
+            db.flush()
+            return {"status": "paired", "agent_id": req.agent_id, "agent_key": key}
+
+        return {"status": req.status, "agent_id": req.agent_id, "agent_key": None}

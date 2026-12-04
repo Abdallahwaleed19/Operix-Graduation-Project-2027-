@@ -15,6 +15,13 @@ export const discoveryService = {
     });
   },
 
+  async pairAgent({ pairing_code, name = null }) {
+    return apiClient.post('/api/v1/edge/agents/pair', {
+      pairing_code,
+      name: name || null,
+    });
+  },
+
   async rotateAgentKey(agentId) {
     return apiClient.post(`/api/v1/edge/agents/${agentId}/rotate-key`);
   },

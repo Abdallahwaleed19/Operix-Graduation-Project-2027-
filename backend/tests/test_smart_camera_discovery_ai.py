@@ -18,7 +18,7 @@ from app.api.deps import AuthenticatedUser, get_current_user_context
 from app.core.database import get_db
 from app.main import create_application
 from app.models.base import Base
-from app.models.edge import CameraDiscoverySession, DiscoveredCamera, EdgeAgent
+from app.models.edge import CameraDiscoverySession, DiscoveredCamera, EdgeAgent, EdgePairingRequest
 from app.models.enums import FactoryStatus, UserStatus
 from app.models.incidents import Alert, Event, Incident
 from app.models.operational import Camera, Department, MonitoringZone, SafetyRule, Sensor
@@ -48,6 +48,7 @@ def smart_env():
             Incident.__table__,
             Alert.__table__,
             EdgeAgent.__table__,
+            EdgePairingRequest.__table__,
             CameraDiscoverySession.__table__,
             DiscoveredCamera.__table__,
         ],
@@ -314,7 +315,7 @@ def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
     alembic_cfg = Config(str(backend_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["0002_edge_rls_auth_fn"]
+    assert script.get_heads() == ["0003_edge_pairing_requests"]
 
     # Load env.py URL helper without running alembic context
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")
@@ -407,7 +408,7 @@ def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
     alembic_cfg = Config(str(backend_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["0002_edge_rls_auth_fn"]
+    assert script.get_heads() == ["0003_edge_pairing_requests"]
 
     # Load env.py URL helper without running alembic context
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")
@@ -514,3 +515,76 @@ def test_migration_0002_downgrade_preserves_preexisting_role(monkeypatch, capsys
     assert "IF v_marker LIKE '%usage=0%' THEN" in down_sql
     assert "IF v_marker LIKE '%bypassrls=0%' THEN" in down_sql
     assert "DROP ROLE operix_edge_auth;" in down_sql
+
+
+def test_edge_agent_zero_config_auto_pairing_flow(smart_env):
+    client = smart_env["client"]
+    active_user = smart_env["active_user"]
+
+    # 1. Agent requests pairing code without credentials
+    req_resp = client.post(
+        "/api/v1/edge/agent/pairing/request",
+        json={"hostname": "floor-pc-01", "version": "1.0.0", "network_cidrs": ["192.168.1.0/24"]},
+    )
+    assert req_resp.status_code == 201
+    pair_data = req_resp.json()["data"]
+    pairing_id = pair_data["pairing_id"]
+    pairing_code = pair_data["pairing_code"]
+    pairing_secret = pair_data["pairing_secret"]
+    assert pairing_code.startswith("OPX-")
+
+    # 2. Poll before admin approval -> pending
+    poll1 = client.post(
+        "/api/v1/edge/agent/pairing/poll",
+        json={"pairing_id": pairing_id, "pairing_secret": pairing_secret},
+    )
+    assert poll1.status_code == 200
+    assert poll1.json()["data"]["status"] == "pending"
+
+    # 3. Viewer cannot approve pairing (403)
+    active_user.update({"user_id": smart_env["viewer_id"], "factory_id": smart_env["f1_id"], "role": "viewer"})
+    assert (
+        client.post("/api/v1/edge/agents/pair", json={"pairing_code": pairing_code}).status_code
+        == 403
+    )
+
+    # 4. Admin approves pairing code
+    active_user.update({"user_id": smart_env["admin_id"], "factory_id": smart_env["f1_id"], "role": "factory_admin"})
+    pair_ok = client.post(
+        "/api/v1/edge/agents/pair",
+        json={"pairing_code": pairing_code, "name": "Auto-Floor-PC"},
+    )
+    assert pair_ok.status_code == 200
+    assert pair_ok.json()["data"]["name"] == "Auto-Floor-PC"
+
+    # Re-using the same pairing code is blocked (409)
+    assert (
+        client.post("/api/v1/edge/agents/pair", json={"pairing_code": pairing_code}).status_code
+        == 409
+    )
+
+    # 5. Agent polls and receives agent_id + one-time agent_key
+    poll2 = client.post(
+        "/api/v1/edge/agent/pairing/poll",
+        json={"pairing_id": pairing_id, "pairing_secret": pairing_secret},
+    )
+    assert poll2.status_code == 200
+    claimed = poll2.json()["data"]
+    assert claimed["status"] == "paired"
+    assert claimed["agent_key"].startswith("opx_edge_")
+
+    # Second poll does not re-expose agent_key
+    poll3 = client.post(
+        "/api/v1/edge/agent/pairing/poll",
+        json={"pairing_id": pairing_id, "pairing_secret": pairing_secret},
+    )
+    assert poll3.status_code == 200
+    assert poll3.json()["data"]["agent_key"] is None
+
+    # 6. Agent immediately authenticates heartbeat with claimed credentials
+    hb = client.post(
+        "/api/v1/edge/agent/heartbeat",
+        headers={"X-Agent-Id": claimed["agent_id"], "X-Agent-Key": claimed["agent_key"]},
+        json={"status": "online"},
+    )
+    assert hb.status_code == 200

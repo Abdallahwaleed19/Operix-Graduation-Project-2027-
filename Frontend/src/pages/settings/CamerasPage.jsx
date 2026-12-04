@@ -19,6 +19,8 @@ export default function CamerasPage() {
   const [discoveryBusy, setDiscoveryBusy] = useState(false);
   const [cidrInput, setCidrInput] = useState('');
   const [newAgentName, setNewAgentName] = useState('');
+  const [pairCodeInput, setPairCodeInput] = useState('');
+  const [pairNameInput, setPairNameInput] = useState('');
   const [issuedKeyInfo, setIssuedKeyInfo] = useState(null);
   const [testingCamId, setTestingCamId] = useState(null);
   const canManageDevices = hasPermission('device.manage');
@@ -90,6 +92,44 @@ export default function CamerasPage() {
     } catch (err) {
       setActionError(err.message || 'Failed to register Edge Agent.');
     }
+  };
+
+  const handlePairAgent = async (e) => {
+    e.preventDefault();
+    if (!pairCodeInput.trim()) return;
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const agent = await discoveryService.pairAgent({
+        pairing_code: pairCodeInput.trim(),
+        name: pairNameInput.trim() || null,
+      });
+      setActionSuccess(`Paired Edge Agent "${agent.name}" automatically!`);
+      setPairCodeInput('');
+      setPairNameInput('');
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to pair Edge Agent.');
+    }
+  };
+
+  const handleDownloadEnv = () => {
+    if (!issuedKeyInfo) return;
+    const content = [
+      'OPERIX_BACKEND_URL=https://operix-backend.fly.dev',
+      `EDGE_AGENT_ID=${issuedKeyInfo.agentId}`,
+      `EDGE_AGENT_KEY=${issuedKeyInfo.agentKey}`,
+      'EDGE_AGENT_VERSION=1.0.0',
+      'EDGE_HEARTBEAT_INTERVAL_S=15',
+      'EDGE_DISCOVERY_TIMEOUT_S=2.0',
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '.env';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleConfirmDiscovered = async (disc) => {
@@ -455,29 +495,57 @@ export default function CamerasPage() {
               OptiWork Edge Agents ({agents.length})
             </h3>
             {canManageDevices && (
-              <form onSubmit={handleRegisterAgent} style={{ display: 'flex', gap: '8px' }}>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="New agent name (e.g. Floor-A-Edge)"
-                  value={newAgentName}
-                  onChange={(e) => setNewAgentName(e.target.value)}
-                  style={{ width: '240px' }}
-                />
-                <button type="submit" className="btn btn-secondary btn-sm">
-                  Register Agent
-                </button>
-              </form>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <form onSubmit={handlePairAgent} style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Pairing Code (OPX-123456)"
+                    value={pairCodeInput}
+                    onChange={(e) => setPairCodeInput(e.target.value)}
+                    style={{ width: '175px' }}
+                  />
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Agent name (optional)"
+                    value={pairNameInput}
+                    onChange={(e) => setPairNameInput(e.target.value)}
+                    style={{ width: '160px' }}
+                  />
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    Pair Agent
+                  </button>
+                </form>
+                <form onSubmit={handleRegisterAgent} style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Manual agent name"
+                    value={newAgentName}
+                    onChange={(e) => setNewAgentName(e.target.value)}
+                    style={{ width: '160px' }}
+                  />
+                  <button type="submit" className="btn btn-secondary btn-sm">
+                    Register Manual
+                  </button>
+                </form>
+              </div>
             )}
           </div>
 
           {issuedKeyInfo && (
-            <div className="inline-feedback-banner success" style={{ marginBottom: '12px', display: 'block' }}>
-              <div><strong>Edge Agent Registered: {issuedKeyInfo.name}</strong> (save this key now — shown once):</div>
-              <div style={{ fontSize: '12px', marginTop: '4px', wordBreak: 'break-all' }}>
-                <code>EDGE_AGENT_ID={issuedKeyInfo.agentId}</code><br />
-                <code>EDGE_AGENT_KEY={issuedKeyInfo.agentKey}</code>
+            <div className="inline-feedback-banner success" style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <div><strong>Edge Agent Registered: {issuedKeyInfo.name}</strong> (shown once):</div>
+                <div style={{ fontSize: '12px', marginTop: '4px', wordBreak: 'break-all' }}>
+                  <code>EDGE_AGENT_ID={issuedKeyInfo.agentId}</code><br />
+                  <code>EDGE_AGENT_KEY={issuedKeyInfo.agentKey}</code>
+                </div>
               </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadEnv}>
+                Download .env
+              </button>
             </div>
           )}
 

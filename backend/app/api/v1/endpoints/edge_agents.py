@@ -24,10 +24,15 @@ from ....schemas.edge import (
     EdgeAgentHeartbeatRequest,
     EdgeAgentHeartbeatResponse,
     EdgeAgentListResponse,
+    EdgeAgentPairConfirmRequest,
     EdgeAgentPendingCommand,
     EdgeAgentRegisterRequest,
     EdgeAgentRegisterResponse,
     EdgeAgentResponse,
+    EdgePairingPollRequest,
+    EdgePairingPollResponse,
+    EdgePairingRequestCreate,
+    EdgePairingRequestResponse,
 )
 from ....services.discovery_service import DiscoveryService
 from ...deps import AuthenticatedUser, get_current_user_context, require_edge_agent_auth
@@ -349,4 +354,61 @@ def report_camera_statuses(
         status="success",
         data={"updated_count": count},
         meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+# ── Zero-Config Auto-Pairing Endpoints ────────────────────────────────────────
+
+@router.post(
+    "/agent/pairing/request",
+    response_model=APIResponse[EdgePairingRequestResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Request Short-Lived Pairing Code for Edge Agent",
+)
+def request_edge_pairing(
+    req: EdgePairingRequestCreate,
+    db: Session = Depends(get_db),
+) -> APIResponse[EdgePairingRequestResponse]:
+    res = DiscoveryService.create_pairing_request(
+        db,
+        hostname=req.hostname,
+        version=req.version,
+        network_cidrs=req.network_cidrs,
+    )
+    return APIResponse(status="success", data=EdgePairingRequestResponse(**res))
+
+
+@router.post(
+    "/agent/pairing/poll",
+    response_model=APIResponse[EdgePairingPollResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Poll Pairing Approval Status",
+)
+def poll_edge_pairing(
+    req: EdgePairingPollRequest,
+    db: Session = Depends(get_db),
+) -> APIResponse[EdgePairingPollResponse]:
+    res = DiscoveryService.poll_pairing_request(db, req.pairing_id, req.pairing_secret)
+    return APIResponse(status="success", data=EdgePairingPollResponse(**res))
+
+
+@router.post(
+    "/agents/pair",
+    response_model=APIResponse[EdgeAgentResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Pair Edge Agent Using Short-Lived Pairing Code",
+)
+def pair_edge_agent(
+    req: EdgeAgentPairConfirmRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[EdgeAgentResponse]:
+    _require_admin(user)
+    agent = DiscoveryService.pair_agent_by_code(
+        db, user.factory_id, req.pairing_code, name=req.name
+    )
+    return APIResponse(
+        status="success",
+        data=EdgeAgentResponse.model_validate(agent),
+        meta=APIResponseMeta(factory_id=user.factory_id),
     )

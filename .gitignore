@@ -34,3 +34,5 @@ Thumbs.db
 # Local SQLite test databases
 test_operix.db
 backend/test_operix.db
+
+EdgeAgent/.agent_credentials.json

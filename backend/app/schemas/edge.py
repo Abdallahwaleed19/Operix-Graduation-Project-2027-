@@ -167,3 +167,32 @@ class AgentCameraStatusItem(BaseModel):
 
 class AgentCameraStatusReportRequest(BaseModel):
     items: List[AgentCameraStatusItem] = Field(default_factory=list)
+
+
+class EdgePairingRequestCreate(BaseModel):
+    hostname: Optional[str] = Field(default=None, max_length=120)
+    version: Optional[str] = Field(default="1.0.0", max_length=32)
+    network_cidrs: Optional[List[str]] = None
+
+
+class EdgePairingRequestResponse(BaseModel):
+    pairing_id: uuid.UUID
+    pairing_code: str
+    pairing_secret: str
+    expires_at: datetime
+
+
+class EdgePairingPollRequest(BaseModel):
+    pairing_id: uuid.UUID
+    pairing_secret: str = Field(..., min_length=16, max_length=256)
+
+
+class EdgePairingPollResponse(BaseModel):
+    status: Literal["pending", "paired", "claimed", "expired"]
+    agent_id: Optional[uuid.UUID] = None
+    agent_key: Optional[str] = None
+
+
+class EdgeAgentPairConfirmRequest(BaseModel):
+    pairing_code: str = Field(..., min_length=4, max_length=16)
+    name: Optional[str] = Field(default=None, min_length=2, max_length=100)

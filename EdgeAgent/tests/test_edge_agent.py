@@ -5,6 +5,7 @@ import urllib.error
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from EdgeAgent.app.credentials_store import load_credentials, save_credentials
 from EdgeAgent.cameras.device_info import sanitize_camera_report
 from EdgeAgent.communication.backend_client import BackendClient
 from EdgeAgent.discovery.mac_resolver import normalize_mac, parse_arp_output
@@ -86,3 +87,15 @@ def test_sanitize_camera_report_masks_credentials():
     )
     assert "pass123" not in sanitized["rtsp_urls"][0]
     assert "***:***@" in sanitized["rtsp_urls"][0]
+
+
+def test_credentials_store_roundtrip(tmp_path):
+    creds_file = tmp_path / ".agent_credentials.json"
+    assert load_credentials(creds_file) is None
+    save_credentials("id-123", "opx_edge_abc", "https://operix-backend.fly.dev", creds_file)
+    loaded = load_credentials(creds_file)
+    assert loaded == {
+        "agent_id": "id-123",
+        "agent_key": "opx_edge_abc",
+        "backend_url": "https://operix-backend.fly.dev",
+    }

@@ -143,3 +143,28 @@ class DiscoveredCamera(Base, UUIDPrimaryKeyMixin):
     )
 
     session = relationship("CameraDiscoverySession", back_populates="discovered_cameras")
+
+
+class EdgePairingRequest(Base, UUIDPrimaryKeyMixin):
+    """Short-lived device pairing request for zero-config Edge Agent onboarding."""
+
+    __tablename__ = "edge_pairing_requests"
+    __table_args__ = (
+        Index("edge_pairing_code_idx", "pairing_code"),
+    )
+
+    pairing_code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    pairing_secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    hostname: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    version: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    network_cidrs: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    factory_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    agent_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    issued_agent_key: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
