@@ -109,7 +109,27 @@ def upgrade() -> None:
         $$;
         """
     )
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF current_user <> 'operix_edge_auth' THEN
+                EXECUTE format('GRANT operix_edge_auth TO %I', current_user);
+            END IF;
+        END $$;
+        """
+    )
     op.execute("ALTER FUNCTION public.authenticate_edge_agent(uuid, varchar) OWNER TO operix_edge_auth;")
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF current_user <> 'operix_edge_auth' THEN
+                EXECUTE format('REVOKE operix_edge_auth FROM %I', current_user);
+            END IF;
+        END $$;
+        """
+    )
     op.execute("REVOKE ALL ON FUNCTION public.authenticate_edge_agent(uuid, varchar) FROM PUBLIC;")
     op.execute(
         """
