@@ -1,0 +1,49 @@
+# =============================================================================
+# Operix Public / VPS MediaMTX v1.9.3 Configuration Template
+# Place behind Caddy or Nginx TLS reverse proxy terminating HTTPS -> 127.0.0.1:8889.
+# Replace <PLACEHOLDERS> before starting MediaMTX on the VPS.
+# =============================================================================
+logLevel: info
+logDestinations: [stdout]
+
+# Keep legacy/unencrypted protocols disabled
+rtmp: no
+hls: no
+srt: no
+rtsp: no
+
+# Management APIs remain disabled publicly
+api: no
+metrics: no
+pprof: no
+
+# WebRTC (WHIP ingest + WHEP playback)
+webrtc: yes
+# Bind signaling to loopback; reverse proxy (Caddy/Nginx) serves HTTPS :443 -> 127.0.0.1:8889
+webrtcAddress: 127.0.0.1:8889
+webrtcAllowOrigin: https://operix-graduation-project-2027.vercel.app
+
+# Direct UDP ICE/RTP media transport (must be open in VPS firewall)
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: no
+webrtcAdditionalHosts:
+  - <VPS_PUBLIC_IP_OR_MEDIAMTX_HOSTNAME>
+
+# Optional TURN relay fallback inside MediaMTX for restrictive NATs:
+# webrtcICEServers2:
+#   - url: stun:stun.l.google.com:19302
+#   - url: turn:<TURN_HOST>:3478
+#     username: <TURN_USERNAME>
+#     password: <TURN_CREDENTIAL>
+
+# Short-lived JWT authorization via Operix FastAPI webhook (Fly.io or local backend)
+authMethod: http
+authHTTPAddress: https://<OPERIX_BACKEND_DOMAIN>/api/v1/edge/streams/authorize
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+paths:
+  ~^factory_[a-zA-Z0-9_-]+/cam_[a-zA-Z0-9_-]+$:
+    source: publisher
