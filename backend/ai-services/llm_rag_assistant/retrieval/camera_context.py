@@ -1,6 +1,6 @@
 """
-Structured factory-scoped camera, event, and incident context retriever for the RAG assistant.
-Never exposes raw RTSP credentials or sends video frames to the LLM.
+Structured factory-scoped camera and AI safety-event context retriever for HybridRAGService.
+Never exposes RTSP credentials (`stream_url_ref`) or sends video frames to the LLM.
 """
 from typing import Any, Dict, List
 import uuid
@@ -8,9 +8,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.incidents import Event, Incident
+from app.models.incidents import Event
 from app.models.operational import Camera
-from app.schemas.devices import CameraResponse
 
 
 def fetch_factory_camera_safety_context(
@@ -18,7 +17,7 @@ def fetch_factory_camera_safety_context(
     factory_id: uuid.UUID,
     limit: int = 10,
 ) -> Dict[str, Any]:
-    """Return structured, tenant-scoped camera/event/incident context for LLM grounding."""
+    """Return safe, tenant-scoped camera inventory and recent AI detection events."""
     cameras = (
         db.execute(
             select(Camera)
@@ -29,21 +28,13 @@ def fetch_factory_camera_safety_context(
         .scalars()
         .all()
     )
+    cam_by_id = {c.id: c.name for c in cameras}
+
     events = (
         db.execute(
             select(Event)
-            .where(Event.factory_id == factory_id)
-            .order_by(Event.occurred_at.desc())
-            .limit(limit)
-        )
-        .scalars()
-        .all()
-    )
-    incidents = (
-        db.execute(
-            select(Incident)
-            .where(Incident.factory_id == factory_id)
-            .order_by(Incident.created_at.desc())
+            .where(Event.factory_id == factory_id, Event.camera_id.isnot(None))
+            .order_by(Event.detected_at.desc())
             .limit(limit)
         )
         .scalars()
@@ -59,34 +50,27 @@ def fetch_factory_camera_safety_context(
             "current_ip": c.current_ip,
             "mac_address": c.mac_address,
             "onvif_supported": bool(c.onvif_supported),
-            "stream_url_masked": CameraResponse._mask_embedded_credentials(c.stream_url_ref),
         }
         for c in cameras
     ]
 
-    event_summaries: List[Dict[str, Any]] = [
-        {
-            "id": str(e.id),
-            "event_type": e.event_type.value if hasattr(e.event_type, "value") else str(e.event_type),
-            "confidence": float(e.confidence) if e.confidence is not None else None,
-            "occurred_at": e.occurred_at.isoformat() if e.occurred_at else None,
-        }
-        for e in events
-    ]
-
-    incident_summaries: List[Dict[str, Any]] = [
-        {
-            "id": str(i.id),
-            "title": getattr(i, "title", None),
-            "status": i.status.value if hasattr(i.status, "value") else str(i.status),
-            "severity": i.severity.value if hasattr(i.severity, "value") else str(i.severity),
-        }
-        for i in incidents
-    ]
+    recent_camera_events: List[Dict[str, Any]] = []
+    for ev in events:
+        payload = ev.details if isinstance(ev.details, dict) else {}
+        recent_camera_events.append(
+            {
+                "id": str(ev.id),
+                "camera_id": str(ev.camera_id) if ev.camera_id else None,
+                "camera_name": cam_by_id.get(ev.camera_id) if ev.camera_id else None,
+                "event_type": ev.event_type.value if hasattr(ev.event_type, "value") else str(ev.event_type),
+                "sub_label": payload.get("original_event_type") or payload.get("label"),
+                "confidence": round(float(ev.confidence), 4) if ev.confidence is not None else None,
+                "occurred_at": ev.detected_at.isoformat() if ev.detected_at else None,
+            }
+        )
 
     return {
         "factory_id": str(factory_id),
         "cameras": camera_summaries,
-        "recent_events": event_summaries,
-        "recent_incidents": incident_summaries,
+        "recent_camera_events": recent_camera_events,
     }
