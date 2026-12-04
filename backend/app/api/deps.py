@@ -9,7 +9,7 @@ import uuid
 
 from fastapi import Depends, Header
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
@@ -157,6 +157,15 @@ def require_cv_producer_auth(
     return factory_id
 
 
+def _clear_pg_tenant_context(db: Session) -> None:
+    """Clear transaction-local PostgreSQL tenant GUCs on failed auth."""
+    db.execute(
+        text(
+            "SELECT set_config('app.factory_id', '', true), set_config('app.user_id', '', true);"
+        )
+    )
+
+
 def require_edge_agent_auth(
     x_agent_id: Optional[str] = Header(
         default=None,
@@ -172,7 +181,8 @@ def require_edge_agent_auth(
 ) -> EdgeAgent:
     """
     Authenticates an OptiWork Edge Agent via X-Agent-Id + X-Agent-Key.
-    Sets tenant context to the agent's factory_id.
+    On PostgreSQL, resolves factory_id via public.authenticate_edge_agent() before
+    enabling tenant context and loading EdgeAgent under FORCE ROW LEVEL SECURITY.
     """
     if not x_agent_id or not x_agent_key:
         raise AuthenticationException(
@@ -187,6 +197,37 @@ def require_edge_agent_auth(
             error_code="INVALID_EDGE_AGENT_ID",
         ) from exc
 
+    presented_hash = hash_refresh_token(x_agent_key)
+    is_postgres = db.bind is not None and db.bind.dialect.name == "postgresql"
+
+    if is_postgres:
+        auth_factory_id = db.execute(
+            text("SELECT public.authenticate_edge_agent(:agent_id, :key_hash)"),
+            {"agent_id": agent_uuid, "key_hash": presented_hash},
+        ).scalar_one_or_none()
+        if auth_factory_id is None:
+            _clear_pg_tenant_context(db)
+            raise AuthenticationException(
+                "Invalid Edge Agent credentials.",
+                error_code="INVALID_EDGE_AGENT",
+            )
+        set_tenant_context(db, factory_id=auth_factory_id)
+        agent = db.execute(
+            select(EdgeAgent).where(
+                EdgeAgent.id == agent_uuid,
+                EdgeAgent.factory_id == auth_factory_id,
+                EdgeAgent.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+        if agent is None:
+            _clear_pg_tenant_context(db)
+            raise AuthenticationException(
+                "Edge Agent not found or inactive.",
+                error_code="INVALID_EDGE_AGENT",
+            )
+        return agent
+
+    # SQLite unit-test path (does not validate PostgreSQL RLS)
     agent = db.execute(
         select(EdgeAgent).where(EdgeAgent.id == agent_uuid, EdgeAgent.is_active.is_(True))
     ).scalar_one_or_none()
@@ -196,7 +237,6 @@ def require_edge_agent_auth(
             error_code="INVALID_EDGE_AGENT",
         )
 
-    presented_hash = hash_refresh_token(x_agent_key)
     if not hmac.compare_digest(presented_hash, agent.agent_key_hash):
         raise AuthenticationException(
             "Invalid Edge Agent secret key.",
