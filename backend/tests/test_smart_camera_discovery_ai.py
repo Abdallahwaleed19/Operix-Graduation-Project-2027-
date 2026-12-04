@@ -499,12 +499,18 @@ def test_migration_0002_downgrade_preserves_preexisting_role(monkeypatch, capsys
     command.upgrade(cfg_up, "0002_edge_rls_auth_fn", sql=True)
     up_sql = capsys.readouterr().out
     assert "CREATE ROLE operix_edge_auth NOLOGIN BYPASSRLS;" in up_sql
-    assert "COMMENT ON ROLE operix_edge_auth IS 'created_by:0002_edge_rls_auth_fn';" in up_sql
+    assert "operix_0002:created=1;bypassrls=0;usage=0;select=0" in up_sql
+    assert "has_schema_privilege('operix_edge_auth', 'public', 'USAGE')" in up_sql
+    assert "has_table_privilege('operix_edge_auth', 'public.edge_agents', 'SELECT')" in up_sql
 
     cfg_down = Config(str(backend_dir / "alembic.ini"))
     cfg_down.set_main_option("script_location", str(backend_dir / "migrations"))
     command.downgrade(cfg_down, "0002_edge_rls_auth_fn:0001_smart_camera_edge_ai", sql=True)
     down_sql = capsys.readouterr().out
     assert "shobj_description(r.oid, 'pg_authid')" in down_sql
-    assert "IF v_marker = 'created_by:0002_edge_rls_auth_fn' THEN" in down_sql
+    assert "IF v_marker LIKE 'operix_0002:created=1%' THEN" in down_sql
+    assert "ELSIF v_marker LIKE 'operix_0002:created=0%' THEN" in down_sql
+    assert "IF v_marker LIKE '%select=0%' THEN" in down_sql
+    assert "IF v_marker LIKE '%usage=0%' THEN" in down_sql
+    assert "IF v_marker LIKE '%bypassrls=0%' THEN" in down_sql
     assert "DROP ROLE operix_edge_auth;" in down_sql

@@ -15,26 +15,34 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # 1. Safely inspect or create dedicated NOLOGIN BYPASSRLS role for edge auth lookup only.
+    # 1. Safely inspect or create dedicated NOLOGIN BYPASSRLS role for edge auth lookup only,
+    #    recording exact pre-migration state so downgrade() restores prior privileges accurately.
     op.execute(
         """
         DO $$
         DECLARE
             v_super boolean;
             v_canlogin boolean;
+            v_bypass boolean;
+            v_existing_comment text;
+            v_had_usage boolean;
+            v_had_select boolean;
+            v_marker text;
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'operix_edge_auth') THEN
                 BEGIN
                     CREATE ROLE operix_edge_auth NOLOGIN BYPASSRLS;
-                    COMMENT ON ROLE operix_edge_auth IS 'created_by:0002_edge_rls_auth_fn';
+                    COMMENT ON ROLE operix_edge_auth IS 'operix_0002:created=1;bypassrls=0;usage=0;select=0';
                 EXCEPTION WHEN insufficient_privilege THEN
                     RAISE EXCEPTION 'Insufficient database privileges to create NOLOGIN BYPASSRLS role operix_edge_auth.';
                 END;
+                GRANT USAGE ON SCHEMA public TO operix_edge_auth;
+                GRANT SELECT ON public.edge_agents TO operix_edge_auth;
             ELSE
-                SELECT rolsuper, rolcanlogin
-                INTO v_super, v_canlogin
-                FROM pg_roles
-                WHERE rolname = 'operix_edge_auth';
+                SELECT r.rolsuper, r.rolcanlogin, r.rolbypassrls, shobj_description(r.oid, 'pg_authid')
+                INTO v_super, v_canlogin, v_bypass, v_existing_comment
+                FROM pg_roles r
+                WHERE r.rolname = 'operix_edge_auth';
 
                 IF v_super OR v_canlogin THEN
                     RAISE EXCEPTION
@@ -42,19 +50,42 @@ def upgrade() -> None:
                         v_super, v_canlogin;
                 END IF;
 
-                BEGIN
-                    ALTER ROLE operix_edge_auth NOLOGIN BYPASSRLS;
-                EXCEPTION WHEN insufficient_privilege THEN
-                    RAISE EXCEPTION 'Insufficient database privileges to grant BYPASSRLS to operix_edge_auth.';
-                END;
+                IF v_existing_comment IS NOT NULL AND v_existing_comment NOT LIKE 'operix_0002:%' THEN
+                    RAISE EXCEPTION
+                        'Pre-existing role operix_edge_auth already carries custom comment metadata; refusing to overwrite.';
+                END IF;
+
+                v_had_usage := has_schema_privilege('operix_edge_auth', 'public', 'USAGE');
+                v_had_select := has_table_privilege('operix_edge_auth', 'public.edge_agents', 'SELECT');
+
+                IF NOT v_bypass THEN
+                    BEGIN
+                        ALTER ROLE operix_edge_auth NOLOGIN BYPASSRLS;
+                    EXCEPTION WHEN insufficient_privilege THEN
+                        RAISE EXCEPTION 'Insufficient database privileges to grant BYPASSRLS to operix_edge_auth.';
+                    END;
+                END IF;
+
+                IF NOT v_had_usage THEN
+                    GRANT USAGE ON SCHEMA public TO operix_edge_auth;
+                END IF;
+                IF NOT v_had_select THEN
+                    GRANT SELECT ON public.edge_agents TO operix_edge_auth;
+                END IF;
+
+                IF v_existing_comment IS NULL THEN
+                    v_marker := format(
+                        'operix_0002:created=0;bypassrls=%s;usage=%s;select=%s',
+                        CASE WHEN v_bypass THEN '1' ELSE '0' END,
+                        CASE WHEN v_had_usage THEN '1' ELSE '0' END,
+                        CASE WHEN v_had_select THEN '1' ELSE '0' END
+                    );
+                    EXECUTE format('COMMENT ON ROLE operix_edge_auth IS %L', v_marker);
+                END IF;
             END IF;
         END $$;
         """
     )
-
-    # 2. Least-privilege grants for operix_edge_auth: schema USAGE + SELECT on public.edge_agents only.
-    op.execute("GRANT USAGE ON SCHEMA public TO operix_edge_auth;")
-    op.execute("GRANT SELECT ON public.edge_agents TO operix_edge_auth;")
 
     # 3. Narrowly scoped SECURITY DEFINER authentication function returning only factory_id.
     op.execute(
@@ -132,11 +163,22 @@ def downgrade() -> None:
             FROM pg_roles r
             WHERE r.rolname = 'operix_edge_auth';
 
-            IF FOUND THEN
-                REVOKE SELECT ON public.edge_agents FROM operix_edge_auth;
-                REVOKE USAGE ON SCHEMA public FROM operix_edge_auth;
-                IF v_marker = 'created_by:0002_edge_rls_auth_fn' THEN
+            IF FOUND AND v_marker IS NOT NULL THEN
+                IF v_marker LIKE 'operix_0002:created=1%' THEN
+                    REVOKE SELECT ON public.edge_agents FROM operix_edge_auth;
+                    REVOKE USAGE ON SCHEMA public FROM operix_edge_auth;
                     DROP ROLE operix_edge_auth;
+                ELSIF v_marker LIKE 'operix_0002:created=0%' THEN
+                    IF v_marker LIKE '%select=0%' THEN
+                        REVOKE SELECT ON public.edge_agents FROM operix_edge_auth;
+                    END IF;
+                    IF v_marker LIKE '%usage=0%' THEN
+                        REVOKE USAGE ON SCHEMA public FROM operix_edge_auth;
+                    END IF;
+                    IF v_marker LIKE '%bypassrls=0%' THEN
+                        ALTER ROLE operix_edge_auth NOBYPASSRLS;
+                    END IF;
+                    COMMENT ON ROLE operix_edge_auth IS NULL;
                 END IF;
             END IF;
         END $$;
