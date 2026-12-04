@@ -484,3 +484,27 @@ def test_rbac_and_tenant_isolation_for_edge_and_detections(smart_env):
     )
     assert det_resp.status_code == 201
     assert det_resp.json()["data"]["status"] in ("ingested", "duplicate")
+
+
+def test_migration_0002_downgrade_preserves_preexisting_role(monkeypatch, capsys):
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:pass@localhost/dummy")
+
+    cfg_up = Config(str(backend_dir / "alembic.ini"))
+    cfg_up.set_main_option("script_location", str(backend_dir / "migrations"))
+    command.upgrade(cfg_up, "0002_edge_rls_auth_fn", sql=True)
+    up_sql = capsys.readouterr().out
+    assert "CREATE ROLE operix_edge_auth NOLOGIN BYPASSRLS;" in up_sql
+    assert "COMMENT ON ROLE operix_edge_auth IS 'created_by:0002_edge_rls_auth_fn';" in up_sql
+
+    cfg_down = Config(str(backend_dir / "alembic.ini"))
+    cfg_down.set_main_option("script_location", str(backend_dir / "migrations"))
+    command.downgrade(cfg_down, "0002_edge_rls_auth_fn:0001_smart_camera_edge_ai", sql=True)
+    down_sql = capsys.readouterr().out
+    assert "shobj_description(r.oid, 'pg_authid')" in down_sql
+    assert "IF v_marker = 'created_by:0002_edge_rls_auth_fn' THEN" in down_sql
+    assert "DROP ROLE operix_edge_auth;" in down_sql

@@ -26,6 +26,7 @@ def upgrade() -> None:
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'operix_edge_auth') THEN
                 BEGIN
                     CREATE ROLE operix_edge_auth NOLOGIN BYPASSRLS;
+                    COMMENT ON ROLE operix_edge_auth IS 'created_by:0002_edge_rls_auth_fn';
                 EXCEPTION WHEN insufficient_privilege THEN
                     RAISE EXCEPTION 'Insufficient database privileges to create NOLOGIN BYPASSRLS role operix_edge_auth.';
                 END;
@@ -123,11 +124,20 @@ def downgrade() -> None:
     op.execute(
         """
         DO $$
+        DECLARE
+            v_marker text;
         BEGIN
-            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'operix_edge_auth') THEN
+            SELECT shobj_description(r.oid, 'pg_authid')
+            INTO v_marker
+            FROM pg_roles r
+            WHERE r.rolname = 'operix_edge_auth';
+
+            IF FOUND THEN
                 REVOKE SELECT ON public.edge_agents FROM operix_edge_auth;
                 REVOKE USAGE ON SCHEMA public FROM operix_edge_auth;
-                DROP ROLE operix_edge_auth;
+                IF v_marker = 'created_by:0002_edge_rls_auth_fn' THEN
+                    DROP ROLE operix_edge_auth;
+                END IF;
             END IF;
         END $$;
         """
