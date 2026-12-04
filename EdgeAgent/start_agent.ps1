@@ -7,4 +7,15 @@ if (Test-Path ".env") {
     }
 }
 $env:PYTHONPATH = (Resolve-Path "..").Path
-python -m EdgeAgent.app.main
+$pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+if ($pythonCmd) {
+    $pythonExe = $pythonCmd.Source
+} else {
+    $pythonExe = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe" -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $pythonExe) {
+    throw "Python executable not found in PATH or $env:LOCALAPPDATA\Programs\Python."
+}
+& $pythonExe -m EdgeAgent.app.main
