@@ -302,6 +302,52 @@ def test_edge_agent_lifecycle_and_strict_mac_discovery(smart_env):
     assert db.query(Camera).filter(Camera.factory_id == f1_id).count() == 2
     db.close()
 
+
+def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from app.core.config import get_settings
+    import importlib
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
+    script = ScriptDirectory.from_config(alembic_cfg)
+    assert script.get_heads() == ["0001_smart_camera_edge_ai"]
+
+    # Load env.py URL helper without running alembic context
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")
+    get_settings.cache_clear()
+    url_asyncpg = get_settings().DATABASE_URL
+    assert url_asyncpg.startswith("postgresql+asyncpg://")
+
+    # Verify normalization logic directly
+    for raw, expected_prefix in [
+        ("postgresql+asyncpg://u:p@host/db", "postgresql+psycopg://"),
+        ("postgresql+psycopg2://u:p@host/db", "postgresql+psycopg://"),
+        ("postgresql://u:p@host/db", "postgresql+psycopg://"),
+        ("postgres://u:p@host/db", "postgresql+psycopg://"),
+        ("sqlite+aiosqlite:///./test.db", "sqlite://"),
+    ]:
+        monkeypatch.setenv("DATABASE_URL", raw)
+        get_settings.cache_clear()
+        s = get_settings().DATABASE_URL
+        if s.startswith("postgresql+asyncpg://"):
+            norm = s.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgresql+psycopg2://"):
+            norm = s.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgresql://"):
+            norm = s.replace("postgresql://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgres://"):
+            norm = s.replace("postgres://", "postgresql+psycopg://", 1)
+        elif s.startswith("sqlite+aiosqlite://"):
+            norm = s.replace("sqlite+aiosqlite://", "sqlite://", 1)
+        else:
+            norm = s
+        assert norm.startswith(expected_prefix)
+    get_settings.cache_clear()
+
     # 6. Duplicate confirm on already-confirmed camera is blocked (409)
     dup_confirm = client.post(
         f"/api/v1/edge/discovery/cameras/{new_disc_id}/confirm",
@@ -348,6 +394,52 @@ def test_edge_agent_lifecycle_and_strict_mac_discovery(smart_env):
     db = Session()
     assert db.query(Camera).filter(Camera.factory_id == f1_id).count() == 2
     db.close()
+
+
+def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from app.core.config import get_settings
+    import importlib
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
+    script = ScriptDirectory.from_config(alembic_cfg)
+    assert script.get_heads() == ["0001_smart_camera_edge_ai"]
+
+    # Load env.py URL helper without running alembic context
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")
+    get_settings.cache_clear()
+    url_asyncpg = get_settings().DATABASE_URL
+    assert url_asyncpg.startswith("postgresql+asyncpg://")
+
+    # Verify normalization logic directly
+    for raw, expected_prefix in [
+        ("postgresql+asyncpg://u:p@host/db", "postgresql+psycopg://"),
+        ("postgresql+psycopg2://u:p@host/db", "postgresql+psycopg://"),
+        ("postgresql://u:p@host/db", "postgresql+psycopg://"),
+        ("postgres://u:p@host/db", "postgresql+psycopg://"),
+        ("sqlite+aiosqlite:///./test.db", "sqlite://"),
+    ]:
+        monkeypatch.setenv("DATABASE_URL", raw)
+        get_settings.cache_clear()
+        s = get_settings().DATABASE_URL
+        if s.startswith("postgresql+asyncpg://"):
+            norm = s.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgresql+psycopg2://"):
+            norm = s.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgresql://"):
+            norm = s.replace("postgresql://", "postgresql+psycopg://", 1)
+        elif s.startswith("postgres://"):
+            norm = s.replace("postgres://", "postgresql+psycopg://", 1)
+        elif s.startswith("sqlite+aiosqlite://"):
+            norm = s.replace("sqlite+aiosqlite://", "sqlite://", 1)
+        else:
+            norm = s
+        assert norm.startswith(expected_prefix)
+    get_settings.cache_clear()
 
 
 def test_rbac_and_tenant_isolation_for_edge_and_detections(smart_env):

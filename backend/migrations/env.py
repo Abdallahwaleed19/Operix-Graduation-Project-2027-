@@ -1,10 +1,10 @@
 """Alembic environment configuration for Operix backend."""
 from logging.config import fileConfig
+import os
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.core.config import get_settings
 from app.models import Base
 
 config = context.config
@@ -16,11 +16,20 @@ target_metadata = Base.metadata
 
 
 def get_sync_database_url() -> str:
-    """Resolve synchronous database URL from application settings."""
-    settings = get_settings()
-    url = settings.DATABASE_URL
+    """Resolve synchronous database URL using the project's psycopg v3 driver."""
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        from app.core.config import get_settings
+
+        url = get_settings().DATABASE_URL
     if url.startswith("postgresql+asyncpg://"):
-        url = url.replace("postgresql+asyncpg://", "postgresql+psycopg2://", 1)
+        url = url.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql+psycopg2://"):
+        url = url.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
     elif url.startswith("sqlite+aiosqlite://"):
         url = url.replace("sqlite+aiosqlite://", "sqlite://", 1)
     return url
