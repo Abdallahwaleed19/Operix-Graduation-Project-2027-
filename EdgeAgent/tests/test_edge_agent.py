@@ -7,6 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from EdgeAgent.app.credentials_store import load_credentials, save_credentials
 from EdgeAgent.cameras.device_info import sanitize_camera_report
+from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, redact_url
+from EdgeAgent.streaming.whip_publisher import build_ffmpeg_whip_command
 from EdgeAgent.communication.backend_client import BackendClient
 from EdgeAgent.discovery.mac_resolver import normalize_mac, parse_arp_output
 from EdgeAgent.monitoring.reconnect_manager import ReconnectManager
@@ -99,3 +101,25 @@ def test_credentials_store_roundtrip(tmp_path):
         "agent_key": "opx_edge_abc",
         "backend_url": "https://operix-backend.fly.dev",
     }
+
+
+def test_whip_command_h264_passthrough_and_transcode_and_redaction():
+    assert redact_url("rtsp://admin:secret@192.168.1.8:554/stream1") == "rtsp://***:***@192.168.1.8:554/stream1"
+
+    h264_probe = StreamProbeResult(video_codec="h264", width=1920, height=1080, fps="25/1")
+    cmd_copy = build_ffmpeg_whip_command(
+        rtsp_url="rtsp://192.168.1.8:554/stream1",
+        whip_url="http://127.0.0.1:8889/factory_1/cam_1/whip",
+        bearer_token="tok-123",
+        probe=h264_probe,
+    )
+    assert "-c:v" in cmd_copy and cmd_copy[cmd_copy.index("-c:v") + 1] == "copy"
+    assert "whip" in cmd_copy
+
+    hevc_probe = StreamProbeResult(video_codec="hevc", width=1920, height=1080, fps="25/1")
+    cmd_transcode = build_ffmpeg_whip_command(
+        rtsp_url="rtsp://192.168.1.8:554/stream1",
+        whip_url="http://127.0.0.1:8889/factory_1/cam_1/whip",
+        probe=hevc_probe,
+    )
+    assert cmd_transcode[cmd_transcode.index("-c:v") + 1] == "libx264"

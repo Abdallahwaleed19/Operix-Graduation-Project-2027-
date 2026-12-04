@@ -36,3 +36,6 @@ test_operix.db
 backend/test_operix.db
 
 EdgeAgent/.agent_credentials.json
+
+infra/mediamtx/bin/
+infra/mediamtx/*.local.yml

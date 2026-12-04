@@ -1,0 +1,39 @@
+# =============================================================================
+# Operix Local Development MediaMTX Configuration (Phase A)
+# Do NOT expose port 8889/8189 publicly without Phase C HTTP JWT auth & TLS.
+# =============================================================================
+logLevel: info
+logDestinations: [stdout]
+
+# Disable unused protocols to minimize attack surface
+rtmp: no
+hls: no
+srt: no
+rtsp: no
+
+# WebRTC (WHIP ingest + WHEP playback)
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+webrtcAllowOrigin: http://localhost:3000
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: yes
+
+# Authentication (local dev internal users; Phase C switches to authMethod: http)
+# Override password via MTX_AUTHINTERNALUSERS_0_PASS or mediamtx.local.yml
+authMethod: internal
+authInternalUsers:
+  - user: operix_edge_dev
+    pass: change-me-local-dev-only
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: publish
+      - action: read
+  - user: operix_viewer_dev
+    pass: change-me-local-dev-only
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: read
+
+paths:
+  ~^factory_[a-zA-Z0-9_-]+/cam_[a-zA-Z0-9_-]+$:
+    source: publisher
