@@ -148,6 +148,16 @@ class DiscoveryConfirmResponse(BaseModel):
     action: Literal["registered_new", "linked_existing"]
 
 
+class DiscoveryRejectRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class DiscoveryRejectResponse(BaseModel):
+    discovered_camera_id: uuid.UUID
+    match_status: str
+    reason: Optional[str] = None
+
+
 class AgentCameraStatusItem(BaseModel):
     camera_id: uuid.UUID
     status: SourceStatus

@@ -35,10 +35,15 @@ class BackendClient:
             return json.loads(raw) if raw else {}
 
     def post_with_queue(self, path: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """Flush queued items first, then send current payload; queue on transient failure."""
+        """Flush queued items first, then send current payload; queue only on transient/5xx failures."""
         self.flush_queue()
         try:
             return self._post_json(path, payload)
+        except urllib.error.HTTPError as exc:
+            if 400 <= exc.code < 500:
+                return None
+            self._offline_queue.append({"path": path, "payload": payload})
+            return None
         except (urllib.error.URLError, TimeoutError, OSError):
             self._offline_queue.append({"path": path, "payload": payload})
             return None
@@ -51,6 +56,11 @@ class BackendClient:
                 self._post_json(item["path"], item["payload"])
                 self._offline_queue.popleft()
                 flushed += 1
+            except urllib.error.HTTPError as exc:
+                if 400 <= exc.code < 500:
+                    self._offline_queue.popleft()
+                    continue
+                break
             except (urllib.error.URLError, TimeoutError, OSError):
                 break
         return flushed

@@ -47,6 +47,24 @@ def test_backend_client_offline_queue_and_flush():
     assert len(calls) == 2
 
 
+def test_backend_client_does_not_queue_auth_errors():
+    client = BackendClient("https://cloud.operix.example", "agent-1", "bad-key", max_offline_queue=5)
+
+    def fake_auth_fail(path, payload):
+        raise urllib.error.HTTPError(
+            url=f"https://cloud.operix.example{path}",
+            code=401,
+            msg="Unauthorized",
+            hdrs=None,
+            fp=None,
+        )
+
+    client._post_json = fake_auth_fail
+    res = client.send_heartbeat("online", "1.0.0", "host-1", ["192.168.1.0/24"])
+    assert res is None
+    assert client.queued_count == 0
+
+
 def test_reconnect_manager_backoff():
     mgr = ReconnectManager(base_delay_s=2.0, max_delay_s=10.0)
     assert mgr.record_failure("c1") == 2.0

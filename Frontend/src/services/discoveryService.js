@@ -38,6 +38,10 @@ export const discoveryService = {
   async confirmDiscoveredCamera(discoveredId, payload) {
     return apiClient.post(`/api/v1/edge/discovery/cameras/${discoveredId}/confirm`, payload);
   },
+
+  async rejectDiscoveredCamera(discoveredId, reason = null) {
+    return apiClient.post(`/api/v1/edge/discovery/cameras/${discoveredId}/reject`, { reason });
+  },
 };
 
 export default discoveryService;

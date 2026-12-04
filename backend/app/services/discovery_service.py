@@ -339,6 +339,18 @@ class DiscoveryService:
         ).scalar_one_or_none()
         if disc is None:
             raise ResourceNotFoundException("DiscoveredCamera", discovered_id)
+        if disc.match_status == "rejected":
+            raise OperixException(
+                message="Discovered camera was already rejected and cannot be approved.",
+                status_code=409,
+                error_code="DISCOVERED_CAMERA_REJECTED",
+            )
+        if disc.match_status == "confirmed" and disc.matched_camera_id is not None:
+            raise OperixException(
+                message="Discovered camera has already been confirmed.",
+                status_code=409,
+                error_code="ALREADY_CONFIRMED",
+            )
 
         now = datetime.now(timezone.utc)
         if req.existing_camera_id is not None:
@@ -388,6 +400,40 @@ class DiscoveryService:
             "camera_id": cam.id,
             "match_status": disc.match_status,
             "action": action,
+        }
+
+    @staticmethod
+    def reject_discovered_camera(
+        db: Session,
+        factory_id: uuid.UUID,
+        user_id: uuid.UUID,
+        discovered_id: uuid.UUID,
+        reason: Optional[str] = None,
+    ) -> dict:
+        disc = db.execute(
+            select(DiscoveredCamera).where(
+                DiscoveredCamera.factory_id == factory_id,
+                DiscoveredCamera.id == discovered_id,
+            )
+        ).scalar_one_or_none()
+        if disc is None:
+            raise ResourceNotFoundException("DiscoveredCamera", discovered_id)
+        if disc.match_status == "confirmed":
+            raise OperixException(
+                message="Confirmed camera cannot be rejected via discovery.",
+                status_code=409,
+                error_code="ALREADY_CONFIRMED",
+            )
+        now = datetime.now(timezone.utc)
+        disc.match_status = "rejected"
+        disc.conflict_reason = reason or "Rejected by administrator."
+        disc.confirmed_by = user_id
+        disc.confirmed_at = now
+        db.flush()
+        return {
+            "discovered_camera_id": disc.id,
+            "match_status": disc.match_status,
+            "reason": disc.conflict_reason,
         }
 
     @staticmethod

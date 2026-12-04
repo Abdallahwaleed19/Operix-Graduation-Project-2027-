@@ -107,6 +107,18 @@ export default function CamerasPage() {
     }
   };
 
+  const handleRejectDiscovered = async (disc) => {
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await discoveryService.rejectDiscoveredCamera(disc.id, 'Rejected by administrator');
+      setActionSuccess(`Rejected discovered device at ${disc.ip_address}.`);
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to reject discovered camera.');
+    }
+  };
+
   const filteredCameras = (cameras || []).filter((cam) =>
     String(cam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     String(cam.location || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -362,13 +374,22 @@ export default function CamerasPage() {
                               {canManageDevices && (
                                 <td style={{ textAlign: 'right' }}>
                                   {(dc.match_status === 'discovered' || dc.match_status === 'conflict') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-primary btn-sm"
-                                      onClick={() => handleConfirmDiscovered(dc)}
-                                    >
-                                      Confirm &amp; Register
-                                    </button>
+                                    <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                      <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm"
+                                        onClick={() => handleConfirmDiscovered(dc)}
+                                      >
+                                        Accept
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn btn-danger-outline btn-sm"
+                                        onClick={() => handleRejectDiscovered(dc)}
+                                      >
+                                        Reject
+                                      </button>
+                                    </div>
                                   )}
                                 </td>
                               )}

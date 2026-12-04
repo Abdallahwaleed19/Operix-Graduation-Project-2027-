@@ -302,6 +302,53 @@ def test_edge_agent_lifecycle_and_strict_mac_discovery(smart_env):
     assert db.query(Camera).filter(Camera.factory_id == f1_id).count() == 2
     db.close()
 
+    # 6. Duplicate confirm on already-confirmed camera is blocked (409)
+    dup_confirm = client.post(
+        f"/api/v1/edge/discovery/cameras/{new_disc_id}/confirm",
+        json={"name": "Duplicate-Attempt"},
+    )
+    assert dup_confirm.status_code == 409
+
+    # 7. Reject workflow: start another session with an unknown device, reject it, and verify confirm is blocked
+    sess2_resp = client.post("/api/v1/edge/discovery/sessions", json={"agent_id": agent_id})
+    assert sess2_resp.status_code == 201
+    sess2_id = sess2_resp.json()["data"]["id"]
+    sub2 = client.post(
+        f"/api/v1/edge/agent/discovery/{sess2_id}/results",
+        headers=agent_headers,
+        json={
+            "status": "completed",
+            "cameras": [
+                {
+                    "ip_address": "192.168.1.200",
+                    "mac_address": "CC:DD:EE:11:22:33",
+                    "mac_confidence": "confirmed",
+                    "rtsp_available": True,
+                }
+            ],
+        },
+    )
+    assert sub2.status_code == 200
+    rej_disc_id = sub2.json()["data"]["discovered_cameras"][0]["id"]
+
+    rej_resp = client.post(
+        f"/api/v1/edge/discovery/cameras/{rej_disc_id}/reject",
+        json={"reason": "Unauthorized camera"},
+    )
+    assert rej_resp.status_code == 200
+    assert rej_resp.json()["data"]["match_status"] == "rejected"
+
+    # Rejected camera cannot be confirmed later
+    confirm_rejected = client.post(
+        f"/api/v1/edge/discovery/cameras/{rej_disc_id}/confirm",
+        json={"name": "Should-Fail"},
+    )
+    assert confirm_rejected.status_code == 409
+
+    db = Session()
+    assert db.query(Camera).filter(Camera.factory_id == f1_id).count() == 2
+    db.close()
+
 
 def test_rbac_and_tenant_isolation_for_edge_and_detections(smart_env):
     client = smart_env["client"]

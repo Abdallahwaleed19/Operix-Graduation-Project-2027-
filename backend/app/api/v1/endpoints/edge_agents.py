@@ -15,6 +15,8 @@ from ....schemas.edge import (
     AgentCameraStatusReportRequest,
     DiscoveryConfirmRequest,
     DiscoveryConfirmResponse,
+    DiscoveryRejectRequest,
+    DiscoveryRejectResponse,
     DiscoveryResultSubmitRequest,
     DiscoverySessionCreateRequest,
     DiscoverySessionListResponse,
@@ -200,6 +202,29 @@ def confirm_discovered_camera(
     return APIResponse(
         status="success",
         data=DiscoveryConfirmResponse(**res),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/discovery/cameras/{discovered_id}/reject",
+    response_model=APIResponse[DiscoveryRejectResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Reject Discovered Camera",
+)
+def reject_discovered_camera(
+    discovered_id: uuid.UUID,
+    req: DiscoveryRejectRequest = DiscoveryRejectRequest(),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoveryRejectResponse]:
+    _require_admin(user)
+    res = DiscoveryService.reject_discovered_camera(
+        db, user.factory_id, user.user_id, discovered_id, reason=req.reason
+    )
+    return APIResponse(
+        status="success",
+        data=DiscoveryRejectResponse(**res),
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
