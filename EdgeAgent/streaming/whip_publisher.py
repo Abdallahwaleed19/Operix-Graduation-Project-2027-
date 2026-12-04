@@ -38,14 +38,25 @@ def build_ffmpeg_whip_command(
     if use_copy:
         cmd.extend(["-c:v", "copy"])
     else:
-        cmd.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-bf", "0", "-preset", "ultrafast", "-tune", "zerolatency"])
+        cmd.extend([
+            "-c:v", "libx264",
+            "-pix_fmt", "yuv420p",
+            "-profile:v", "baseline",
+            "-bf", "0",
+            "-preset", "ultrafast",
+            "-tune", "zerolatency",
+            "-b:v", "1500k",
+            "-maxrate", "2000k",
+            "-bufsize", "1000k",
+            "-g", "30",
+        ])
 
     if bearer_token:
         cmd.extend(["-authorization", bearer_token])
     elif basic_auth_header:
         cmd.extend(["-headers", f"Authorization: {basic_auth_header}\r\n"])
 
-    cmd.extend(["-f", "whip", whip_url])
+    cmd.extend(["-ts_buffer_size", "4194304", "-handshake_timeout", "10000", "-f", "whip", whip_url])
     return cmd
 
 
