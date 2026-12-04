@@ -196,3 +196,40 @@ class EdgePairingPollResponse(BaseModel):
 class EdgeAgentPairConfirmRequest(BaseModel):
     pairing_code: str = Field(..., min_length=4, max_length=16)
     name: Optional[str] = Field(default=None, min_length=2, max_length=100)
+
+
+class DesiredStreamItem(BaseModel):
+    camera_id: uuid.UUID
+    name: str
+    stream_path: str
+    rtsp_url: str
+    whip_url: str
+    publish_token: str
+    expires_at: datetime
+
+
+class DesiredStreamsResponse(BaseModel):
+    items: List[DesiredStreamItem] = Field(default_factory=list)
+    total: int
+
+
+class AgentStreamStatusItem(BaseModel):
+    camera_id: uuid.UUID
+    stream_status: Literal["offline", "publishing", "live", "reconnecting", "error"]
+    detail: Optional[str] = Field(default=None, max_length=300)
+
+
+class AgentStreamStatusReportRequest(BaseModel):
+    items: List[AgentStreamStatusItem] = Field(default_factory=list)
+
+
+class MediaMTXAuthRequest(BaseModel):
+    user: Optional[str] = None
+    password: Optional[str] = None
+    token: Optional[str] = None
+    ip: Optional[str] = None
+    action: str
+    path: str
+    protocol: Optional[str] = None
+    id: Optional[str] = None
+    query: Optional[str] = None

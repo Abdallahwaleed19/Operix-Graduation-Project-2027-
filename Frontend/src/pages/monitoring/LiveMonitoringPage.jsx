@@ -132,6 +132,8 @@ export default function LiveMonitoringPage() {
               return (
                 <CameraFeedCard
                   key={cam.id}
+                  cameraUuid={cam.id}
+                  isActive={Boolean(cam.is_active)}
                   camId={cam.type || 'CCTV'}
                   title={cam.name}
                   isLive={cam.status === 'Online'}

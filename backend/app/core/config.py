@@ -133,6 +133,29 @@ class Settings(BaseSettings):
         ),
     )
 
+    # WebRTC / MediaMTX Live Streaming Configuration
+    MEDIAMTX_PUBLIC_URL: str = Field(
+        default="http://127.0.0.1:8889",
+        description="Public/browser-reachable base URL for MediaMTX WHEP playback.",
+    )
+    MEDIAMTX_WHIP_BASE_URL: str = Field(
+        default="http://127.0.0.1:8889",
+        description="Edge-Agent-reachable base URL for MediaMTX WHIP publishing.",
+    )
+    STREAM_TOKEN_TTL_SECONDS: int = Field(
+        default=180,
+        ge=30,
+        le=900,
+        description="Short-lived WebRTC stream JWT validity in seconds.",
+    )
+    WEBRTC_STUN_URL: str = Field(
+        default="stun:stun.l.google.com:19302",
+        description="STUN server URL for WebRTC ICE negotiation.",
+    )
+    WEBRTC_TURN_URL: Optional[str] = None
+    WEBRTC_TURN_USERNAME: Optional[str] = None
+    WEBRTC_TURN_CREDENTIAL: Optional[str] = None
+
     @model_validator(mode="after")
     def _resolve_storage_dirs(self) -> "Settings":
         """

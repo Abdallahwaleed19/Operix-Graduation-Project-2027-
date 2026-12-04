@@ -86,10 +86,15 @@ class CameraStreamInfoResponse(BaseModel):
     camera_id: uuid.UUID
     name: str
     status: SourceStatus
+    stream_status: str = "offline"
     is_active: bool
-    playback_mode: str = "edge_proxy_pending"
+    playback_mode: str = "webrtc_whep"
+    stream_path: Optional[str] = None
     stream_url_masked: str
     webrtc_url: Optional[str] = None
+    whep_url: Optional[str] = None
+    stream_token: Optional[str] = None
+    ice_servers: List[Dict[str, Any]] = Field(default_factory=list)
     hls_url: Optional[str] = None
     snapshot_url: Optional[str] = None
     onvif_supported: bool = False

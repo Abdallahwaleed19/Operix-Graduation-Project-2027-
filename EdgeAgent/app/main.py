@@ -13,6 +13,7 @@ from EdgeAgent.cameras.device_info import sanitize_camera_report
 from EdgeAgent.communication.backend_client import BackendClient
 from EdgeAgent.communication.heartbeat import poll_heartbeat
 from EdgeAgent.discovery.network_scanner import scan_network
+from EdgeAgent.streaming.stream_manager import StreamManager
 
 logger = get_logger()
 _RUNNING = True
@@ -24,14 +25,18 @@ def _handle_stop(signum, frame) -> None:
     _RUNNING = False
 
 
-def run_once(cfg: EdgeAgentConfig, client: BackendClient) -> None:
+def run_once(
+    cfg: EdgeAgentConfig,
+    client: BackendClient,
+    stream_manager: StreamManager | None = None,
+) -> None:
     cidrs = cfg.target_cidrs or detect_local_cidrs()
     commands = poll_heartbeat(
         client=client,
         version=cfg.agent_version,
         hostname=get_hostname(),
         network_cidrs=cidrs,
-        active_cameras=0,
+        active_cameras=len(stream_manager.active_camera_ids) if stream_manager else 0,
     )
     for cmd in commands:
         if cmd.get("command_type") == "discover_cameras":
@@ -51,6 +56,10 @@ def run_once(cfg: EdgeAgentConfig, client: BackendClient) -> None:
                     status="failed",
                     error_message=str(exc),
                 )
+
+    if stream_manager is not None:
+        desired = client.get_desired_streams()
+        stream_manager.sync_streams(desired)
 
 
 def _post_public_json(url: str, payload: dict) -> dict:
@@ -121,10 +130,14 @@ def main() -> None:
         agent_key=cfg.agent_key,
         max_offline_queue=cfg.max_offline_queue,
     )
+    stream_manager = StreamManager(backend_client=client)
     logger.info("OptiWork Edge Agent started (backend=%s, agent_id=%s)", cfg.backend_url, cfg.agent_id)
-    while _RUNNING:
-        run_once(cfg, client)
-        time.sleep(cfg.heartbeat_interval_s)
+    try:
+        while _RUNNING:
+            run_once(cfg, client, stream_manager=stream_manager)
+            time.sleep(cfg.heartbeat_interval_s)
+    finally:
+        stream_manager.stop_all()
 
 
 if __name__ == "__main__":

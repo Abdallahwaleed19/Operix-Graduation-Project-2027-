@@ -25,6 +25,17 @@ class BackendClient:
         self.timeout_s = timeout_s
         self._offline_queue: Deque[Dict[str, Any]] = deque(maxlen=max_offline_queue)
 
+    def _get_json(self, path: str) -> Optional[Dict[str, Any]]:
+        url = f"{self.backend_url}{path}"
+        headers = build_agent_auth_headers(self.agent_id, self.agent_key)
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else {}
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return None
+
     def _post_json(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         url = f"{self.backend_url}{path}"
         headers = build_agent_auth_headers(self.agent_id, self.agent_key)
@@ -106,3 +117,13 @@ class BackendClient:
 
     def report_camera_statuses(self, items: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         return self.post_with_queue("/api/v1/edge/agent/cameras/status", {"items": items})
+
+    def get_desired_streams(self) -> List[Dict[str, Any]]:
+        resp = self._get_json("/api/v1/edge/agent/streams/desired")
+        if not resp:
+            return []
+        data = resp.get("data") or {}
+        return list(data.get("items") or [])
+
+    def report_stream_statuses(self, items: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        return self.post_with_queue("/api/v1/edge/agent/streams/status", {"items": items})

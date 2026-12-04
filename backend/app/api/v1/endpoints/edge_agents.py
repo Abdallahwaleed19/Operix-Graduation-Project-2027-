@@ -4,7 +4,7 @@ REST API endpoints for OptiWork Edge Agents and Smart Camera Discovery.
 """
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ....core.database import get_db, set_tenant_context
@@ -13,6 +13,9 @@ from ....models.edge import EdgeAgent
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....schemas.edge import (
     AgentCameraStatusReportRequest,
+    AgentStreamStatusReportRequest,
+    DesiredStreamItem,
+    DesiredStreamsResponse,
     DiscoveryConfirmRequest,
     DiscoveryConfirmResponse,
     DiscoveryRejectRequest,
@@ -33,8 +36,10 @@ from ....schemas.edge import (
     EdgePairingPollResponse,
     EdgePairingRequestCreate,
     EdgePairingRequestResponse,
+    MediaMTXAuthRequest,
 )
 from ....services.discovery_service import DiscoveryService
+from ....services.stream_service import StreamService, stream_status_tracker
 from ...deps import AuthenticatedUser, get_current_user_context, require_edge_agent_auth
 
 router = APIRouter(prefix="/edge", tags=["Edge Agents & Camera Discovery"])
@@ -412,3 +417,81 @@ def pair_edge_agent(
         data=EdgeAgentResponse.model_validate(agent),
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
+
+
+# ── WebRTC Desired Streams & MediaMTX Authorization ───────────────────────────
+
+@router.get(
+    "/agent/streams/desired",
+    response_model=APIResponse[DesiredStreamsResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Get Desired Active Camera Streams for Authenticated Edge Agent",
+)
+def get_desired_streams(
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[DesiredStreamsResponse]:
+    items = StreamService.get_desired_streams_for_agent(db, agent)
+    return APIResponse(
+        status="success",
+        data=DesiredStreamsResponse(
+            items=[DesiredStreamItem(**i) for i in items],
+            total=len(items),
+        ),
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+@router.post(
+    "/agent/streams/status",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Report Stream Publishing Status from Edge Agent",
+)
+def report_stream_statuses(
+    req: AgentStreamStatusReportRequest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+) -> APIResponse[dict]:
+    for item in req.items:
+        stream_status_tracker.set_status(
+            agent.factory_id,
+            item.camera_id,
+            item.stream_status,
+            detail=item.detail,
+        )
+    return APIResponse(
+        status="success",
+        data={"updated_count": len(req.items)},
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+@router.post(
+    "/streams/authorize",
+    status_code=status.HTTP_200_OK,
+    summary="MediaMTX HTTP Authentication Webhook",
+)
+def authorize_mediamtx_stream(
+    req: MediaMTXAuthRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    raw_token = req.token or ""
+    if not raw_token and authorization and authorization.lower().startswith("bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    if not raw_token and req.password:
+        raw_token = req.password
+
+    norm_action = "read" if req.action in ("read", "playback") else req.action
+    allowed = StreamService.authorize_mediamtx_request(
+        db=db,
+        token=raw_token,
+        path=req.path,
+        action=norm_action,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized stream access.",
+        )
+    return {"status": "authorized"}

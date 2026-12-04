@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from EdgeAgent.app.credentials_store import load_credentials, save_credentials
 from EdgeAgent.cameras.device_info import sanitize_camera_report
 from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, redact_url
+from EdgeAgent.streaming.stream_manager import StreamManager
 from EdgeAgent.streaming.whip_publisher import build_ffmpeg_whip_command
 from EdgeAgent.communication.backend_client import BackendClient
 from EdgeAgent.discovery.mac_resolver import normalize_mac, parse_arp_output
@@ -123,3 +124,95 @@ def test_whip_command_h264_passthrough_and_transcode_and_redaction():
         probe=hevc_probe,
     )
     assert cmd_transcode[cmd_transcode.index("-c:v") + 1] == "libx264"
+
+
+def test_stream_manager_auto_start_refresh_and_stop():
+    from datetime import datetime, timedelta, timezone
+
+    events = []
+
+    class FakePublisher:
+        def __init__(self, camera_id, rtsp_url, whip_url, bearer_token=None, probe=None):
+            self.camera_id = camera_id
+            self.rtsp_url = rtsp_url
+            self.whip_url = whip_url
+            self.started = 0
+            self.stopped = 0
+
+        def start(self):
+            self.started += 1
+            events.append(("start", self.camera_id, self.rtsp_url))
+
+        def stop(self):
+            self.stopped += 1
+            events.append(("stop", self.camera_id, self.rtsp_url))
+
+    class FakeClient:
+        def __init__(self):
+            self.reported = []
+
+        def report_stream_statuses(self, items):
+            self.reported.extend(items)
+
+    client = FakeClient()
+    mgr = StreamManager(
+        backend_client=client,
+        publisher_factory=FakePublisher,
+        probe_fn=lambda url: StreamProbeResult(video_codec="h264"),
+        token_refresh_margin_s=30.0,
+    )
+    now = datetime.now(timezone.utc)
+    far_exp = (now + timedelta(minutes=5)).isoformat()
+    near_exp = (now + timedelta(seconds=10)).isoformat()
+
+    # 1. Start newly desired camera
+    mgr.sync_streams(
+        [
+            {
+                "camera_id": "cam-1",
+                "rtsp_url": "rtsp://192.168.1.8:554/s1",
+                "whip_url": "http://127.0.0.1:8889/f1/cam_1/whip",
+                "publish_token": "t1",
+                "expires_at": far_exp,
+            }
+        ],
+        now=now,
+    )
+    assert mgr.active_camera_ids == ["cam-1"]
+    assert len(events) == 1
+
+    # 2. Repeated sync with same config & valid token does NOT duplicate publisher
+    mgr.sync_streams(
+        [
+            {
+                "camera_id": "cam-1",
+                "rtsp_url": "rtsp://192.168.1.8:554/s1",
+                "whip_url": "http://127.0.0.1:8889/f1/cam_1/whip",
+                "publish_token": "t1",
+                "expires_at": far_exp,
+            }
+        ],
+        now=now,
+    )
+    assert len(events) == 1
+
+    # 3. Config change restarts only affected camera
+    mgr.sync_streams(
+        [
+            {
+                "camera_id": "cam-1",
+                "rtsp_url": "rtsp://192.168.1.8:554/s2",
+                "whip_url": "http://127.0.0.1:8889/f1/cam_1/whip",
+                "publish_token": "t2",
+                "expires_at": near_exp,
+            }
+        ],
+        now=now,
+    )
+    assert ("stop", "cam-1", "rtsp://192.168.1.8:554/s1") in events
+    assert ("start", "cam-1", "rtsp://192.168.1.8:554/s2") in events
+
+    # 4. Disabling camera stops publisher cleanly
+    mgr.sync_streams([], now=now)
+    assert mgr.active_camera_ids == []
+    assert events[-1] == ("stop", "cam-1", "rtsp://192.168.1.8:554/s2")

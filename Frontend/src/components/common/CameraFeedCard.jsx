@@ -1,6 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
+import WebRTCPlayer from './WebRTCPlayer';
+
+const _STATE_LABEL = {
+  live: 'LIVE',
+  connecting: 'CONNECTING',
+  reconnecting: 'RECONNECTING',
+  offline: 'OFFLINE',
+  error: 'STREAM ERROR',
+};
 
 export default function CameraFeedCard({
+  cameraUuid = null,
+  isActive = true,
   camId = 'CAM',
   title = 'Camera Source',
   isLive = true,
@@ -12,21 +23,25 @@ export default function CameraFeedCard({
   detections = [],
   height = 180
 }) {
+  const [streamState, setStreamState] = useState(isActive && isLive ? 'connecting' : 'offline');
+  const badgeText = cameraUuid ? (_STATE_LABEL[streamState] || 'CONNECTING') : (isLive ? 'ONLINE' : 'OFFLINE');
+  const isBadgeActive = streamState === 'live' || (!cameraUuid && isLive);
+
   return (
     <div className="camera-feed-card">
       <div className="camera-feed-header">
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {camId} · {title}
         </span>
-        {isLive ? (
+        {isBadgeActive ? (
           <span className="camera-live-badge">
             <span className="badge-dot pulse" />
-            ONLINE
+            {badgeText}
           </span>
         ) : (
           <span className="camera-live-badge" style={{ color: '#94A3B8' }}>
-            <span className="badge-dot" style={{ backgroundColor: '#94A3B8' }} />
-            OFFLINE
+            <span className="badge-dot" style={{ backgroundColor: streamState === 'reconnecting' || streamState === 'connecting' ? '#F59E0B' : '#94A3B8' }} />
+            {badgeText}
           </span>
         )}
       </div>
@@ -35,6 +50,9 @@ export default function CameraFeedCard({
         className={`camera-feed-viewport ${isThermal ? 'thermal-viewport' : ''}`}
         style={{ height: `${height}px`, opacity: isLive ? 1 : 0.6 }}
       >
+        {cameraUuid && !isThermal && (
+          <WebRTCPlayer cameraId={cameraUuid} isActive={Boolean(isActive)} onStateChange={setStreamState} />
+        )}
         {!isThermal ? (
           <>
             <div className="camera-floor-grid" />
@@ -58,7 +76,8 @@ export default function CameraFeedCard({
                   left: d.left || '20%',
                   top: d.top || '30%',
                   width: d.width || '100px',
-                  height: d.height || '110px'
+                  height: d.height || '110px',
+                  zIndex: 2
                 }}
               >
                 <span className={`detection-tag ${d.type || 'danger'}`}>

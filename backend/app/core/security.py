@@ -158,6 +158,40 @@ def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def create_stream_token(
+    *,
+    factory_id: str,
+    camera_id: str,
+    path: str,
+    action: str,
+    ttl_seconds: int = 180,
+) -> str:
+    """Create a short-lived, camera-scoped JWT for MediaMTX WHIP/WHEP authorization."""
+    if action not in ("publish", "read"):
+        raise ValueError("Stream token action must be 'publish' or 'read'.")
+    return create_access_token(
+        data={
+            "type": "webrtc_stream",
+            "factory_id": str(factory_id),
+            "camera_id": str(camera_id),
+            "path": path,
+            "action": action,
+        },
+        expires_delta=timedelta(seconds=ttl_seconds),
+    )
+
+
+def verify_stream_token(token: str) -> Dict[str, Any]:
+    """Decode and validate a WebRTC stream token signed with SECRET_KEY."""
+    payload = decode_access_token(token)
+    if payload.get("type") != "webrtc_stream":
+        raise AuthenticationException(
+            "Invalid WebRTC stream token type.",
+            error_code="INVALID_STREAM_TOKEN",
+        )
+    return payload
+
+
 def decode_access_token(token: str) -> Dict[str, Any]:
     """
     Verify signature and expiration of a signed access token.

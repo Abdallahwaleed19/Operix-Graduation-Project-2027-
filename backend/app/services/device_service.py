@@ -144,17 +144,39 @@ class DeviceService:
     @staticmethod
     def get_camera_stream_info(db: Session, factory_id: uuid.UUID, camera_id: uuid.UUID) -> dict:
         cam = DeviceService.get_camera(db, factory_id, camera_id)
+        from ..core.config import settings
+        from ..core.security import create_stream_token
         from ..schemas.devices import CameraResponse
+        from .stream_service import build_stream_path, get_ice_servers, stream_status_tracker
 
         masked = CameraResponse._mask_embedded_credentials(cam.stream_url_ref)
+        path = build_stream_path(factory_id, cam.id)
+        pub_base = settings.MEDIAMTX_PUBLIC_URL.rstrip("/")
+        whep_url = f"{pub_base}/{path}/whep" if cam.is_active else None
+        read_token = (
+            create_stream_token(
+                factory_id=str(factory_id),
+                camera_id=str(cam.id),
+                path=path,
+                action="read",
+                ttl_seconds=settings.STREAM_TOKEN_TTL_SECONDS,
+            )
+            if cam.is_active
+            else None
+        )
         return {
             "camera_id": cam.id,
             "name": cam.name,
             "status": cam.status,
+            "stream_status": stream_status_tracker.get_status(factory_id, cam.id) if cam.is_active else "offline",
             "is_active": cam.is_active,
-            "playback_mode": "edge_proxy_pending",
+            "playback_mode": "webrtc_whep" if cam.is_active else "disabled",
+            "stream_path": path,
             "stream_url_masked": masked,
-            "webrtc_url": None,
+            "webrtc_url": whep_url,
+            "whep_url": whep_url,
+            "stream_token": read_token,
+            "ice_servers": get_ice_servers(),
             "hls_url": None,
             "snapshot_url": None,
             "onvif_supported": bool(cam.onvif_supported),
