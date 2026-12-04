@@ -1,0 +1,303 @@
+"""
+app/api/v1/endpoints/edge_agents.py
+REST API endpoints for OptiWork Edge Agents and Smart Camera Discovery.
+"""
+import uuid
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from ....core.database import get_db, set_tenant_context
+from ....core.security import AuthorizationException
+from ....models.edge import EdgeAgent
+from ....schemas.common import APIResponse, APIResponseMeta
+from ....schemas.edge import (
+    AgentCameraStatusReportRequest,
+    DiscoveryConfirmRequest,
+    DiscoveryConfirmResponse,
+    DiscoveryRejectRequest,
+    DiscoveryRejectResponse,
+    DiscoveryResultSubmitRequest,
+    DiscoverySessionCreateRequest,
+    DiscoverySessionListResponse,
+    DiscoverySessionResponse,
+    EdgeAgentHeartbeatRequest,
+    EdgeAgentHeartbeatResponse,
+    EdgeAgentListResponse,
+    EdgeAgentPendingCommand,
+    EdgeAgentRegisterRequest,
+    EdgeAgentRegisterResponse,
+    EdgeAgentResponse,
+)
+from ....services.discovery_service import DiscoveryService
+from ...deps import AuthenticatedUser, get_current_user_context, require_edge_agent_auth
+
+router = APIRouter(prefix="/edge", tags=["Edge Agents & Camera Discovery"])
+
+_ADMIN_ROLES = frozenset({"safety_supervisor", "factory_manager", "factory_admin", "platform_admin"})
+
+
+def _require_admin(user: AuthenticatedUser) -> None:
+    if user.role.strip().lower() not in _ADMIN_ROLES:
+        raise AuthorizationException(
+            "Insufficient permissions to manage edge agents or camera discovery.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
+
+
+def _get_scoped_db(
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_db),
+) -> Session:
+    set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
+    return db
+
+
+# ── Admin / Operator Endpoints ────────────────────────────────────────────────
+
+@router.post(
+    "/agents",
+    response_model=APIResponse[EdgeAgentRegisterResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Register Edge Agent",
+)
+def register_edge_agent(
+    req: EdgeAgentRegisterRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[EdgeAgentRegisterResponse]:
+    _require_admin(user)
+    agent, raw_key = DiscoveryService.register_agent(db, user.factory_id, req)
+    return APIResponse(
+        status="success",
+        data=EdgeAgentRegisterResponse(
+            agent=EdgeAgentResponse.model_validate(agent),
+            agent_key=raw_key,
+        ),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/agents",
+    response_model=APIResponse[EdgeAgentListResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List Edge Agents",
+)
+def list_edge_agents(
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[EdgeAgentListResponse]:
+    items, total = DiscoveryService.list_agents(db, user.factory_id)
+    return APIResponse(
+        status="success",
+        data=EdgeAgentListResponse(
+            items=[EdgeAgentResponse.model_validate(a) for a in items],
+            total=total,
+        ),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/agents/{agent_id}/rotate-key",
+    response_model=APIResponse[EdgeAgentRegisterResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Rotate Edge Agent Secret Key",
+)
+def rotate_edge_agent_key(
+    agent_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[EdgeAgentRegisterResponse]:
+    _require_admin(user)
+    agent, raw_key = DiscoveryService.rotate_agent_key(db, user.factory_id, agent_id)
+    return APIResponse(
+        status="success",
+        data=EdgeAgentRegisterResponse(
+            agent=EdgeAgentResponse.model_validate(agent),
+            agent_key=raw_key,
+        ),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/discovery/sessions",
+    response_model=APIResponse[DiscoverySessionResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Start Smart Camera Discovery Session",
+)
+def start_discovery_session(
+    req: DiscoverySessionCreateRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoverySessionResponse]:
+    _require_admin(user)
+    sess = DiscoveryService.start_discovery_session(db, user.factory_id, user.user_id, req)
+    full_sess = DiscoveryService.get_discovery_session(db, user.factory_id, sess.id)
+    return APIResponse(
+        status="success",
+        data=DiscoverySessionResponse.model_validate(full_sess),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/discovery/sessions",
+    response_model=APIResponse[DiscoverySessionListResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List Camera Discovery Sessions",
+)
+def list_discovery_sessions(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoverySessionListResponse]:
+    items, total = DiscoveryService.list_discovery_sessions(db, user.factory_id, limit=limit, offset=offset)
+    return APIResponse(
+        status="success",
+        data=DiscoverySessionListResponse(
+            items=[DiscoverySessionResponse.model_validate(s) for s in items],
+            total=total,
+        ),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/discovery/sessions/{session_id}",
+    response_model=APIResponse[DiscoverySessionResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Get Discovery Session Details",
+)
+def get_discovery_session(
+    session_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoverySessionResponse]:
+    sess = DiscoveryService.get_discovery_session(db, user.factory_id, session_id)
+    return APIResponse(
+        status="success",
+        data=DiscoverySessionResponse.model_validate(sess),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/discovery/cameras/{discovered_id}/confirm",
+    response_model=APIResponse[DiscoveryConfirmResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Confirm Discovered Camera Registration or Link",
+)
+def confirm_discovered_camera(
+    discovered_id: uuid.UUID,
+    req: DiscoveryConfirmRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoveryConfirmResponse]:
+    _require_admin(user)
+    res = DiscoveryService.confirm_discovered_camera(db, user.factory_id, user.user_id, discovered_id, req)
+    return APIResponse(
+        status="success",
+        data=DiscoveryConfirmResponse(**res),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/discovery/cameras/{discovered_id}/reject",
+    response_model=APIResponse[DiscoveryRejectResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Reject Discovered Camera",
+)
+def reject_discovered_camera(
+    discovered_id: uuid.UUID,
+    req: DiscoveryRejectRequest = DiscoveryRejectRequest(),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[DiscoveryRejectResponse]:
+    _require_admin(user)
+    res = DiscoveryService.reject_discovered_camera(
+        db, user.factory_id, user.user_id, discovered_id, reason=req.reason
+    )
+    return APIResponse(
+        status="success",
+        data=DiscoveryRejectResponse(**res),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+# ── Edge Agent Outbound Protocol Endpoints ────────────────────────────────────
+
+@router.post(
+    "/agent/heartbeat",
+    response_model=APIResponse[EdgeAgentHeartbeatResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Edge Agent Heartbeat & Command Poll",
+)
+def agent_heartbeat(
+    req: EdgeAgentHeartbeatRequest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[EdgeAgentHeartbeatResponse]:
+    pending = DiscoveryService.record_heartbeat(db, agent, req)
+    commands = [
+        EdgeAgentPendingCommand(
+            command_type="discover_cameras",
+            session_id=s.id,
+            target_cidrs=s.target_cidrs,
+            created_at=s.created_at,
+        )
+        for s in pending
+    ]
+    return APIResponse(
+        status="success",
+        data=EdgeAgentHeartbeatResponse(
+            agent_id=agent.id,
+            factory_id=agent.factory_id,
+            acknowledged_at=agent.last_heartbeat_at,
+            pending_commands=commands,
+        ),
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+@router.post(
+    "/agent/discovery/{session_id}/results",
+    response_model=APIResponse[DiscoverySessionResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Submit Edge Agent Discovery Results",
+)
+def submit_discovery_results(
+    session_id: uuid.UUID,
+    req: DiscoveryResultSubmitRequest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[DiscoverySessionResponse]:
+    sess = DiscoveryService.submit_discovery_results(db, agent, session_id, req)
+    return APIResponse(
+        status="success",
+        data=DiscoverySessionResponse.model_validate(sess),
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+@router.post(
+    "/agent/cameras/status",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Report Camera Health Statuses from Edge Agent",
+)
+def report_camera_statuses(
+    req: AgentCameraStatusReportRequest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[dict]:
+    count = DiscoveryService.update_camera_statuses_from_agent(db, agent, req)
+    return APIResponse(
+        status="success",
+        data={"updated_count": count},
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )

@@ -2,12 +2,14 @@
 app/api/deps.py
 FastAPI dependency injection utilities for DB sessions and tenant context.
 """
+import hmac
 from typing import Generator, Optional
 from uuid import UUID
 import uuid
 
 from fastapi import Depends, Header
 from pydantic import BaseModel
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
@@ -16,9 +18,11 @@ from ..core.security import (
     AuthenticationException,
     AuthorizationException,
     decode_access_token,
+    hash_refresh_token,
     verify_cv_producer_key,
     verify_user_factory_membership,
 )
+from ..models.edge import EdgeAgent
 
 
 def get_current_factory_id(
@@ -151,6 +155,96 @@ def require_cv_producer_auth(
             error_code="INVALID_CAMERA_KEY",
         )
     return factory_id
+
+
+def _clear_pg_tenant_context(db: Session) -> None:
+    """Clear transaction-local PostgreSQL tenant GUCs on failed auth."""
+    db.execute(
+        text(
+            "SELECT set_config('app.factory_id', '', true), set_config('app.user_id', '', true);"
+        )
+    )
+
+
+def require_edge_agent_auth(
+    x_agent_id: Optional[str] = Header(
+        default=None,
+        alias="X-Agent-Id",
+        description="Registered Edge Agent UUID",
+    ),
+    x_agent_key: Optional[str] = Header(
+        default=None,
+        alias="X-Agent-Key",
+        description="Edge Agent Secret Key",
+    ),
+    db: Session = Depends(get_db),
+) -> EdgeAgent:
+    """
+    Authenticates an OptiWork Edge Agent via X-Agent-Id + X-Agent-Key.
+    On PostgreSQL, resolves factory_id via public.authenticate_edge_agent() before
+    enabling tenant context and loading EdgeAgent under FORCE ROW LEVEL SECURITY.
+    """
+    if not x_agent_id or not x_agent_key:
+        raise AuthenticationException(
+            "Missing Edge Agent authentication headers ('X-Agent-Id', 'X-Agent-Key').",
+            error_code="MISSING_EDGE_AGENT_CREDENTIALS",
+        )
+    try:
+        agent_uuid = UUID(x_agent_id)
+    except ValueError as exc:
+        raise AuthenticationException(
+            "Invalid Edge Agent identifier format.",
+            error_code="INVALID_EDGE_AGENT_ID",
+        ) from exc
+
+    presented_hash = hash_refresh_token(x_agent_key)
+    is_postgres = db.bind is not None and db.bind.dialect.name == "postgresql"
+
+    if is_postgres:
+        auth_factory_id = db.execute(
+            text("SELECT public.authenticate_edge_agent(:agent_id, :key_hash)"),
+            {"agent_id": agent_uuid, "key_hash": presented_hash},
+        ).scalar_one_or_none()
+        if auth_factory_id is None:
+            _clear_pg_tenant_context(db)
+            raise AuthenticationException(
+                "Invalid Edge Agent credentials.",
+                error_code="INVALID_EDGE_AGENT",
+            )
+        set_tenant_context(db, factory_id=auth_factory_id)
+        agent = db.execute(
+            select(EdgeAgent).where(
+                EdgeAgent.id == agent_uuid,
+                EdgeAgent.factory_id == auth_factory_id,
+                EdgeAgent.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+        if agent is None:
+            _clear_pg_tenant_context(db)
+            raise AuthenticationException(
+                "Edge Agent not found or inactive.",
+                error_code="INVALID_EDGE_AGENT",
+            )
+        return agent
+
+    # SQLite unit-test path (does not validate PostgreSQL RLS)
+    agent = db.execute(
+        select(EdgeAgent).where(EdgeAgent.id == agent_uuid, EdgeAgent.is_active.is_(True))
+    ).scalar_one_or_none()
+    if agent is None:
+        raise AuthenticationException(
+            "Edge Agent not found or inactive.",
+            error_code="INVALID_EDGE_AGENT",
+        )
+
+    if not hmac.compare_digest(presented_hash, agent.agent_key_hash):
+        raise AuthenticationException(
+            "Invalid Edge Agent secret key.",
+            error_code="INVALID_EDGE_AGENT_KEY",
+        )
+
+    set_tenant_context(db, factory_id=agent.factory_id)
+    return agent
 
 
 def get_tenant_db(

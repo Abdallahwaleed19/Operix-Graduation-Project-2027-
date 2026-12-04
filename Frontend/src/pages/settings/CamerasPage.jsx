@@ -1,17 +1,123 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../../components/common/Navbar';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Camera, AlertCircle } from 'lucide-react';
+import { Plus, Search, Camera, AlertCircle, Wifi, Server, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import cameraService from '../../services/cameraService';
+import discoveryService from '../../services/discoveryService';
 
 export default function CamerasPage() {
-  const { cameras, sensors, toggleCamera } = useData();
+  const { cameras, sensors, toggleCamera, refreshData } = useData();
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [agents, setAgents] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [discoveryBusy, setDiscoveryBusy] = useState(false);
+  const [cidrInput, setCidrInput] = useState('');
+  const [newAgentName, setNewAgentName] = useState('');
+  const [issuedKeyInfo, setIssuedKeyInfo] = useState(null);
+  const [testingCamId, setTestingCamId] = useState(null);
   const canManageDevices = hasPermission('device.manage');
+
+  const loadEdgeData = useCallback(async () => {
+    try {
+      const [agentList, sessionList] = await Promise.all([
+        discoveryService.listAgents(),
+        discoveryService.listDiscoverySessions(5, 0),
+      ]);
+      setAgents(agentList);
+      setSessions(sessionList);
+    } catch {
+      // Non-blocking if edge service is unavailable
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEdgeData();
+  }, [loadEdgeData]);
+
+  const handleTestConnection = async (camId) => {
+    setActionError('');
+    setActionSuccess('');
+    setTestingCamId(camId);
+    try {
+      const res = await cameraService.testConnection(camId);
+      if (res.reachable) setActionSuccess(res.message);
+      else setActionError(res.message);
+      await refreshData();
+    } catch (err) {
+      setActionError(err.message || 'Connection test failed.');
+    } finally {
+      setTestingCamId(null);
+    }
+  };
+
+  const handleStartDiscovery = async () => {
+    setActionError('');
+    setActionSuccess('');
+    setDiscoveryBusy(true);
+    try {
+      const cidrs = cidrInput.split(',').map((s) => s.trim()).filter(Boolean);
+      const sess = await discoveryService.startDiscoverySession({
+        target_cidrs: cidrs.length > 0 ? cidrs : null,
+      });
+      setActionSuccess(`Discovery session ${String(sess.id).slice(0, 8)} queued for Edge Agent.`);
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to start discovery session.');
+    } finally {
+      setDiscoveryBusy(false);
+    }
+  };
+
+  const handleRegisterAgent = async (e) => {
+    e.preventDefault();
+    if (!newAgentName.trim()) return;
+    setActionError('');
+    try {
+      const res = await discoveryService.registerAgent({ name: newAgentName.trim() });
+      setIssuedKeyInfo({
+        agentId: res.agent?.id,
+        name: res.agent?.name,
+        agentKey: res.agent_key,
+      });
+      setNewAgentName('');
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to register Edge Agent.');
+    }
+  };
+
+  const handleConfirmDiscovered = async (disc) => {
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await discoveryService.confirmDiscoveredCamera(disc.id, {
+        name: disc.manufacturer ? `${disc.manufacturer} (${disc.ip_address})` : `Camera ${disc.ip_address}`,
+        camera_type: 'cctv',
+      });
+      setActionSuccess(`Confirmed and registered camera at ${disc.ip_address}.`);
+      await Promise.all([loadEdgeData(), refreshData()]);
+    } catch (err) {
+      setActionError(err.message || 'Failed to confirm discovered camera.');
+    }
+  };
+
+  const handleRejectDiscovered = async (disc) => {
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await discoveryService.rejectDiscoveredCamera(disc.id, 'Rejected by administrator');
+      setActionSuccess(`Rejected discovered device at ${disc.ip_address}.`);
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to reject discovered camera.');
+    }
+  };
 
   const filteredCameras = (cameras || []).filter((cam) =>
     String(cam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -105,6 +211,7 @@ export default function CamerasPage() {
                   <tr>
                     <th>Camera</th>
                     <th>Type</th>
+                    <th>Network (IP / MAC)</th>
                     <th>Location</th>
                     <th>Status</th>
                     {canManageDevices && <th style={{ textAlign: 'right' }}>Actions</th>}
@@ -121,7 +228,11 @@ export default function CamerasPage() {
                           {cam.name}
                         </td>
                         <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                          {cam.type}
+                          {cam.type}{cam.onvif_supported ? ' · ONVIF' : ''}
+                        </td>
+                        <td style={{ color: 'var(--text-secondary)', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                          <div>{cam.current_ip || 'IP not set'}</div>
+                          <div style={{ color: 'var(--text-muted)' }}>{cam.mac_address || 'MAC unknown'}</div>
                         </td>
                         <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                           {cam.location || 'Factory Floor'}
@@ -135,6 +246,14 @@ export default function CamerasPage() {
                         {canManageDevices && (
                           <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                             <div style={{ display: 'inline-flex', gap: '8px' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={testingCamId === cam.id}
+                                onClick={() => handleTestConnection(cam.id)}
+                              >
+                                {testingCamId === cam.id ? 'Testing...' : 'Test'}
+                              </button>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
@@ -164,6 +283,197 @@ export default function CamerasPage() {
             <span>Showing {filteredCameras.length} of {cameras.length} camera(s)</span>
             <span>Disable pauses stream detections via backend toggle.</span>
           </div>
+        </div>
+
+        {actionSuccess && (
+          <div className="inline-feedback-banner success" style={{ marginTop: '12px' }}>
+            <CheckCircle2 size={16} />
+            <span>{actionSuccess}</span>
+          </div>
+        )}
+
+        {/* Smart Camera Discovery */}
+        <div className="operix-card" style={{ marginTop: '20px', padding: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Wifi size={16} />
+                Smart Camera Discovery
+              </h3>
+              <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                Trigger ONVIF / RTSP LAN scans via your factory Edge Agent. Unknown cameras require manual confirmation.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Optional CIDRs (e.g. 192.168.1.0/24)"
+                value={cidrInput}
+                onChange={(e) => setCidrInput(e.target.value)}
+                style={{ width: '230px' }}
+              />
+              <button type="button" className="btn btn-secondary btn-sm" onClick={loadEdgeData}>
+                <RefreshCw size={14} />
+                <span>Refresh</span>
+              </button>
+              {canManageDevices && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={discoveryBusy}
+                  onClick={handleStartDiscovery}
+                >
+                  {discoveryBusy ? 'Starting...' : 'Scan Network'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {sessions.length === 0 ? (
+            <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No discovery sessions yet.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {sessions.slice(0, 2).map((sess) => (
+                <div key={sess.id} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '8px' }}>
+                    <strong>Session {String(sess.id).slice(0, 8)}</strong>
+                    <span className="status-pill online">{sess.status}</span>
+                  </div>
+                  {(sess.discovered_cameras || []).length === 0 ? (
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No cameras reported in this session yet.</div>
+                  ) : (
+                    <div className="table-responsive">
+                      <table className="operix-table">
+                        <thead>
+                          <tr>
+                            <th>IP Address</th>
+                            <th>MAC / Confidence</th>
+                            <th>Vendor / Model</th>
+                            <th>Match Status</th>
+                            {canManageDevices && <th style={{ textAlign: 'right' }}>Action</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sess.discovered_cameras.map((dc) => (
+                            <tr key={dc.id}>
+                              <td>{dc.ip_address}</td>
+                              <td style={{ fontSize: '12px' }}>{dc.mac_address || 'Unknown'} ({dc.mac_confidence})</td>
+                              <td style={{ fontSize: '12px' }}>
+                                {[dc.manufacturer, dc.model].filter(Boolean).join(' ') || (dc.onvif_supported ? 'ONVIF Device' : 'RTSP Endpoint')}
+                              </td>
+                              <td>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}>
+                                  {dc.match_status === 'conflict' ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
+                                  {dc.match_status}
+                                </span>
+                                {dc.conflict_reason && (
+                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{dc.conflict_reason}</div>
+                                )}
+                              </td>
+                              {canManageDevices && (
+                                <td style={{ textAlign: 'right' }}>
+                                  {(dc.match_status === 'discovered' || dc.match_status === 'conflict') && (
+                                    <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                      <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm"
+                                        onClick={() => handleConfirmDiscovered(dc)}
+                                      >
+                                        Accept
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn btn-danger-outline btn-sm"
+                                        onClick={() => handleRejectDiscovered(dc)}
+                                      >
+                                        Reject
+                                      </button>
+                                    </div>
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Edge Agents Monitoring */}
+        <div className="operix-card" style={{ marginTop: '20px', padding: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Server size={16} />
+              OptiWork Edge Agents ({agents.length})
+            </h3>
+            {canManageDevices && (
+              <form onSubmit={handleRegisterAgent} style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="New agent name (e.g. Floor-A-Edge)"
+                  value={newAgentName}
+                  onChange={(e) => setNewAgentName(e.target.value)}
+                  style={{ width: '240px' }}
+                />
+                <button type="submit" className="btn btn-secondary btn-sm">
+                  Register Agent
+                </button>
+              </form>
+            )}
+          </div>
+
+          {issuedKeyInfo && (
+            <div className="inline-feedback-banner success" style={{ marginBottom: '12px', display: 'block' }}>
+              <div><strong>Edge Agent Registered: {issuedKeyInfo.name}</strong> (save this key now — shown once):</div>
+              <div style={{ fontSize: '12px', marginTop: '4px', wordBreak: 'break-all' }}>
+                <code>EDGE_AGENT_ID={issuedKeyInfo.agentId}</code><br />
+                <code>EDGE_AGENT_KEY={issuedKeyInfo.agentKey}</code>
+              </div>
+            </div>
+          )}
+
+          {agents.length === 0 ? (
+            <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No Edge Agents registered in this factory yet.</div>
+          ) : (
+            <div className="table-responsive">
+              <table className="operix-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Hostname</th>
+                    <th>Version</th>
+                    <th>Last Heartbeat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agents.map((ag) => (
+                    <tr key={ag.id}>
+                      <td style={{ fontWeight: 600 }}>{ag.name}</td>
+                      <td>
+                        <span className={`status-pill ${ag.status === 'online' ? 'online' : 'recovering'}`}>
+                          <span className="badge-dot" />
+                          {ag.status}
+                        </span>
+                      </td>
+                      <td>{ag.hostname || '—'}</td>
+                      <td>{ag.version || '—'}</td>
+                      <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toLocaleString() : 'Never'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </>

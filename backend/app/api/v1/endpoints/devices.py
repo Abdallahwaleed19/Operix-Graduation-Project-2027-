@@ -2,6 +2,7 @@
 app/api/v1/endpoints/devices.py
 REST API endpoints for tenant-safe Camera and Sensor management.
 """
+from datetime import datetime, timezone
 from typing import Optional
 import uuid
 
@@ -13,9 +14,13 @@ from ....core.security import AuthorizationException
 from ....models.enums import SourceStatus
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....schemas.devices import (
+    CameraConnectionTestResponse,
     CameraCreate,
+    CameraDetectionIngestRequest,
+    CameraDetectionIngestResponse,
     CameraListResponse,
     CameraResponse,
+    CameraStreamInfoResponse,
     CameraUpdate,
     SensorCreate,
     SensorListResponse,
@@ -24,7 +29,9 @@ from ....schemas.devices import (
     SensorResponse,
     SensorUpdate,
 )
+from ....schemas.events import CV_TO_DB_EVENT_TYPE, CVEventIngest
 from ....services.device_service import DeviceService
+from ....services.event_service import EventService
 from ...deps import AuthenticatedUser, get_current_user_context
 
 router = APIRouter(prefix="/devices", tags=["Devices (Cameras & Sensors)"])
@@ -157,6 +164,106 @@ def toggle_camera(
     return APIResponse(
         status="success",
         data=CameraResponse.model_validate(cam),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/cameras/{camera_id}/stream-info",
+    response_model=APIResponse[CameraStreamInfoResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Get Safe Browser Camera Stream Metadata",
+)
+def get_camera_stream_info(
+    camera_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[CameraStreamInfoResponse]:
+    info = DeviceService.get_camera_stream_info(db, user.factory_id, camera_id)
+    return APIResponse(
+        status="success",
+        data=CameraStreamInfoResponse(**info),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/cameras/{camera_id}/test-connection",
+    response_model=APIResponse[CameraConnectionTestResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Test Camera Connection",
+)
+def test_camera_connection(
+    camera_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[CameraConnectionTestResponse]:
+    _require_device_writer(user)
+    result = DeviceService.test_camera_connection(db, user.factory_id, camera_id)
+    return APIResponse(
+        status="success",
+        data=CameraConnectionTestResponse(**result),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+_AI_EVENT_ALIAS = {
+    "ppe_missing_helmet": "ppe_violation",
+    "ppe_missing_vest": "ppe_violation",
+    "ppe_missing_gloves": "ppe_violation",
+    "ppe_missing_goggles": "ppe_violation",
+    "worker_fall": "fall",
+    "fire_detected": "fire",
+    "smoke_detected": "smoke",
+    "machinery_proximity_hazard": "restricted_zone_entry",
+    "safety_violation": "ppe_violation",
+}
+
+
+@router.post(
+    "/cameras/{camera_id}/detections",
+    response_model=APIResponse[CameraDetectionIngestResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Ingest Normalized AI Detection for Camera",
+)
+async def ingest_camera_detection(
+    camera_id: uuid.UUID,
+    req: CameraDetectionIngestRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[CameraDetectionIngestResponse]:
+    _require_device_writer(user)
+    cam = DeviceService.get_camera(db, user.factory_id, camera_id)
+    raw_type = req.event_type.strip().lower()
+    mapped_type = _AI_EVENT_ALIAS.get(raw_type, raw_type)
+    if mapped_type not in CV_TO_DB_EVENT_TYPE:
+        mapped_type = "ppe_violation"
+
+    event_uuid = req.event_id or uuid.uuid4()
+    attrs = dict(req.payload or {})
+    attrs["original_event_type"] = req.event_type
+    cv_in = CVEventIngest(
+        event_id=event_uuid,
+        event_type=mapped_type,
+        event_state="started",
+        module=str(attrs.get("model_name") or "operix_ai_pipeline"),
+        camera_id=str(cam.id),
+        timestamp=req.occurred_at or datetime.now(timezone.utc),
+        frame_size=req.frame_size,
+        bbox=req.bbox,
+        track_id=req.track_id,
+        confidence=req.confidence,
+        attributes=attrs,
+    )
+    ingest_res = await EventService.ingest_event(cv_in, user.factory_id, db, broadcast=True)
+    return APIResponse(
+        status="success",
+        data=CameraDetectionIngestResponse(
+            camera_id=cam.id,
+            event_id=ingest_res.event_id,
+            status=ingest_res.status,
+            incident_id=getattr(ingest_res, "incident_id", None),
+        ),
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

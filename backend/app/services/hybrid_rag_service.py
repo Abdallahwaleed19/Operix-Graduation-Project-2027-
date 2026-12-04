@@ -30,6 +30,7 @@ from ..models.incidents import Event, EvidenceFile, Incident
 from ..models.operational import Camera, Department, MonitoringZone, SafetyRule, Sensor
 from ..models.tenant import Factory, FactoryMembership, Role, User
 from .ai_security_service import AISecurityService
+from llm_rag_assistant.retrieval.camera_context import fetch_factory_camera_safety_context
 
 
 def detect_language(text: str) -> str:
@@ -293,6 +294,7 @@ class HybridRAGService:
 
         cam_available = sum(1 for c in cameras if c.status == SourceStatus.AVAILABLE)
         cam_unavailable = sum(1 for c in cameras if c.status == SourceStatus.UNAVAILABLE)
+        camera_ctx = fetch_factory_camera_safety_context(db, factory_id=factory_id, limit=10)
 
         facts: Dict[str, Any] = {
             "window": window_label,
@@ -304,6 +306,8 @@ class HybridRAGService:
             "cameras_total": len(cameras),
             "cameras_available": cam_available,
             "cameras_unavailable": cam_unavailable,
+            "cameras": camera_ctx["cameras"],
+            "recent_camera_events": camera_ctx["recent_camera_events"],
             "sensors_total": len(sensors),
             "active_rules": len(rules),
             "departments": [d.name for d in departments],
@@ -339,6 +343,15 @@ class HybridRAGService:
                 "source_type": "incident_record",
                 "source_id": str(inc.id),
                 "snippet": f"State: {inc.state.value}, Opened: {inc.opened_at.strftime('%Y-%m-%d %H:%M')}",
+                "similarity_score": 1.0,
+            })
+        for ev in camera_ctx["recent_camera_events"][:3]:
+            cam_label = ev.get("camera_name") or "Camera"
+            citations.append({
+                "source_title": f"Camera Event: {ev['event_type']} ({cam_label})",
+                "source_type": "camera_event",
+                "source_id": ev["id"],
+                "snippet": f"Confidence: {ev.get('confidence')}, Occurred: {ev.get('occurred_at')}",
                 "similarity_score": 1.0,
             })
 
@@ -634,6 +647,11 @@ class HybridRAGService:
                 if op_facts["top_events"]:
                     top = op_facts["top_events"][0]
                     lines.append(f"- **أكثر مخالفة متكررة:** `{top['event_type']}` ({top['count']} مرة)")
+                if op_facts.get("recent_camera_events"):
+                    ev = op_facts["recent_camera_events"][0]
+                    lines.append(
+                        f"- **أحدث رصد للكاميرات:** `{ev['event_type']}` على **{ev.get('camera_name') or 'كاميرا'}** (ثقة: {ev.get('confidence')})"
+                    )
             else:
                 lines.append("### Plant Safety Summary (Live Database Records)")
                 lines.append(f"- **Total Incidents ({op_facts['window']}):** {op_facts['total_incidents']} (Critical: {op_facts['critical_incidents']} | Open: {op_facts['open_incidents']})")
@@ -644,6 +662,11 @@ class HybridRAGService:
                 if op_facts["top_events"]:
                     top = op_facts["top_events"][0]
                     lines.append(f"- **Top Recurring Event:** `{top['event_type']}` ({top['count']} occurrences)")
+                if op_facts.get("recent_camera_events"):
+                    ev = op_facts["recent_camera_events"][0]
+                    lines.append(
+                        f"- **Latest Camera Detection:** `{ev['event_type']}` on **{ev.get('camera_name') or 'Camera'}** (confidence: {ev.get('confidence')})"
+                    )
 
         if vector_chunks:
             lines.append("\n#### " + ("المستندات والإجراءات ذات الصلة" if lang == "ar" else "Related Safety Documents"))

@@ -92,6 +92,13 @@ class Camera(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         default=CameraType.CCTV,
     )
     location_label: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    mac_address: Mapped[Optional[str]] = mapped_column(String(17), nullable=True)
+    current_ip: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
+    previous_ip: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
+    manufacturer: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    model: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    onvif_supported: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_seen_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     stream_url_ref: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[SourceStatus] = mapped_column(
         Enum(SourceStatus, name="source_status", native_enum=True,

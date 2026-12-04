@@ -17,6 +17,13 @@ export function mapBackendCamera(c) {
     zone: c.location_label || 'Monitored Zone',
     streamUrl: c.stream_url_ref,
     stream_url_ref: c.stream_url_ref,
+    mac_address: c.mac_address || null,
+    current_ip: c.current_ip || null,
+    previous_ip: c.previous_ip || null,
+    manufacturer: c.manufacturer || null,
+    model: c.model || null,
+    onvif_supported: Boolean(c.onvif_supported),
+    last_seen_at: c.last_seen_at || null,
     status: c.is_active ? (isOnline ? 'Online' : 'Recovering') : 'Disabled',
     raw_status: c.status,
     status_since: c.status_since || c.updated_at || null,
@@ -38,6 +45,11 @@ function normalizeCameraPayload(payload) {
   else if (payload.streamUrl !== undefined) body.stream_url_ref = payload.streamUrl;
   if (payload.department_id !== undefined && payload.department_id) body.department_id = payload.department_id;
   if (payload.is_active !== undefined) body.is_active = Boolean(payload.is_active);
+  if (payload.mac_address !== undefined) body.mac_address = payload.mac_address;
+  if (payload.current_ip !== undefined) body.current_ip = payload.current_ip;
+  if (payload.manufacturer !== undefined) body.manufacturer = payload.manufacturer;
+  if (payload.model !== undefined) body.model = payload.model;
+  if (payload.onvif_supported !== undefined) body.onvif_supported = Boolean(payload.onvif_supported);
   return body;
 }
 
@@ -117,6 +129,14 @@ export const cameraService = {
     });
     const data = await apiClient.post('/api/v1/devices/cameras', payload);
     return mapBackendCamera(data);
+  },
+
+  async getStreamInfo(id) {
+    return apiClient.get(`/api/v1/devices/cameras/${id}/stream-info`);
+  },
+
+  async testConnection(id) {
+    return apiClient.post(`/api/v1/devices/cameras/${id}/test-connection`);
   }
 };
 

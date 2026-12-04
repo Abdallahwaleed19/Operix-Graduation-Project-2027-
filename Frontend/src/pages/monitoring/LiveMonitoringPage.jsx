@@ -66,6 +66,15 @@ export default function LiveMonitoringPage() {
               <RefreshCw size={14} className={isLoading ? 'spin-anim' : ''} />
               <span>Sync</span>
             </button>
+            {hasPermission('device.manage') && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate('/settings/cameras')}
+              >
+                <span>Discovery &amp; Agents</span>
+              </button>
+            )}
           </div>
         }
       />
