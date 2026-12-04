@@ -1,0 +1,15 @@
+﻿{
+  "camera_id": "camera_01",
+  "zones": [
+    {
+      "zone_id": "zone_press_01",
+      "name": "Restricted area around press machine",
+      "polygon": [
+        [0.4579, 0.5007],
+        [0.7538, 0.695],
+        [0.5599, 0.9141],
+        [0.2806, 0.5888]
+      ]
+    }
+  ]
+}
