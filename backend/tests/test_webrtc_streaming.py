@@ -189,12 +189,17 @@ def test_full_automatic_webrtc_lifecycle_and_security(webrtc_env):
     assert stream_item["whip_url"].endswith(f"/{expected_path}/whip")
     pub_token = stream_item["publish_token"]
 
-    # 4. MediaMTX HTTP auth authorizes valid publish token
+    # 4. MediaMTX HTTP auth authorizes valid publish token (both body token and query="jwt=...")
     auth_pub = client.post(
         "/api/v1/edge/streams/authorize",
         json={"action": "publish", "path": expected_path, "token": pub_token},
     )
     assert auth_pub.status_code == 200
+    auth_pub_qs = client.post(
+        "/api/v1/edge/streams/authorize",
+        json={"action": "publish", "path": expected_path, "query": f"jwt={pub_token}"},
+    )
+    assert auth_pub_qs.status_code == 200
 
     # Agent reports stream is live
     st_rep = client.post(

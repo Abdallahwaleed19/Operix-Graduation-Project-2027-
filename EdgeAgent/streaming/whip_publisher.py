@@ -38,7 +38,7 @@ def build_ffmpeg_whip_command(
     if use_copy:
         cmd.extend(["-c:v", "copy"])
     else:
-        cmd.extend(["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p"])
+        cmd.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-bf", "0", "-preset", "ultrafast", "-tune", "zerolatency"])
 
     if bearer_token:
         cmd.extend(["-authorization", bearer_token])

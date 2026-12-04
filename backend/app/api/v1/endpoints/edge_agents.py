@@ -2,6 +2,8 @@
 app/api/v1/endpoints/edge_agents.py
 REST API endpoints for OptiWork Edge Agents and Smart Camera Discovery.
 """
+from typing import Optional
+from urllib.parse import parse_qs
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
@@ -476,11 +478,16 @@ def authorize_mediamtx_stream(
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
 ) -> dict:
-    raw_token = req.token or ""
-    if not raw_token and authorization and authorization.lower().startswith("bearer "):
-        raw_token = authorization.split(" ", 1)[1].strip()
+    raw_token = (req.token or "").strip()
+    if not raw_token and req.query:
+        qs = parse_qs(req.query)
+        raw_token = (qs.get("jwt") or qs.get("token") or [""])[0].strip()
+    if not raw_token and authorization:
+        raw_token = authorization.strip()
     if not raw_token and req.password:
-        raw_token = req.password
+        raw_token = req.password.strip()
+    if raw_token.lower().startswith("bearer "):
+        raw_token = raw_token.split(" ", 1)[1].strip()
 
     norm_action = "read" if req.action in ("read", "playback") else req.action
     allowed = StreamService.authorize_mediamtx_request(
