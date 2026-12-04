@@ -4,7 +4,7 @@ Pydantic schemas for Cameras and Sensors Management API (/api/v1/devices/*).
 """
 from datetime import datetime
 import re
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -21,6 +21,12 @@ class CameraCreate(BaseModel):
     location_label: Optional[str] = Field(default=None, max_length=200)
     stream_url_ref: str = Field(..., min_length=1, max_length=500)
     is_active: bool = True
+    mac_address: Optional[str] = Field(default=None, max_length=17)
+    current_ip: Optional[str] = Field(default=None, max_length=45)
+    previous_ip: Optional[str] = Field(default=None, max_length=45)
+    manufacturer: Optional[str] = Field(default=None, max_length=80)
+    model: Optional[str] = Field(default=None, max_length=80)
+    onvif_supported: bool = False
 
 
 class CameraUpdate(BaseModel):
@@ -31,6 +37,12 @@ class CameraUpdate(BaseModel):
     stream_url_ref: Optional[str] = Field(default=None, min_length=1, max_length=500)
     status: Optional[SourceStatus] = None
     is_active: Optional[bool] = None
+    mac_address: Optional[str] = Field(default=None, max_length=17)
+    current_ip: Optional[str] = Field(default=None, max_length=45)
+    previous_ip: Optional[str] = Field(default=None, max_length=45)
+    manufacturer: Optional[str] = Field(default=None, max_length=80)
+    model: Optional[str] = Field(default=None, max_length=80)
+    onvif_supported: Optional[bool] = None
 
 
 class CameraResponse(BaseModel):
@@ -48,6 +60,13 @@ class CameraResponse(BaseModel):
     camera_type: CameraType
     location_label: Optional[str] = None
     stream_url_ref: str
+    mac_address: Optional[str] = None
+    current_ip: Optional[str] = None
+    previous_ip: Optional[str] = None
+    manufacturer: Optional[str] = None
+    model: Optional[str] = None
+    onvif_supported: bool = False
+    last_seen_at: Optional[datetime] = None
     status: SourceStatus
     status_since: datetime
     is_active: bool
@@ -60,6 +79,48 @@ class CameraResponse(BaseModel):
         if isinstance(value, str):
             return _URL_CREDENTIALS_RE.sub(r"\1***:***@", value)
         return value
+
+
+class CameraStreamInfoResponse(BaseModel):
+    """Safe browser-facing stream metadata (never exposes raw RTSP credentials)."""
+    camera_id: uuid.UUID
+    name: str
+    status: SourceStatus
+    is_active: bool
+    playback_mode: str = "edge_proxy_pending"
+    stream_url_masked: str
+    webrtc_url: Optional[str] = None
+    hls_url: Optional[str] = None
+    snapshot_url: Optional[str] = None
+    onvif_supported: bool = False
+    last_seen_at: Optional[datetime] = None
+
+
+class CameraConnectionTestResponse(BaseModel):
+    camera_id: uuid.UUID
+    reachable: bool
+    status: SourceStatus
+    latency_ms: Optional[int] = None
+    message: str
+    checked_at: datetime
+
+
+class CameraDetectionIngestRequest(BaseModel):
+    event_id: Optional[uuid.UUID] = None
+    event_type: str = Field(..., min_length=1, max_length=64)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    occurred_at: Optional[datetime] = None
+    bbox: Optional[List[float]] = Field(default=None, min_length=4, max_length=4)
+    frame_size: Optional[List[int]] = Field(default=None, min_length=2, max_length=2)
+    track_id: Optional[int] = None
+    payload: Dict[str, Any] = Field(default_factory=dict)
+
+
+class CameraDetectionIngestResponse(BaseModel):
+    camera_id: uuid.UUID
+    event_id: uuid.UUID
+    status: str
+    incident_id: Optional[uuid.UUID] = None
 
 
 class CameraListResponse(BaseModel):

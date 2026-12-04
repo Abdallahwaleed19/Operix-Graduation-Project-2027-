@@ -1,0 +1,70 @@
+"""Tests for OptiWork EdgeAgent modules (ARP MAC parsing, offline queue, reconnect backoff, masking)."""
+from pathlib import Path
+import sys
+import urllib.error
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from EdgeAgent.cameras.device_info import sanitize_camera_report
+from EdgeAgent.communication.backend_client import BackendClient
+from EdgeAgent.discovery.mac_resolver import normalize_mac, parse_arp_output
+from EdgeAgent.monitoring.reconnect_manager import ReconnectManager
+
+
+def test_parse_arp_output_and_normalize():
+    sample = """
+Interface: 192.168.1.5 --- 0x6
+  Internet Address      Physical Address      Type
+  192.168.1.1           aa-bb-cc-dd-ee-ff     dynamic
+  192.168.1.50          11-22-33-44-55-66     dynamic
+"""
+    assert normalize_mac("aa-bb-cc-dd-ee-ff") == "AA:BB:CC:DD:EE:FF"
+    assert parse_arp_output(sample, "192.168.1.50") == "11:22:33:44:55:66"
+    assert parse_arp_output(sample, "192.168.1.99") is None
+
+
+def test_backend_client_offline_queue_and_flush():
+    client = BackendClient("http://127.0.0.1:8001", "agent-1", "secret-1", max_offline_queue=5)
+    calls = []
+    fail_mode = {"fail": True}
+
+    def fake_post(path, payload):
+        if fail_mode["fail"]:
+            raise urllib.error.URLError("offline")
+        calls.append((path, payload))
+        return {"status": "success"}
+
+    client._post_json = fake_post
+
+    res1 = client.send_heartbeat("online", "1.0.0", "host-1", ["192.168.1.0/24"])
+    assert res1 is None
+    assert client.queued_count == 1
+
+    fail_mode["fail"] = False
+    res2 = client.report_camera_statuses([{"camera_id": "cam-1", "status": "available"}])
+    assert res2 == {"status": "success"}
+    assert client.queued_count == 0
+    assert len(calls) == 2
+
+
+def test_reconnect_manager_backoff():
+    mgr = ReconnectManager(base_delay_s=2.0, max_delay_s=10.0)
+    assert mgr.record_failure("c1") == 2.0
+    assert mgr.record_failure("c1") == 4.0
+    assert mgr.record_failure("c1") == 8.0
+    assert mgr.record_failure("c1") == 10.0
+    mgr.record_success("c1")
+    assert mgr.failure_count("c1") == 0
+
+
+def test_sanitize_camera_report_masks_credentials():
+    sanitized = sanitize_camera_report(
+        {
+            "ip_address": "192.168.1.88",
+            "mac_address": "AA:BB:CC:DD:EE:FF",
+            "mac_confidence": "confirmed",
+            "rtsp_urls": ["rtsp://admin:pass123@192.168.1.88:554/stream1"],
+        }
+    )
+    assert "pass123" not in sanitized["rtsp_urls"][0]
+    assert "***:***@" in sanitized["rtsp_urls"][0]

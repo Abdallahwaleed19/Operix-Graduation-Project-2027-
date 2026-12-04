@@ -8,6 +8,7 @@ from .endpoints import (
     assistant,
     auth,
     devices,
+    edge_agents,
     events,
     evidence,
     factories,
@@ -27,6 +28,7 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(events.router)
 api_router.include_router(devices.router)
+api_router.include_router(edge_agents.router)
 api_router.include_router(incidents.router)
 api_router.include_router(users.router)
 api_router.include_router(roles.router)

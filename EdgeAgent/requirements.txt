@@ -1,0 +1,5 @@
+# OptiWork Edge Agent uses Python standard library for core networking & HTTP.
+# Optional packages for extended ONVIF/video probing:
+# onvif-zeep>=0.2.12
+# opencv-python>=4.9.0
+pytest>=8.0.0

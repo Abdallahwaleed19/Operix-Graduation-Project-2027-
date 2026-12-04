@@ -1,0 +1,159 @@
+"""
+app/schemas/edge.py
+Pydantic schemas for OptiWork Edge Agents and Smart Camera Discovery.
+"""
+from datetime import datetime
+from typing import List, Literal, Optional
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..models.enums import CameraType, SourceStatus
+
+
+class EdgeAgentRegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    hostname: Optional[str] = Field(default=None, max_length=120)
+    version: Optional[str] = Field(default="1.0.0", max_length=32)
+    network_cidrs: Optional[List[str]] = None
+
+
+class EdgeAgentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    factory_id: uuid.UUID
+    name: str
+    status: str
+    version: Optional[str] = None
+    hostname: Optional[str] = None
+    network_cidrs: Optional[List[str]] = None
+    last_heartbeat_at: Optional[datetime] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class EdgeAgentRegisterResponse(BaseModel):
+    """Returned on registration or key rotation; `agent_key` is shown once only."""
+    agent: EdgeAgentResponse
+    agent_key: str
+
+
+class EdgeAgentListResponse(BaseModel):
+    items: List[EdgeAgentResponse]
+    total: int
+
+
+class EdgeAgentHeartbeatRequest(BaseModel):
+    status: Literal["online", "degraded", "busy"] = "online"
+    version: Optional[str] = Field(default=None, max_length=32)
+    hostname: Optional[str] = Field(default=None, max_length=120)
+    network_cidrs: Optional[List[str]] = None
+    active_cameras: int = Field(default=0, ge=0)
+
+
+class EdgeAgentPendingCommand(BaseModel):
+    command_type: Literal["discover_cameras"]
+    session_id: uuid.UUID
+    target_cidrs: Optional[List[str]] = None
+    created_at: datetime
+
+
+class EdgeAgentHeartbeatResponse(BaseModel):
+    agent_id: uuid.UUID
+    factory_id: uuid.UUID
+    acknowledged_at: datetime
+    pending_commands: List[EdgeAgentPendingCommand] = Field(default_factory=list)
+
+
+class DiscoverySessionCreateRequest(BaseModel):
+    agent_id: Optional[uuid.UUID] = None
+    target_cidrs: Optional[List[str]] = None
+
+
+class DiscoveredCameraReportItem(BaseModel):
+    ip_address: str = Field(..., min_length=3, max_length=45)
+    mac_address: Optional[str] = Field(default=None, max_length=17)
+    mac_confidence: Literal["confirmed", "inferred", "unknown"] = "unknown"
+    manufacturer: Optional[str] = Field(default=None, max_length=80)
+    model: Optional[str] = Field(default=None, max_length=80)
+    onvif_supported: bool = False
+    rtsp_available: bool = False
+    rtsp_urls: Optional[List[str]] = None
+
+
+class DiscoveryResultSubmitRequest(BaseModel):
+    status: Literal["completed", "failed"] = "completed"
+    error_message: Optional[str] = None
+    cameras: List[DiscoveredCameraReportItem] = Field(default_factory=list)
+
+
+class DiscoveredCameraResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    factory_id: uuid.UUID
+    session_id: uuid.UUID
+    matched_camera_id: Optional[uuid.UUID] = None
+    mac_address: Optional[str] = None
+    mac_confidence: str
+    ip_address: str
+    manufacturer: Optional[str] = None
+    model: Optional[str] = None
+    onvif_supported: bool
+    rtsp_available: bool
+    rtsp_urls: Optional[List[str]] = None
+    match_status: str
+    conflict_reason: Optional[str] = None
+    confirmed_by: Optional[uuid.UUID] = None
+    confirmed_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class DiscoverySessionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    factory_id: uuid.UUID
+    agent_id: Optional[uuid.UUID] = None
+    requested_by: Optional[uuid.UUID] = None
+    status: str
+    target_cidrs: Optional[List[str]] = None
+    error_message: Optional[str] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+    discovered_cameras: List[DiscoveredCameraResponse] = Field(default_factory=list)
+
+
+class DiscoverySessionListResponse(BaseModel):
+    items: List[DiscoverySessionResponse]
+    total: int
+
+
+class DiscoveryConfirmRequest(BaseModel):
+    """Admin confirmation of a discovered camera: either register new or link to existing."""
+    existing_camera_id: Optional[uuid.UUID] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    camera_type: CameraType = CameraType.CCTV
+    department_id: Optional[uuid.UUID] = None
+    location_label: Optional[str] = Field(default=None, max_length=200)
+    stream_url_ref: Optional[str] = Field(default=None, min_length=1, max_length=500)
+
+
+class DiscoveryConfirmResponse(BaseModel):
+    discovered_camera_id: uuid.UUID
+    camera_id: uuid.UUID
+    match_status: str
+    action: Literal["registered_new", "linked_existing"]
+
+
+class AgentCameraStatusItem(BaseModel):
+    camera_id: uuid.UUID
+    status: SourceStatus
+    current_ip: Optional[str] = Field(default=None, max_length=45)
+    latency_ms: Optional[int] = Field(default=None, ge=0)
+
+
+class AgentCameraStatusReportRequest(BaseModel):
+    items: List[AgentCameraStatusItem] = Field(default_factory=list)

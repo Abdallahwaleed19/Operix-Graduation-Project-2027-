@@ -3,7 +3,10 @@ app/services/device_service.py
 Business logic for tenant-scoped Camera, Sensor, and SensorReading operations.
 """
 from datetime import datetime, timezone
+import socket
+import time
 from typing import List, Optional, Tuple
+from urllib.parse import urlparse
 import uuid
 
 from sqlalchemy import func, select
@@ -80,6 +83,12 @@ class DeviceService:
             camera_type=cam_in.camera_type,
             location_label=cam_in.location_label,
             stream_url_ref=cam_in.stream_url_ref,
+            mac_address=cam_in.mac_address.upper() if cam_in.mac_address else None,
+            current_ip=cam_in.current_ip,
+            previous_ip=cam_in.previous_ip,
+            manufacturer=cam_in.manufacturer,
+            model=cam_in.model,
+            onvif_supported=cam_in.onvif_supported,
             status=SourceStatus.CONFIGURED if cam_in.is_active else SourceStatus.UNAVAILABLE,
             status_since=now,
             is_active=cam_in.is_active,
@@ -131,6 +140,76 @@ class DeviceService:
         db.flush()
         db.refresh(cam)
         return cam
+
+    @staticmethod
+    def get_camera_stream_info(db: Session, factory_id: uuid.UUID, camera_id: uuid.UUID) -> dict:
+        cam = DeviceService.get_camera(db, factory_id, camera_id)
+        from ..schemas.devices import CameraResponse
+
+        masked = CameraResponse._mask_embedded_credentials(cam.stream_url_ref)
+        return {
+            "camera_id": cam.id,
+            "name": cam.name,
+            "status": cam.status,
+            "is_active": cam.is_active,
+            "playback_mode": "edge_proxy_pending",
+            "stream_url_masked": masked,
+            "webrtc_url": None,
+            "hls_url": None,
+            "snapshot_url": None,
+            "onvif_supported": bool(cam.onvif_supported),
+            "last_seen_at": cam.last_seen_at,
+        }
+
+    @staticmethod
+    def test_camera_connection(db: Session, factory_id: uuid.UUID, camera_id: uuid.UUID) -> dict:
+        cam = DeviceService.get_camera(db, factory_id, camera_id)
+        now = datetime.now(timezone.utc)
+        host = cam.current_ip
+        port = 554
+        if not host and cam.stream_url_ref:
+            parsed = urlparse(cam.stream_url_ref)
+            if parsed.hostname:
+                host = parsed.hostname
+            if parsed.port:
+                port = parsed.port
+
+        if not host:
+            return {
+                "camera_id": cam.id,
+                "reachable": False,
+                "status": cam.status,
+                "latency_ms": None,
+                "message": "No reachable IP or RTSP host configured on camera.",
+                "checked_at": now,
+            }
+
+        t0 = time.monotonic()
+        try:
+            with socket.create_connection((host, port), timeout=1.5):
+                latency_ms = max(1, int((time.monotonic() - t0) * 1000))
+                cam.last_seen_at = now
+                if cam.is_active:
+                    cam.status = SourceStatus.AVAILABLE
+                    cam.status_since = now
+                db.flush()
+                return {
+                    "camera_id": cam.id,
+                    "reachable": True,
+                    "status": cam.status,
+                    "latency_ms": latency_ms,
+                    "message": f"TCP connection to {host}:{port} succeeded.",
+                    "checked_at": now,
+                }
+        except OSError:
+            return {
+                "camera_id": cam.id,
+                "reachable": False,
+                "status": cam.status,
+                "latency_ms": None,
+                "message": f"Camera endpoint {host}:{port} is not reachable from backend (use Edge Agent for local LAN cameras).",
+                "checked_at": now,
+            }
 
     # ── Sensors ───────────────────────────────────────────────────────────────
 

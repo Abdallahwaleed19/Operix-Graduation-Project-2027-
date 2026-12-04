@@ -2,12 +2,14 @@
 app/api/deps.py
 FastAPI dependency injection utilities for DB sessions and tenant context.
 """
+import hmac
 from typing import Generator, Optional
 from uuid import UUID
 import uuid
 
 from fastapi import Depends, Header
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
@@ -16,9 +18,11 @@ from ..core.security import (
     AuthenticationException,
     AuthorizationException,
     decode_access_token,
+    hash_refresh_token,
     verify_cv_producer_key,
     verify_user_factory_membership,
 )
+from ..models.edge import EdgeAgent
 
 
 def get_current_factory_id(
@@ -151,6 +155,56 @@ def require_cv_producer_auth(
             error_code="INVALID_CAMERA_KEY",
         )
     return factory_id
+
+
+def require_edge_agent_auth(
+    x_agent_id: Optional[str] = Header(
+        default=None,
+        alias="X-Agent-Id",
+        description="Registered Edge Agent UUID",
+    ),
+    x_agent_key: Optional[str] = Header(
+        default=None,
+        alias="X-Agent-Key",
+        description="Edge Agent Secret Key",
+    ),
+    db: Session = Depends(get_db),
+) -> EdgeAgent:
+    """
+    Authenticates an OptiWork Edge Agent via X-Agent-Id + X-Agent-Key.
+    Sets tenant context to the agent's factory_id.
+    """
+    if not x_agent_id or not x_agent_key:
+        raise AuthenticationException(
+            "Missing Edge Agent authentication headers ('X-Agent-Id', 'X-Agent-Key').",
+            error_code="MISSING_EDGE_AGENT_CREDENTIALS",
+        )
+    try:
+        agent_uuid = UUID(x_agent_id)
+    except ValueError as exc:
+        raise AuthenticationException(
+            "Invalid Edge Agent identifier format.",
+            error_code="INVALID_EDGE_AGENT_ID",
+        ) from exc
+
+    agent = db.execute(
+        select(EdgeAgent).where(EdgeAgent.id == agent_uuid, EdgeAgent.is_active.is_(True))
+    ).scalar_one_or_none()
+    if agent is None:
+        raise AuthenticationException(
+            "Edge Agent not found or inactive.",
+            error_code="INVALID_EDGE_AGENT",
+        )
+
+    presented_hash = hash_refresh_token(x_agent_key)
+    if not hmac.compare_digest(presented_hash, agent.agent_key_hash):
+        raise AuthenticationException(
+            "Invalid Edge Agent secret key.",
+            error_code="INVALID_EDGE_AGENT_KEY",
+        )
+
+    set_tenant_context(db, factory_id=agent.factory_id)
+    return agent
 
 
 def get_tenant_db(
