@@ -119,7 +119,9 @@ def upgrade() -> None:
         END $$;
         """
     )
+    op.execute("GRANT CREATE ON SCHEMA public TO operix_edge_auth;")
     op.execute("ALTER FUNCTION public.authenticate_edge_agent(uuid, varchar) OWNER TO operix_edge_auth;")
+    op.execute("REVOKE CREATE ON SCHEMA public FROM operix_edge_auth;")
     op.execute(
         """
         DO $$
