@@ -221,6 +221,8 @@ export default function FactoryOverviewPage() {
               {featuredCameras.map((cam) => (
                 <CameraFeedCard
                   key={cam.id}
+                  cameraUuid={cam.id}
+                  isActive={Boolean(cam.is_active)}
                   camId={cam.type || 'CCTV'}
                   title={cam.name}
                   isLive={cam.status === 'Online'}
