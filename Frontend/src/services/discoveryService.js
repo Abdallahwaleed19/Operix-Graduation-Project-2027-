@@ -42,6 +42,14 @@ export const discoveryService = {
   async rejectDiscoveredCamera(discoveredId, reason = null) {
     return apiClient.post(`/api/v1/edge/discovery/cameras/${discoveredId}/reject`, { reason });
   },
+
+  async deleteAgent(agentId) {
+    return apiClient.delete(`/api/v1/edge/agents/${agentId}`);
+  },
+
+  async deleteDiscoverySession(sessionId) {
+    return apiClient.delete(`/api/v1/edge/discovery/sessions/${sessionId}`);
+  },
 };
 
 export default discoveryService;

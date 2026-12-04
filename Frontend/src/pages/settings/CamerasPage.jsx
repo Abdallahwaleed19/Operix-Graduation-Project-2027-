@@ -3,13 +3,13 @@ import Navbar from '../../components/common/Navbar';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Camera, AlertCircle, Wifi, Server, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Camera, AlertCircle, Wifi, Server, RefreshCw, CheckCircle2, AlertTriangle, Trash2 } from 'lucide-react';
 import cameraService from '../../services/cameraService';
 import discoveryService from '../../services/discoveryService';
 
 export default function CamerasPage() {
   const { cameras, sensors, toggleCamera, refreshData } = useData();
-  const { hasPermission } = useAuth();
+  const { hasPermission, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
@@ -116,6 +116,34 @@ export default function CamerasPage() {
       await loadEdgeData();
     } catch (err) {
       setActionError(err.message || 'Failed to reject discovered camera.');
+    }
+  };
+
+  const handleDeleteSession = async (sess) => {
+    if (!isAdmin) return;
+    if (!window.confirm(`Delete discovery session ${String(sess.id).slice(0, 8)}?`)) return;
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await discoveryService.deleteDiscoverySession(sess.id);
+      setActionSuccess(`Deleted discovery session ${String(sess.id).slice(0, 8)}.`);
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete discovery session.');
+    }
+  };
+
+  const handleDeleteAgent = async (ag) => {
+    if (!isAdmin) return;
+    if (!window.confirm(`Delete Edge Agent "${ag.name}"? This cannot be undone.`)) return;
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await discoveryService.deleteAgent(ag.id);
+      setActionSuccess(`Deleted Edge Agent "${ag.name}".`);
+      await loadEdgeData();
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete Edge Agent.');
     }
   };
 
@@ -336,9 +364,23 @@ export default function CamerasPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {sessions.slice(0, 2).map((sess) => (
                 <div key={sess.id} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
                     <strong>Session {String(sess.id).slice(0, 8)}</strong>
-                    <span className="status-pill online">{sess.status}</span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="status-pill online">{sess.status}</span>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="btn btn-danger-outline btn-sm"
+                          title="Delete discovery session"
+                          onClick={() => handleDeleteSession(sess)}
+                          style={{ padding: '0.28rem 0.55rem' }}
+                        >
+                          <Trash2 size={13} />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   {(sess.discovered_cameras || []).length === 0 ? (
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No cameras reported in this session yet.</div>
@@ -451,6 +493,7 @@ export default function CamerasPage() {
                     <th>Hostname</th>
                     <th>Version</th>
                     <th>Last Heartbeat</th>
+                    {isAdmin && <th style={{ textAlign: 'right' }}>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -468,6 +511,19 @@ export default function CamerasPage() {
                       <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         {ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toLocaleString() : 'Never'}
                       </td>
+                      {isAdmin && (
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn btn-danger-outline btn-sm"
+                            title={`Delete ${ag.name}`}
+                            onClick={() => handleDeleteAgent(ag)}
+                          >
+                            <Trash2 size={13} />
+                            <span>Delete</span>
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

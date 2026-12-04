@@ -106,6 +106,37 @@ class DiscoveryService:
         return agent, raw_key
 
     @staticmethod
+    def delete_agent(
+        db: Session,
+        factory_id: uuid.UUID,
+        agent_id: uuid.UUID,
+    ) -> None:
+        agent = db.execute(
+            select(EdgeAgent).where(EdgeAgent.factory_id == factory_id, EdgeAgent.id == agent_id)
+        ).scalar_one_or_none()
+        if agent is None:
+            raise ResourceNotFoundException("EdgeAgent", agent_id)
+        db.delete(agent)
+        db.flush()
+
+    @staticmethod
+    def delete_discovery_session(
+        db: Session,
+        factory_id: uuid.UUID,
+        session_id: uuid.UUID,
+    ) -> None:
+        sess = db.execute(
+            select(CameraDiscoverySession).where(
+                CameraDiscoverySession.factory_id == factory_id,
+                CameraDiscoverySession.id == session_id,
+            )
+        ).scalar_one_or_none()
+        if sess is None:
+            raise ResourceNotFoundException("CameraDiscoverySession", session_id)
+        db.delete(sess)
+        db.flush()
+
+    @staticmethod
     def record_heartbeat(
         db: Session,
         agent: EdgeAgent,

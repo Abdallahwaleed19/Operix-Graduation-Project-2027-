@@ -35,12 +35,21 @@ from ...deps import AuthenticatedUser, get_current_user_context, require_edge_ag
 router = APIRouter(prefix="/edge", tags=["Edge Agents & Camera Discovery"])
 
 _ADMIN_ROLES = frozenset({"safety_supervisor", "factory_manager", "factory_admin", "platform_admin"})
+_STRICT_ADMIN_ROLES = frozenset({"factory_admin", "platform_admin"})
 
 
 def _require_admin(user: AuthenticatedUser) -> None:
     if user.role.strip().lower() not in _ADMIN_ROLES:
         raise AuthorizationException(
             "Insufficient permissions to manage edge agents or camera discovery.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
+
+
+def _require_strict_admin(user: AuthenticatedUser) -> None:
+    if user.role.strip().lower() not in _STRICT_ADMIN_ROLES:
+        raise AuthorizationException(
+            "Only Administrators can delete edge agents or discovery sessions.",
             error_code="INSUFFICIENT_PERMISSIONS",
         )
 
@@ -225,6 +234,46 @@ def reject_discovered_camera(
     return APIResponse(
         status="success",
         data=DiscoveryRejectResponse(**res),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.delete(
+    "/agents/{agent_id}",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Delete Edge Agent (Administrator Only)",
+)
+def delete_edge_agent(
+    agent_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[dict]:
+    _require_strict_admin(user)
+    DiscoveryService.delete_agent(db, user.factory_id, agent_id)
+    return APIResponse(
+        status="success",
+        data={"deleted": True, "agent_id": str(agent_id)},
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.delete(
+    "/discovery/sessions/{session_id}",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Delete Discovery Session (Administrator Only)",
+)
+def delete_discovery_session(
+    session_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[dict]:
+    _require_strict_admin(user)
+    DiscoveryService.delete_discovery_session(db, user.factory_id, session_id)
+    return APIResponse(
+        status="success",
+        data={"deleted": True, "session_id": str(session_id)},
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
