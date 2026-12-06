@@ -4,15 +4,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
-import { Sun, Moon, User, ArrowLeft, LogOut, Menu, Bell, ChevronDown, AlertTriangle, Radio, Globe } from 'lucide-react';
+import { Sun, Moon, ArrowLeft, Menu, Bell, AlertTriangle, Globe } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_CONFIG } from '../../services/apiClient';
-import { websocketService, WS_STATUS } from '../../services/websocketService';
 
 export default function Navbar({ title, subtitle, breadcrumb, rightActions, backTo, backLabel }) {
   const { isDark, toggleTheme } = useTheme();
-  const { isArabic, toggleLanguage, t, tStatus, tSeverity, tRole } = useLanguage();
-  const { currentUser, role, logout } = useAuth();
+  const { toggleLanguage, t, tStatus, tSeverity } = useLanguage();
   const { incidents, factory } = useData();
   const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
@@ -36,7 +34,6 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
     return t('header.crumbs.platform');
   })();
 
-  const isWsConnected = wsStatus === WS_STATUS.CONNECTED;
   const resolvedBackLabel = backLabel || t('common.backToSettings');
 
   const openIncidents = (incidents || []).filter(

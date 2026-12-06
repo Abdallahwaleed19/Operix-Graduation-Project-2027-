@@ -421,7 +421,7 @@
   background-image: url('/backgrounds/login-hero.jpg');
   background-size: cover;
   background-position: center center;
-  opacity: 0.48;
+  opacity: 0.58;
   mask-image: radial-gradient(ellipse 88% 85% at 48% 45%, rgba(0, 0, 0, 0.96) 22%, rgba(0, 0, 0, 0.4) 68%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 88% 85% at 48% 45%, rgba(0, 0, 0, 0.96) 22%, rgba(0, 0, 0, 0.4) 68%, transparent 100%);
   pointer-events: none;
@@ -430,7 +430,8 @@
 }
 
 [data-theme='light'] .auth-brand-photo {
-  opacity: 0.16;
+  opacity: 0.38;
+  filter: saturate(1.18) contrast(1.06);
 }
 
 .auth-brand-overlay {
@@ -439,12 +440,12 @@
   pointer-events: none;
   z-index: 0;
   background:
-    linear-gradient(135deg, rgba(11, 18, 32, 0.86) 0%, rgba(15, 23, 42, 0.65) 55%, rgba(11, 18, 32, 0.88) 100%);
+    linear-gradient(135deg, rgba(11, 18, 32, 0.78) 0%, rgba(15, 23, 42, 0.52) 55%, rgba(11, 18, 32, 0.82) 100%);
 }
 
 [data-theme='light'] .auth-brand-overlay {
   background:
-    linear-gradient(135deg, rgba(241, 245, 249, 0.86) 0%, rgba(248, 250, 252, 0.72) 55%, rgba(226, 232, 240, 0.9) 100%);
+    linear-gradient(135deg, rgba(241, 245, 249, 0.72) 0%, rgba(248, 250, 252, 0.56) 55%, rgba(226, 232, 240, 0.78) 100%);
 }
 
 .auth-brand-backdrop {
@@ -602,7 +603,7 @@
     flex-direction: column;
   }
   .auth-brand-side {
-    padding: 2rem 1.5rem;
+    padding: 4.5rem 1.5rem 2rem;
     border-inline-end: none;
     border-bottom: 1px solid var(--border-color);
   }
