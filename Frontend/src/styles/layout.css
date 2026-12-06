@@ -347,11 +347,15 @@
   background-color: var(--bg-app);
 }
 
-/* Route-aware Gemini Industrial Full-Page Ambient Backdrop */
+/* Top-Half Floating Factory Backdrop (Borderless Edge-to-Edge) */
 .page-ambient-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  bottom: auto;
+  height: 54vh;
+  min-height: 360px;
   inset-inline-start: 256px;
+  inset-inline-end: 0;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
@@ -364,35 +368,35 @@
 
 .page-ambient-photo {
   position: absolute;
-  inset: -4%;
+  inset: -3%;
   background-size: cover;
+  background-position: center center;
   background-repeat: no-repeat;
-  opacity: 0.34;
-  mask-image: radial-gradient(ellipse 88% 82% at 62% 28%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.42) 58%, transparent 92%);
-  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 62% 28%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.42) 58%, transparent 92%);
+  opacity: 0.62;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
   animation: bg-ambient-drift 26s ease-in-out infinite;
   transition: background-image 0.45s ease, opacity 0.35s ease;
   will-change: transform;
 }
 
 [data-theme='light'] .page-ambient-photo {
-  opacity: 0.24;
-  filter: saturate(1.15) contrast(1.06);
+  opacity: 0.42;
+  filter: saturate(1.18) contrast(1.06);
 }
 
 .page-ambient-overlay {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 82% 14%, var(--ambient-glow, rgba(34, 211, 238, 0.16)) 0%, transparent 48%),
-    radial-gradient(circle at 18% 82%, var(--ambient-glow-2, rgba(245, 158, 11, 0.1)) 0%, transparent 52%),
-    linear-gradient(180deg, rgba(11, 18, 32, 0.35) 0%, rgba(15, 23, 42, 0.84) 55%, var(--bg-app) 100%);
+    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(34, 211, 238, 0.18)) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(11, 18, 32, 0.25) 0%, rgba(11, 18, 32, 0.55) 60%, var(--bg-app) 100%);
 }
 
 [data-theme='light'] .page-ambient-overlay {
   background:
-    radial-gradient(circle at 82% 14%, var(--ambient-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 48%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.54) 0%, rgba(241, 245, 249, 0.78) 58%, var(--bg-app) 100%);
+    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.38) 0%, rgba(241, 245, 249, 0.68) 62%, var(--bg-app) 100%);
 }
 
 .page-ambient-grid {
@@ -700,6 +704,11 @@
 }
 
 @media (max-width: 900px) {
+  .page-ambient-backdrop {
+    inset-inline-start: 0;
+    height: 46vh;
+  }
+
   .mobile-menu-btn {
     display: inline-flex;
   }
