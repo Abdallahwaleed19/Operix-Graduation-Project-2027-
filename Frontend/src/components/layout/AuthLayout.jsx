@@ -181,118 +181,72 @@ export default function AuthLayout({
   };
 
   return (
-    <div className="auth-split-wrapper">
+    <div className="auth-split-wrapper auth-modern-canvas">
       {showPreAuthSplash && <PreAuthSplash onDone={handleSplashDone} />}
-      {/* Top Header Language + Theme Toggle */}
+
+      {/* Full-bleed Floating Generated Hero Background */}
       <div
-        className="auth-top-theme-toggle"
-        style={{
-          position: 'absolute',
-          top: '24px',
-          right: '28px',
-          zIndex: 50,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}
-      >
-        <button
-          type="button"
-          className="lang-switch-btn"
-          onClick={toggleLanguage}
-          title={t('common.switchLanguageTooltip')}
-          aria-label={t('common.switchLanguageTooltip')}
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-color)',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          <Globe size={15} color="var(--accent-cyan)" />
-          <span>{t('common.switchLanguageLabel')}</span>
-        </button>
+        className="auth-brand-photo"
+        style={{ backgroundImage: "url('/backgrounds/login-hero.jpg')" }}
+        aria-hidden="true"
+      />
+      <div className="auth-brand-overlay" aria-hidden="true" />
+      <div className="auth-brand-backdrop" aria-hidden="true" />
 
-        <button
-          type="button"
-          className="btn-icon"
-          onClick={toggleTheme}
-          title={isDark ? t('common.switchToLight') : t('common.switchToDark')}
-          aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-color)',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          {isDark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-      </div>
+      {/* Clean Top Bar: Brand Logo + Language / Theme Controls (Zero overlap) */}
+      <header className="auth-topbar">
+        <Logo size={42} showText={true} />
+        <div className="auth-top-theme-toggle">
+          <button
+            type="button"
+            className="lang-switch-btn"
+            onClick={toggleLanguage}
+            title={t('common.switchLanguageTooltip')}
+            aria-label={t('common.switchLanguageTooltip')}
+          >
+            <Globe size={15} color="var(--accent-cyan)" />
+            <span>{t('common.switchLanguageLabel')}</span>
+          </button>
 
-      {/* Brand Side (Left) with Floating Generated Hero Background */}
-      <div className="auth-brand-side">
-        <div
-          className="auth-brand-photo"
-          style={{ backgroundImage: "url('/backgrounds/login-hero.jpg')" }}
-          aria-hidden="true"
-        />
-        <div className="auth-brand-overlay" aria-hidden="true" />
-        <div className="auth-brand-backdrop" aria-hidden="true" />
-        <div className="auth-brand-content">
-          <div style={{ marginBottom: '2.25rem' }}>
-            <Logo size={54} showText={true} />
-          </div>
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={toggleTheme}
+            title={isDark ? t('common.switchToLight') : t('common.switchToDark')}
+            aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
+          >
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
+      </header>
 
-          <div style={{ maxWidth: '480px' }}>
-            <div style={{
-              fontSize: '11px',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              color: 'var(--primary)',
-              textTransform: 'uppercase',
-              marginBottom: '10px'
-            }}>
-              {resolvedBadge}
+      {/* Main Centered Asymmetric Grid: Form Card + Floating Showcase */}
+      <main className="auth-stage-grid">
+        {/* Form Column */}
+        <section className="auth-form-side">
+          {children}
+        </section>
+
+        {/* Showcase / Info Column */}
+        <section className="auth-brand-side">
+          <div className="auth-brand-content">
+            <div className="auth-eyebrow-pill">
+              <span className="badge-dot pulse" style={{ backgroundColor: 'var(--accent-cyan)' }} />
+              <span>{resolvedBadge}</span>
             </div>
-            <h1 style={{
-              fontSize: '36px',
-              fontWeight: 800,
-              lineHeight: 1.15,
-              letterSpacing: '-0.03em',
-              color: 'var(--text-primary)',
-              marginBottom: '1rem'
-            }}>
-              {resolvedTitle}
-            </h1>
-            <p style={{
-              fontSize: '14px',
-              lineHeight: 1.6,
-              color: 'var(--text-muted)',
-              marginBottom: '2.5rem'
-            }}>
-              {resolvedSubtitle}
-            </p>
+
+            <h1 className="auth-hero-heading">{resolvedTitle}</h1>
+            <p className="auth-hero-sub">{resolvedSubtitle}</p>
 
             {renderFeatures()}
           </div>
-        </div>
 
-        <div
-          className="auth-brand-content"
-          style={{
-            marginTop: '3rem',
-            fontSize: '12px',
-            color: 'var(--text-light)'
-          }}
-        >
-          {/* Preserve verification literal: AI-Powered Industrial Vision & Safety Intelligence Platform */}
-          {t('auth.footerNote')}
-        </div>
-      </div>
-
-      {/* Form Side (Right) */}
-      <div className="auth-form-side">
-        {children}
-      </div>
+          <div className="auth-footer-note">
+            {/* Preserve verification literal: AI-Powered Industrial Vision & Safety Intelligence Platform */}
+            {t('auth.footerNote')}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
