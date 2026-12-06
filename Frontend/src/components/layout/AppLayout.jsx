@@ -4,6 +4,8 @@ import Sidebar from '../common/Sidebar';
 import LoginSplash from '../common/LoginSplash';
 import { useAuth } from '../../context/AuthContext';
 import { LayoutProvider, useLayout } from '../../context/LayoutContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { getBackgroundForPathname } from '../../config/pageBackgrounds';
 import AccessDeniedPage from '../../pages/error/AccessDeniedPage';
 import { websocketService } from '../../services/websocketService';
 import { ShieldAlert, X } from 'lucide-react';
@@ -11,7 +13,9 @@ import { ShieldAlert, X } from 'lucide-react';
 function AppShell() {
   const { isViewer, isAuthenticated, currentUser } = useAuth();
   const { sidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
+  const { isArabic } = useLanguage();
   const location = useLocation();
+  const pageBg = getBackgroundForPathname(location.pathname);
   const [forbiddenBanner, setForbiddenBanner] = useState(null);
   const [showLoginSplash, setShowLoginSplash] = useState(() => {
     try {
@@ -57,12 +61,16 @@ function AppShell() {
   // Global 403 Forbidden feedback listener
   useEffect(() => {
     const onForbidden = (e) => {
-      const msg = e?.detail?.message || 'Action blocked: your role does not have permission for this operation.';
+      const msg =
+        e?.detail?.message ||
+        (isArabic
+          ? 'الإجراء محظور: دورك لا يملك صلاحية تنفيذ هذه العملية.'
+          : 'Action blocked: your role does not have permission for this operation.');
       setForbiddenBanner(msg);
     };
     window.addEventListener('operix:forbidden', onForbidden);
     return () => window.removeEventListener('operix:forbidden', onForbidden);
-  }, []);
+  }, [isArabic]);
 
   useEffect(() => {
     if (!forbiddenBanner) return;
@@ -93,7 +101,27 @@ function AppShell() {
 
       <Sidebar />
 
-      <main className="app-main">
+      <main
+        className="app-main"
+        style={{
+          '--ambient-glow': pageBg.glow,
+          '--ambient-glow-2': pageBg.secondaryGlow
+        }}
+      >
+        {/* Route-aware Gemini-generated Atmospheric Industrial Page Background */}
+        <div className="page-ambient-backdrop" aria-hidden="true">
+          <div
+            className="page-ambient-photo"
+            style={{
+              backgroundImage: `url('${pageBg.image}')`,
+              backgroundPosition: pageBg.position,
+              filter: pageBg.filter
+            }}
+          />
+          <div className="page-ambient-grid" />
+          <div className="page-ambient-overlay" />
+        </div>
+
         {forbiddenBanner && (
           <div className="global-alert-banner danger" role="alert">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

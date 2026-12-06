@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { websocketService, WS_STATUS } from '../../services/websocketService';
 import Logo from './Logo';
 import {
@@ -20,59 +21,60 @@ import {
   X
 } from 'lucide-react';
 
-function formatRelativeSync(date) {
-  if (!date) return 'Waiting for sync';
-  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (diffSec < 10) return 'Synced just now';
-  if (diffSec < 60) return `Synced ${diffSec}s ago`;
-  const diffMin = Math.floor(diffSec / 60);
-  return `Synced ${diffMin}m ago`;
-}
-
 export default function Sidebar() {
   const { role, isViewer, isSupervisor, isManager, isAdmin, hasPermission } = useAuth();
   const { lastSyncedAt } = useData();
   const { sidebarCollapsed, toggleSidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
+  const { t, tRole, isArabic } = useLanguage();
   const location = useLocation();
   const [wsStatus, setWsStatus] = useState(websocketService.status);
   const [, setTick] = useState(0);
 
   useEffect(() => {
     const unsub = websocketService.onStatusChange(setWsStatus);
-    const timer = setInterval(() => setTick((t) => t + 1), 15000);
+    const timer = setInterval(() => setTick((n) => n + 1), 15000);
     return () => {
       unsub();
       clearInterval(timer);
     };
   }, []);
 
+  const formatRelativeSync = (date) => {
+    if (!date) return t('nav.waitingForSync');
+    const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+    if (diffSec < 10) return t('nav.syncedJustNow');
+    if (diffSec < 60) return t('nav.syncedSecsAgo', { n: diffSec });
+    const diffMin = Math.floor(diffSec / 60);
+    return t('nav.syncedMinsAgo', { n: diffMin });
+  };
+
   // Primary navigation items
   const mainNavItems = [
-    { name: 'Dashboard', path: '/', icon: LayoutGrid },
-    { name: 'Live Monitoring', path: '/monitoring', icon: Monitor },
-    { name: 'Incidents', path: '/incidents', icon: AlertTriangle },
-    { name: 'Workforce Analytics', path: '/analytics', icon: BarChart2 },
-    ...(!isViewer ? [{ name: 'Thermal Monitoring', path: '/thermal', icon: Thermometer }] : [])
+    { name: t('nav.dashboard'), path: '/', icon: LayoutGrid },
+    { name: t('nav.liveMonitoring'), path: '/monitoring', icon: Monitor },
+    { name: t('nav.incidents'), path: '/incidents', icon: AlertTriangle },
+    { name: t('nav.workforceAnalytics'), path: '/analytics', icon: BarChart2 },
+    ...(!isViewer ? [{ name: t('nav.thermalMonitoring'), path: '/thermal', icon: Thermometer }] : [])
   ];
 
   // Configure / Operations section
   const configureNavItems = [
-    ...(hasPermission('rule.manage') ? [{ name: 'No-Code Rule Builder', path: '/rules', icon: Sliders }] : []),
-    ...(hasPermission('assistant.use') ? [{ name: 'AI Assistant', path: '/assistant', icon: MessageSquare }] : []),
-    ...(hasPermission('report.view') ? [{ name: 'Reports', path: '/reports', icon: FileText }] : []),
+    ...(hasPermission('rule.manage') ? [{ name: t('nav.ruleBuilder'), path: '/rules', icon: Sliders }] : []),
+    ...(hasPermission('assistant.use') ? [{ name: t('nav.aiAssistant'), path: '/assistant', icon: MessageSquare }] : []),
+    ...(hasPermission('report.view') ? [{ name: t('nav.reports'), path: '/reports', icon: FileText }] : []),
     ...((hasPermission('device.manage') || hasPermission('user.manage') || hasPermission('factory.manage'))
-      ? [{ name: 'Settings', path: '/settings', icon: Settings }]
+      ? [{ name: t('nav.settings'), path: '/settings', icon: Settings }]
       : [])
   ];
 
   // For Viewer: keep AI Assistant (read-only) and Reports (read-only) directly accessible
   const viewerNavItems = [
-    { name: 'Dashboard', path: '/', icon: LayoutGrid },
-    { name: 'Live Monitoring', path: '/monitoring', icon: Monitor },
-    { name: 'Incidents', path: '/incidents', icon: AlertTriangle },
-    { name: 'Workforce Analytics', path: '/analytics', icon: BarChart2 },
-    { name: 'AI Assistant', path: '/assistant', icon: MessageSquare },
-    { name: 'Reports', path: '/reports', icon: FileText }
+    { name: t('nav.dashboard'), path: '/', icon: LayoutGrid },
+    { name: t('nav.liveMonitoring'), path: '/monitoring', icon: Monitor },
+    { name: t('nav.incidents'), path: '/incidents', icon: AlertTriangle },
+    { name: t('nav.workforceAnalytics'), path: '/analytics', icon: BarChart2 },
+    { name: t('nav.aiAssistant'), path: '/assistant', icon: MessageSquare },
+    { name: t('nav.reports'), path: '/reports', icon: FileText }
   ];
 
   const currentNav = isViewer ? viewerNavItems : mainNavItems;
@@ -94,14 +96,18 @@ export default function Sidebar() {
   const isConnecting = wsStatus === WS_STATUS.CONNECTING || wsStatus === WS_STATUS.RECONNECTING;
 
   const roleBadgeStyle = isViewer
-    ? { color: 'var(--warning-text)', borderColor: 'var(--warning-border)', backgroundColor: 'var(--warning-bg)', dot: 'var(--warning)', label: 'Viewer · Read-only' }
+    ? { color: 'var(--warning-text)', borderColor: 'var(--warning-border)', backgroundColor: 'var(--warning-bg)', dot: 'var(--warning)', label: t('nav.viewerBadge') }
     : isSupervisor
-      ? { color: 'var(--success-text)', borderColor: 'var(--success-border)', backgroundColor: 'var(--success-bg)', dot: 'var(--success)', label: 'Safety Supervisor' }
+      ? { color: 'var(--success-text)', borderColor: 'var(--success-border)', backgroundColor: 'var(--success-bg)', dot: 'var(--success)', label: t('nav.supervisorBadge') }
       : isManager
-        ? { color: 'var(--info-text)', borderColor: 'rgba(2, 132, 199, 0.3)', backgroundColor: 'var(--info-bg)', dot: 'var(--info)', label: 'Factory Manager' }
+        ? { color: 'var(--info-text)', borderColor: 'rgba(2, 132, 199, 0.3)', backgroundColor: 'var(--info-bg)', dot: 'var(--info)', label: t('nav.managerBadge') }
         : isAdmin
-          ? { color: 'var(--primary)', borderColor: 'var(--border-color)', backgroundColor: 'var(--primary-light)', dot: 'var(--primary)', label: 'Factory Admin' }
-          : { color: 'var(--text-secondary)', borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-pill)', dot: 'var(--text-muted)', label: role };
+          ? { color: 'var(--primary)', borderColor: 'var(--border-color)', backgroundColor: 'var(--primary-light)', dot: 'var(--primary)', label: t('nav.adminBadge') }
+          : { color: 'var(--text-secondary)', borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-pill)', dot: 'var(--text-muted)', label: tRole(role) };
+
+  const CollapseChevron = sidebarCollapsed
+    ? (isArabic ? ChevronsLeft : ChevronsRight)
+    : (isArabic ? ChevronsRight : ChevronsLeft);
 
   return (
     <aside
@@ -121,18 +127,18 @@ export default function Sidebar() {
           type="button"
           className="btn-icon sidebar-collapse-btn"
           onClick={toggleSidebarCollapsed}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={sidebarCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+          aria-label={sidebarCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
         >
-          {sidebarCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+          <CollapseChevron size={16} />
         </button>
 
         <button
           type="button"
           className="btn-icon sidebar-mobile-close-btn"
           onClick={closeMobileDrawer}
-          title="Close navigation"
-          aria-label="Close navigation"
+          title={t('nav.closeNavigation')}
+          aria-label={t('nav.closeNavigation')}
         >
           <X size={16} />
         </button>
@@ -161,7 +167,7 @@ export default function Sidebar() {
         {!isViewer && configureNavItems.length > 0 && (
           <>
             {!sidebarCollapsed ? (
-              <div className="sidebar-nav-section-title">Operations & Config</div>
+              <div className="sidebar-nav-section-title">{t('nav.operationsAndConfig')}</div>
             ) : (
               <div className="sidebar-nav-divider" />
             )}
@@ -204,7 +210,7 @@ export default function Sidebar() {
         {/* Live WebSocket & Sync Heartbeat */}
         <div
           className="sidebar-status-box"
-          title={sidebarCollapsed ? `${isConnected ? 'Stream connected' : 'Stream standby'} · ${formatRelativeSync(lastSyncedAt)}` : undefined}
+          title={sidebarCollapsed ? `${isConnected ? t('nav.liveStreamActive') : t('nav.apiStandby')} · ${formatRelativeSync(lastSyncedAt)}` : undefined}
         >
           <div className="status-active-row">
             <span
@@ -215,7 +221,7 @@ export default function Sidebar() {
             />
             {!sidebarCollapsed && (
               <span>
-                {isConnected ? 'Live stream active' : isConnecting ? 'Connecting stream...' : 'API standby'}
+                {isConnected ? t('nav.liveStreamActive') : isConnecting ? t('nav.connectingStream') : t('nav.apiStandby')}
               </span>
             )}
           </div>

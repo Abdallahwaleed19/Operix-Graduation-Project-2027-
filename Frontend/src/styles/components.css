@@ -1,12 +1,36 @@
 /* Cards */
 .operix-card {
-  background-color: var(--bg-card);
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 1.5rem;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: operix-fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+[data-theme='light'] .operix-card {
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.metrics-grid > .metric-card {
+  animation: operix-fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.metrics-grid > .metric-card:nth-child(1) { animation-delay: 0.02s; }
+.metrics-grid > .metric-card:nth-child(2) { animation-delay: 0.07s; }
+.metrics-grid > .metric-card:nth-child(3) { animation-delay: 0.12s; }
+.metrics-grid > .metric-card:nth-child(4) { animation-delay: 0.17s; }
+
+.responsive-grid-3 > * {
+  animation: operix-fade-up 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.responsive-grid-3 > *:nth-child(1) { animation-delay: 0.03s; }
+.responsive-grid-3 > *:nth-child(2) { animation-delay: 0.08s; }
+.responsive-grid-3 > *:nth-child(3) { animation-delay: 0.13s; }
+.responsive-grid-3 > *:nth-child(4) { animation-delay: 0.18s; }
+.responsive-grid-3 > *:nth-child(5) { animation-delay: 0.23s; }
+.responsive-grid-3 > *:nth-child(6) { animation-delay: 0.28s; }
 
 .interactive-card:hover {
   border-color: var(--border-focus);
@@ -1229,10 +1253,23 @@
   --banner-glow: rgba(239, 68, 68, 0.2);
 }
 
-/* Soft Atmospheric Layers */
+/* Soft Atmospheric Layers + Gemini Industrial Background Layer */
+.industrial-banner-photo {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.42;
+  pointer-events: none;
+  z-index: 0;
+  animation: bg-ambient-drift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
 .industrial-banner-grid {
   position: absolute;
   inset: 0;
+  z-index: 1;
   background-image:
     linear-gradient(rgba(148, 163, 184, 0.065) 1px, transparent 1px),
     linear-gradient(90deg, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
@@ -1454,11 +1491,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .industrial-banner,
+  .industrial-banner-photo,
   .industrial-banner-orb,
   .industrial-banner-scanline,
   .banner-conveyor-track,
   .banner-float-node,
-  .ai-typing-dot {
+  .ai-typing-dot,
+  .operix-card,
+  .metrics-grid > .metric-card,
+  .responsive-grid-3 > *,
+  .page-ambient-photo {
     animation: none !important;
   }
 }

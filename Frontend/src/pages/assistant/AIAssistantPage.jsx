@@ -4,6 +4,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Send, Bot, User as UserIcon, Trash2, ShieldCheck, CheckCircle2, ArrowRight,
   BookOpen, AlertCircle, Plus, Search, MessageSquare, PanelLeftClose, PanelLeftOpen,
@@ -402,21 +403,22 @@ export default function AIAssistantPage() {
   };
 
   const inputIsArabic = isArabicText(inputQuery);
+  const { t, isArabic } = useLanguage();
 
   return (
     <>
       <Navbar
-        title="AI Safety Assistant"
+        title={t('assistant.title')}
         subtitle={
           isViewer
-            ? 'Hybrid RAG · Arabic & English · Read-Only Mode'
-            : 'Hybrid RAG · Arabic & English · Role-Enforced'
+            ? (isArabic ? 'ذكاء هجين RAG · عربي وإنجليزي · وضع القراءة فقط' : 'Hybrid RAG · Arabic & English · Read-Only Mode')
+            : t('assistant.subtitle')
         }
         rightActions={
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {isViewer && (
               <span className="status-pill neutral" style={{ fontSize: '11.5px' }}>
-                <Lock size={12} /> Read-only
+                <Lock size={12} /> {isArabic ? 'قراءة فقط' : 'Read-only'}
               </span>
             )}
             <button
@@ -425,11 +427,11 @@ export default function AIAssistantPage() {
               onClick={() => setSidebarOpen((v) => !v)}
             >
               {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
-              <span>{sidebarOpen ? 'Hide History' : 'History'}</span>
+              <span>{sidebarOpen ? (isArabic ? 'إخفاء السجل' : 'Hide History') : (isArabic ? 'السجل' : 'History')}</span>
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={handleNewChat}>
               <Plus size={15} />
-              <span>New Chat</span>
+              <span>{t('assistant.newChat')}</span>
             </button>
           </div>
         }
@@ -439,11 +441,11 @@ export default function AIAssistantPage() {
         <IndustrialPageBanner
           theme="assistant"
           compact
-          title="Operix AI Safety Intelligence"
-          description="Neural Hybrid RAG copilot grounded in live factory telemetry, safety policies, and citation-backed logs."
+          title={t('assistant.bannerTitle')}
+          description={t('assistant.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={isViewer ? 'AI Copilot · Read-Only' : 'Hybrid RAG Online'}
+              label={isViewer ? (isArabic ? 'المساعد الذكي · قراءة فقط' : 'AI Copilot · Read-Only') : (isArabic ? 'محرك RAG متصل' : 'Hybrid RAG Online')}
               tone="online"
               pulse={true}
             />
@@ -478,7 +480,7 @@ export default function AIAssistantPage() {
                   style={{ flex: 1 }}
                 >
                   <Plus size={15} />
-                  <span>New Chat</span>
+                  <span>{t('assistant.newChat')}</span>
                 </button>
                 <button
                   type="button"
@@ -495,7 +497,7 @@ export default function AIAssistantPage() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Search conversations..."
+                  placeholder={t('assistant.searchConversations')}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -523,7 +525,7 @@ export default function AIAssistantPage() {
                   <div className="empty-state-box" style={{ padding: '2rem 0.75rem', border: 'none' }}>
                     <MessageSquare size={22} color="var(--text-light)" />
                     <span style={{ fontSize: '12px' }}>
-                      {searchQuery ? 'No matching conversations.' : 'No saved conversations yet.'}
+                      {searchQuery ? (isArabic ? 'لا توجد محادثات مطابقة.' : 'No matching conversations.') : t('assistant.noConversations')}
                     </span>
                   </div>
                 ) : (
@@ -788,7 +790,7 @@ export default function AIAssistantPage() {
                     <span className="ai-typing-dot" />
                   </div>
                   <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                    جاري تحليل البيانات... / Analyzing Operix telemetry...
+                    {t('assistant.thinking')}
                   </span>
                 </div>
               )}
@@ -805,10 +807,10 @@ export default function AIAssistantPage() {
             >
               <textarea
                 rows={2}
-                dir={inputIsArabic ? 'rtl' : 'ltr'}
+                dir={inputQuery ? (inputIsArabic ? 'rtl' : 'ltr') : (isArabic ? 'rtl' : 'ltr')}
                 className="form-control"
                 aria-label="Ask Operix AI Safety Assistant"
-                placeholder="اكتب سؤالك بالعربية أو الإنجليزية (Enter للإرسال، Shift+Enter لسطر جديد)..."
+                placeholder={t('assistant.inputPlaceholder')}
                 value={inputQuery}
                 disabled={isLoading}
                 onChange={(e) => setInputQuery(e.target.value)}
@@ -827,7 +829,7 @@ export default function AIAssistantPage() {
                 style={{ height: '44px', padding: '0 1.25rem' }}
               >
                 <Send size={15} />
-                <span>Send</span>
+                <span>{t('assistant.sendBtn')}</span>
               </button>
             </form>
           </div>

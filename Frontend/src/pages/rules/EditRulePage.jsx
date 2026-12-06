@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { AlertCircle } from 'lucide-react';
 
 const EVENT_TYPE_OPTIONS = [
@@ -21,6 +22,7 @@ export default function EditRulePage() {
   const isNew = id === 'new';
   const navigate = useNavigate();
   const { rules, sensors, createRule, updateRule, deleteRule } = useData();
+  const { t, isArabic } = useLanguage();
 
   const existingRule = !isNew ? rules.find((r) => String(r.id) === String(id)) : null;
 
@@ -104,18 +106,18 @@ export default function EditRulePage() {
   return (
     <>
       <Navbar
-        title={isNew ? 'Create Safety Rule' : `Edit rule · ${existingRule?.name || ''}`}
-        subtitle="Configure event type, thresholds, and alert notifications"
+        title={isNew ? t('rules.editPage.createTitle') : `${t('rules.editPage.editTitle')} · ${existingRule?.name || ''}`}
+        subtitle={t('rules.subtitle')}
         backTo="/rules"
-        backLabel="Back to Rules"
+        backLabel={t('common.backToRules')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="rules"
           compact
-          title={isNew ? 'Create Safety Policy' : `Configure Rule · ${existingRule?.name || ''}`}
-          description="Set AI event types, confidence thresholds, and real-time alert notifications."
+          title={isNew ? t('rules.editPage.bannerCreate') : `${t('rules.editPage.bannerEdit')} · ${existingRule?.name || ''}`}
+          description={t('rules.editPage.bannerDesc')}
         />
 
         {errorMsg && (
@@ -128,17 +130,17 @@ export default function EditRulePage() {
         <form onSubmit={handleSave} className="grid-2col-settings">
           {/* Left: Rule Logic Fields */}
           <div className="operix-card">
-            <h3 className="card-title">Rule logic</h3>
+            <h3 className="card-title">{t('rules.editPage.ruleLogic')}</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.5rem' }}>
-              When this rule fires and how severe the resulting incident is
+              {t('rules.editPage.ruleLogicSub')}
             </p>
 
             <div className="form-group">
-              <label className="form-label">Rule name</label>
+              <label className="form-label">{t('rules.editPage.ruleName')}</label>
               <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. Hardhat Compliance Press Line"
+                placeholder={isArabic ? 'مثال: الالتزام بالخوذة - خط الإنتاج' : 'e.g. Hardhat Compliance Press Line'}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -147,7 +149,7 @@ export default function EditRulePage() {
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label className="form-label">Event type</label>
+                <label className="form-label">{t('rules.editPage.eventType')}</label>
                 <select className="form-control form-select" value={eventType} onChange={(e) => setEventType(e.target.value)}>
                   {EVENT_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -156,7 +158,7 @@ export default function EditRulePage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Severity</label>
+                <label className="form-label">{t('rules.editPage.severity')}</label>
                 <select className="form-control form-select" value={severity} onChange={(e) => setSeverity(e.target.value)}>
                   <option value="critical">Critical</option>
                   <option value="high">High</option>

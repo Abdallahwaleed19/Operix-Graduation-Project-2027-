@@ -1,19 +1,21 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function IdleTimeChart({ bySeverity = null, totalIncidents = 0 }) {
+  const { isArabic, tSeverity } = useLanguage();
   const rows = bySeverity
     ? [
-        { name: 'Critical', count: Number(bySeverity.critical || 0), color: '#DC2626' },
-        { name: 'High', count: Number(bySeverity.high || 0), color: '#EF4444' },
-        { name: 'Medium', count: Number(bySeverity.medium || 0), color: '#F59E0B' },
-        { name: 'Low', count: Number(bySeverity.low || 0), color: '#10B981' }
+        { name: tSeverity('Critical'), count: Number(bySeverity.critical || 0), color: '#DC2626' },
+        { name: tSeverity('High'), count: Number(bySeverity.high || 0), color: '#EF4444' },
+        { name: tSeverity('Medium'), count: Number(bySeverity.medium || 0), color: '#F59E0B' },
+        { name: tSeverity('Low'), count: Number(bySeverity.low || 0), color: '#10B981' }
       ]
     : [];
 
   if (rows.length === 0 || totalIncidents === 0) {
     return (
       <div className="empty-state-box" style={{ height: '230px', marginTop: '1rem' }}>
-        <span>No severity distribution data recorded for this period.</span>
+        <span>{isArabic ? 'لا توجد بيانات توزيع خطورة في هذه الفترة.' : 'No severity distribution data recorded for this period.'}</span>
       </div>
     );
   }

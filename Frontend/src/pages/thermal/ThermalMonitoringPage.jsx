@@ -5,6 +5,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Thermometer, RefreshCw } from 'lucide-react';
 import { sensorService } from '../../services';
@@ -12,6 +13,7 @@ import { sensorService } from '../../services';
 export default function ThermalMonitoringPage() {
   const { cameras, sensors, factory } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus } = useLanguage();
   const navigate = useNavigate();
 
   const thermalCameras = useMemo(
@@ -70,8 +72,8 @@ export default function ThermalMonitoringPage() {
   return (
     <>
       <Navbar
-        title="Thermal Monitoring"
-        subtitle="Thermal cameras and temperature sensor telemetry"
+        title={t('thermal.title')}
+        subtitle={t('thermal.subtitle')}
         rightActions={
           selectedSensor && (
             <button
@@ -81,7 +83,7 @@ export default function ThermalMonitoringPage() {
               onClick={() => loadReadings(selectedSensor.id)}
             >
               <RefreshCw size={14} className={loadingReadings ? 'spin-anim' : ''} />
-              <span>Refresh readings</span>
+              <span>{t('thermal.refreshReadings')}</span>
             </button>
           )
         }
@@ -90,11 +92,11 @@ export default function ThermalMonitoringPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="thermal"
-          title="Thermal & Environmental Telemetry"
-          description="Monitor heat-signature anomalies, infrared thresholds, and real-time connected sensor logs."
+          title={t('thermal.bannerTitle')}
+          description={t('thermal.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={`${sensors.length} Sensor(s) · ${thermalCameras.length} Thermal Cam(s)`}
+              label={t('thermal.badgeText', { sensors: sensors.length, cams: thermalCameras.length })}
               tone={sensors.length > 0 || thermalCameras.length > 0 ? 'online' : 'neutral'}
               pulse={sensors.length > 0}
             />
@@ -113,12 +115,12 @@ export default function ThermalMonitoringPage() {
           <div className="operix-card">
             <div style={{ marginBottom: '1rem' }}>
               <h3 className="card-title">
-                {primaryThermalCam ? primaryThermalCam.name : 'Thermal camera overview'}
+                {primaryThermalCam ? primaryThermalCam.name : t('thermal.camOverview')}
               </h3>
               <p className="card-subtitle">
                 {primaryThermalCam
-                  ? `${primaryThermalCam.location || factory?.name || 'Factory Floor'} · ${primaryThermalCam.status}`
-                  : 'No thermal camera registered in database'}
+                  ? `${primaryThermalCam.location || factory?.name || t('common.factoryFloor')} · ${tStatus(primaryThermalCam.status)}`
+                  : t('thermal.noCamInDb')}
               </p>
             </div>
 
@@ -136,14 +138,14 @@ export default function ThermalMonitoringPage() {
             ) : (
               <div className="empty-state-box" style={{ height: '260px' }}>
                 <Thermometer size={28} color="var(--text-light)" />
-                <span>No thermal cameras configured yet.</span>
+                <span>{t('thermal.noCamsYet')}</span>
                 {hasPermission('device.manage') && (
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => navigate('/settings/cameras/edit/new')}
                   >
-                    Add Thermal Camera
+                    {t('thermal.addThermalCam')}
                   </button>
                 )}
               </div>
@@ -151,15 +153,15 @@ export default function ThermalMonitoringPage() {
 
             <div style={{ marginTop: '1.5rem' }}>
               <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                Observed reading range ({selectedSensor?.name || 'No sensor selected'})
+                {t('thermal.observedRange')} ({selectedSensor?.name || t('thermal.noSensorSelected')})
               </span>
               <div className="thermal-gradient-bar" />
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)' }}>
-                <span>Min: {minValue !== null ? `${minValue} ${unitLabel}` : '—'}</span>
+                <span>{t('thermal.min')}: {minValue !== null ? `${minValue} ${unitLabel}` : '—'}</span>
                 <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Latest: {latestValue !== null ? `${latestValue} ${unitLabel}` : '—'}
+                  {t('thermal.latest')}: {latestValue !== null ? `${latestValue} ${unitLabel}` : '—'}
                 </span>
-                <span>Max: {maxValue !== null ? `${maxValue} ${unitLabel}` : '—'}</span>
+                <span>{t('thermal.max')}: {maxValue !== null ? `${maxValue} ${unitLabel}` : '—'}</span>
               </div>
             </div>
           </div>
@@ -169,9 +171,9 @@ export default function ThermalMonitoringPage() {
             <div className="operix-card">
               <div className="card-header-flex" style={{ marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
-                  <h3 className="card-title">Sensor readings</h3>
+                  <h3 className="card-title">{t('thermal.sensorReadings')}</h3>
                   <p className="card-subtitle">
-                    {factory?.name || 'Factory'} · {sensors.length} registered sensor(s)
+                    {factory?.name || t('common.operixPlant')} · {t('thermal.registeredSensors', { n: sensors.length })}
                   </p>
                 </div>
 
@@ -194,24 +196,24 @@ export default function ThermalMonitoringPage() {
 
               {sensors.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
-                  <span>No temperature sensors registered in database yet.</span>
+                  <span>{t('thermal.noSensorsInDb')}</span>
                   {hasPermission('device.manage') && (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       onClick={() => navigate('/settings/sensors/edit/new')}
                     >
-                      Add Sensor
+                      {t('thermal.addSensor')}
                     </button>
                   )}
                 </div>
               ) : loadingReadings ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
-                  <span>Loading sensor readings...</span>
+                  <span>{t('thermal.loadingReadings')}</span>
                 </div>
               ) : readings.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
-                  <span>No telemetry readings recorded for {selectedSensor?.name} yet.</span>
+                  <span>{t('thermal.noReadingsYet', { name: selectedSensor?.name })}</span>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

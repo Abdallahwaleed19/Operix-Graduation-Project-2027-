@@ -12,74 +12,21 @@ import {
   User,
   ShieldAlert
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getBackgroundForTheme } from '../../config/pageBackgrounds';
 
-const THEME_CONFIG = {
-  dashboard: {
-    eyebrow: 'SMART FACTORY COMMAND',
-    icon: Cpu,
-    title: 'Industrial AI Safety Overview',
-    description: 'Real-time safety telemetry, computer vision surveillance, and operational health across the plant floor.'
-  },
-  monitoring: {
-    eyebrow: 'SURVEILLANCE CONTROL ROOM',
-    icon: Video,
-    title: 'Live Vision & WebRTC Streams',
-    description: 'Low-latency CCTV and thermal camera feeds with live AI event detection and stream health tracking.'
-  },
-  incidents: {
-    eyebrow: 'SAFETY RESPONSE CONSOLE',
-    icon: AlertTriangle,
-    title: 'Incidents & Evidence Register',
-    description: 'Triage safety violations, verify cryptographic evidence integrity, and document corrective actions.'
-  },
-  assistant: {
-    eyebrow: 'HYBRID RAG INTELLIGENCE',
-    icon: Bot,
-    title: 'Operix AI Safety Assistant',
-    description: 'Grounded safety insights, citation-backed incident diagnostics, and role-authorized operational actions.'
-  },
-  analytics: {
-    eyebrow: 'WORKFORCE & SAFETY TELEMETRY',
-    icon: BarChart2,
-    title: 'Workforce & Coverage Analytics',
-    description: 'Operational incident trends, camera uptime ratios, and role-authorized performance summaries.'
-  },
-  thermal: {
-    eyebrow: 'THERMAL & ENVIRONMENTAL SENSORS',
-    icon: Thermometer,
-    title: 'Thermal & Hazard Monitoring',
-    description: 'Real-time infrared zone telemetry and connected environmental sensor readings.'
-  },
-  reports: {
-    eyebrow: 'EXECUTIVE AUDIT & COMPLIANCE',
-    icon: FileText,
-    title: 'Automated Safety Reports',
-    description: 'Generate and export verified PDF and Excel safety compliance and uptime dossiers.'
-  },
-  rules: {
-    eyebrow: 'AUTOMATION & GEOFENCE ENGINE',
-    icon: Sliders,
-    title: 'Safety Rules & Policies',
-    description: 'Configure real-time AI detection policies, severity thresholds, and automated alerting triggers.'
-  },
-  settings: {
-    eyebrow: 'PLATFORM ADMINISTRATION',
-    icon: Settings,
-    title: 'Workspace & Hardware Config',
-    description: 'Manage edge agents, cameras, environmental sensors, factory policies, and RBAC memberships.'
-  },
-  profile: {
-    eyebrow: 'IDENTITY & AUTHORIZATION',
-    icon: User,
-    title: 'Operator Profile & Permissions',
-    description: 'Active factory assignment, security credentials, and backend-enforced role capabilities.'
-  },
-  security: {
-    eyebrow: 'ACCESS CONTROL GUARD',
-    icon: ShieldAlert,
-    title: 'Restricted Administrative Area',
-    description: 'Role-based security boundaries protect sensitive plant configurations and audit logs.'
-  }
+const ICON_CONFIG = {
+  dashboard: Cpu,
+  monitoring: Video,
+  incidents: AlertTriangle,
+  assistant: Bot,
+  analytics: BarChart2,
+  thermal: Thermometer,
+  reports: FileText,
+  rules: Sliders,
+  settings: Settings,
+  profile: User,
+  security: ShieldAlert
 };
 
 function BannerSvgArt({ theme }) {
@@ -221,14 +168,30 @@ export default function IndustrialPageBanner({
   variant = 'hero',
   className = ''
 }) {
-  const cfg = THEME_CONFIG[theme] || THEME_CONFIG.dashboard;
-  const Icon = cfg.icon;
+  const { t } = useLanguage();
+  const Icon = ICON_CONFIG[theme] || Cpu;
+  const bgMeta = getBackgroundForTheme(theme);
+
+  const defaultEyebrow = t(`banners.${theme}.eyebrow`, 'OPERIX PLATFORM');
+  const defaultTitle = t(`banners.${theme}.title`, 'Industrial AI Safety Platform');
+  const defaultDesc = t(`banners.${theme}.desc`, '');
 
   return (
     <section
       className={`industrial-banner theme-${theme} variant-${variant} ${compact ? 'compact' : ''} ${className}`}
-      aria-label={title || cfg.title}
+      aria-label={title || defaultTitle}
     >
+      {/* Gemini-generated Page-Specific Atmospheric Background Photo */}
+      <div
+        className="industrial-banner-photo"
+        style={{
+          backgroundImage: `url('${bgMeta.image}')`,
+          backgroundPosition: bgMeta.position,
+          filter: bgMeta.filter
+        }}
+        aria-hidden="true"
+      />
+
       {/* Atmospheric Layers */}
       <div className="industrial-banner-grid" aria-hidden="true" />
       <div className="industrial-banner-orb" aria-hidden="true" />
@@ -240,13 +203,13 @@ export default function IndustrialPageBanner({
       <div className="industrial-banner-content">
         <div className="industrial-banner-eyebrow">
           <Icon size={14} />
-          <span>{eyebrow || cfg.eyebrow}</span>
+          <span>{eyebrow || defaultEyebrow}</span>
         </div>
 
-        <h2 className="industrial-banner-title">{title || cfg.title}</h2>
+        <h2 className="industrial-banner-title">{title || defaultTitle}</h2>
 
-        {(description || cfg.description) && (
-          <p className="industrial-banner-desc">{description || cfg.description}</p>
+        {(description || defaultDesc) && (
+          <p className="industrial-banner-desc">{description || defaultDesc}</p>
         )}
 
         {(badge || actions) && (

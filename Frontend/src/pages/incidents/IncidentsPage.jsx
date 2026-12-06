@@ -4,6 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Download, CheckCircle, ExternalLink, ShieldCheck, CheckCircle2,
   AlertCircle, Eye, FileImage, AlertTriangle, RefreshCw, X, Search
@@ -21,6 +22,7 @@ function formatShortId(id) {
 export default function IncidentsPage() {
   const { incidents, acknowledgeIncident, resolveIncident, isLoading, refreshData } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus, tSeverity, isArabic } = useLanguage();
 
   const [selectedIncidentId, setSelectedIncidentId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
@@ -225,8 +227,8 @@ export default function IncidentsPage() {
   return (
     <>
       <Navbar
-        title="Incidents"
-        subtitle="Review safety incidents, audit trails, and cryptographic evidence"
+        title={t('incidents.title')}
+        subtitle={t('incidents.subtitle')}
         rightActions={
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
@@ -236,7 +238,7 @@ export default function IncidentsPage() {
               disabled={isLoading}
             >
               <RefreshCw size={14} className={isLoading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
+              <span>{t('common.refresh')}</span>
             </button>
             <button
               type="button"
@@ -245,7 +247,7 @@ export default function IncidentsPage() {
               onClick={handleExportCsv}
             >
               <Download size={14} />
-              <span>Export CSV</span>
+              <span>{t('incidents.exportCsv')}</span>
             </button>
           </div>
         }
@@ -254,11 +256,11 @@ export default function IncidentsPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="incidents"
-          title="Safety Incidents & Evidence Console"
-          description="Monitor active hazard alerts, manage corrective responses, and inspect SHA-256 verified vision evidence."
+          title={t('incidents.bannerTitle')}
+          description={t('incidents.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={openIncidentsCount > 0 ? `${openIncidentsCount} Open Alert(s)` : 'All Clear'}
+              label={openIncidentsCount > 0 ? t('incidents.openAlertsBadge', { n: openIncidentsCount }) : t('incidents.allClear')}
               tone={openIncidentsCount > 0 ? 'warning' : 'online'}
               pulse={openIncidentsCount > 0}
             />
@@ -277,8 +279,8 @@ export default function IncidentsPage() {
           <div className="operix-table-card">
             <div style={{ padding: '1.25rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', flexWrap: 'wrap', gap: '10px' }}>
               <div>
-                <h3 className="card-title">Incidents register</h3>
-                <span className="card-subtitle">{filteredIncidents.length} matching records</span>
+                <h3 className="card-title">{t('incidents.registerTitle')}</h3>
+                <span className="card-subtitle">{t('incidents.matchingCount', { n: filteredIncidents.length })}</span>
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -288,8 +290,8 @@ export default function IncidentsPage() {
                     type="text"
                     className="form-control"
                     style={{ paddingTop: '0.4rem', paddingBottom: '0.4rem', fontSize: '12px' }}
-                    placeholder="Search incidents..."
-                    aria-label="Search incidents"
+                    placeholder={t('incidents.searchPlaceholder')}
+                    aria-label={t('incidents.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -308,11 +310,11 @@ export default function IncidentsPage() {
                     setCurrentPage(1);
                   }}
                 >
-                  <option value="All">All severities</option>
-                  <option value="Critical">Critical</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="All">{isArabic ? 'كل درجات الخطورة' : 'All severities'}</option>
+                  <option value="Critical">{tSeverity('Critical')}</option>
+                  <option value="High">{tSeverity('High')}</option>
+                  <option value="Medium">{tSeverity('Medium')}</option>
+                  <option value="Low">{tSeverity('Low')}</option>
                 </select>
 
                 <select
@@ -325,10 +327,10 @@ export default function IncidentsPage() {
                     setCurrentPage(1);
                   }}
                 >
-                  <option value="All">All statuses</option>
-                  <option value="Open">Open</option>
-                  <option value="Review">Under Review</option>
-                  <option value="Resolved">Resolved</option>
+                  <option value="All">{isArabic ? 'كل الحالات' : 'All statuses'}</option>
+                  <option value="Open">{t('common.open')}</option>
+                  <option value="Review">{t('common.underReview')}</option>
+                  <option value="Resolved">{t('common.resolved')}</option>
                 </select>
               </div>
             </div>
@@ -337,7 +339,7 @@ export default function IncidentsPage() {
               <div className="empty-state-box" style={{ padding: '3.5rem 1.5rem' }}>
                 <AlertTriangle size={28} color="var(--text-light)" />
                 <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  {incidents.length === 0 ? 'No safety incidents recorded yet.' : 'No incidents match the selected filters.'}
+                  {incidents.length === 0 ? t('dashboard.noSafetyIncidents') : t('incidents.noMatching')}
                 </span>
               </div>
             ) : (
@@ -347,10 +349,10 @@ export default function IncidentsPage() {
                     <thead>
                       <tr>
                         <th>ID</th>
-                        <th>Incident Type</th>
-                        <th>Time</th>
-                        <th>Severity</th>
-                        <th>Status</th>
+                        <th>{t('incidents.colIncident')}</th>
+                        <th>{t('incidents.colTime')}</th>
+                        <th>{t('incidents.colSeverity')}</th>
+                        <th>{t('incidents.colStatus')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -383,12 +385,12 @@ export default function IncidentsPage() {
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                                 <span className="badge-dot" style={{ backgroundColor: dotColor }} />
-                                <span style={{ fontSize: '12.5px' }}>{inc.severity}</span>
+                                <span style={{ fontSize: '12.5px' }}>{tSeverity(inc.severity)}</span>
                               </span>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <span className={`status-pill ${String(inc.status || 'open').toLowerCase().replace(/\s+/g, '-')}`}>
-                                {inc.status}
+                                {tStatus(inc.status)}
                               </span>
                             </td>
                           </tr>
@@ -400,7 +402,9 @@ export default function IncidentsPage() {
 
                 <div className="table-footer-meta">
                   <span>
-                    Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredIncidents.length)} of {filteredIncidents.length}
+                    {isArabic
+                      ? `عرض ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, filteredIncidents.length)} من ${filteredIncidents.length}`
+                      : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, filteredIncidents.length)} of ${filteredIncidents.length}`}
                   </span>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <button
@@ -409,10 +413,10 @@ export default function IncidentsPage() {
                       disabled={safePage <= 1}
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     >
-                      Prev
+                      {isArabic ? 'السابق' : 'Prev'}
                     </button>
                     <span style={{ fontWeight: 700, fontSize: '12px' }}>
-                      Page {safePage} / {totalPages}
+                      {isArabic ? `صفحة ${safePage} / ${totalPages}` : `Page ${safePage} / ${totalPages}`}
                     </span>
                     <button
                       type="button"
@@ -420,7 +424,7 @@ export default function IncidentsPage() {
                       disabled={safePage >= totalPages}
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     >
-                      Next
+                      {isArabic ? 'التالي' : 'Next'}
                     </button>
                   </div>
                 </div>
@@ -441,38 +445,40 @@ export default function IncidentsPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px', fontSize: '12.5px', flexWrap: 'wrap' }}>
                   <span className={`status-pill ${String(selectedIncident.severity || '').toLowerCase() === 'high' || String(selectedIncident.severity || '').toLowerCase() === 'critical' ? 'danger' : 'warning'}`}>
                     <span className="badge-dot" />
-                    {selectedIncident.severity} severity
+                    {tSeverity(selectedIncident.severity)}
                   </span>
                   <span className={`status-pill ${String(selectedIncident.status || '').toLowerCase() === 'resolved' ? 'resolved' : 'review'}`}>
-                    {selectedIncident.status}
+                    {tStatus(selectedIncident.status)}
                   </span>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '12px', backgroundColor: 'var(--bg-card-subtle)', borderRadius: '8px', border: '1px solid var(--border-subtle)', marginBottom: '1.25rem', fontSize: '12.5px' }}>
                 <div>
-                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>Opened</span>
+                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'وقت الفتح' : 'Opened'}</span>
                   <strong>{selectedIncident.time || selectedIncident.timestamp || '—'}</strong>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>Source</span>
+                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'المصدر' : 'Source'}</span>
                   <strong>{selectedIncident.camera || selectedIncident.zone || 'Factory Vision'}</strong>
                 </div>
               </div>
 
               {selectedIncident.resolution_note && (
                 <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: 'var(--success-bg)', border: '1px solid var(--success-border)', color: 'var(--success-text)', fontSize: '12.5px', marginBottom: '1.25rem' }}>
-                  <strong>Resolution Note:</strong> {selectedIncident.resolution_note}
+                  <strong>{isArabic ? 'ملاحظة الحل:' : 'Resolution Note:'}</strong> {selectedIncident.resolution_note}
                 </div>
               )}
 
               {/* Audit Trail */}
               <div>
                 <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
-                  Audit trail
+                  {isArabic ? 'سجل التدقيق' : 'Audit trail'}
                 </h4>
                 {(selectedIncident.auditTrail || []).length === 0 ? (
-                  <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>No audit entries recorded.</div>
+                  <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    {isArabic ? 'لا توجد قيود تدقيق مسجلة.' : 'No audit entries recorded.'}
+                  </div>
                 ) : (
                   <div className="audit-trail-timeline">
                     {selectedIncident.auditTrail.map((step, idx) => (
@@ -488,11 +494,11 @@ export default function IncidentsPage() {
               {/* Resolution Note Input for Authorized Roles */}
               {canResolve && selectedIncident.status !== 'Resolved' && (
                 <div className="form-group" style={{ marginTop: '1.25rem', marginBottom: '0.75rem' }}>
-                  <label className="form-label" style={{ fontSize: '12px' }}>Resolution note (optional)</label>
+                  <label className="form-label" style={{ fontSize: '12px' }}>{t('incidents.resolutionPlaceholder')}</label>
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Add corrective action or resolution summary..."
+                    placeholder={t('incidents.resolutionPlaceholder')}
                     value={resolutionNote}
                     onChange={(e) => setResolutionNote(e.target.value)}
                   />
@@ -510,7 +516,7 @@ export default function IncidentsPage() {
                     onClick={handleAcknowledge}
                   >
                     <Eye size={15} />
-                    <span>Acknowledge</span>
+                    <span>{t('incidents.acknowledgeBtn')}</span>
                   </button>
                 )}
 
@@ -523,7 +529,7 @@ export default function IncidentsPage() {
                     onClick={handleResolve}
                   >
                     <CheckCircle size={15} />
-                    <span>{selectedIncident.status === 'Resolved' ? 'Resolved' : 'Mark as resolved'}</span>
+                    <span>{selectedIncident.status === 'Resolved' ? t('common.resolved') : t('incidents.resolveBtn')}</span>
                   </button>
                 )}
 
@@ -535,20 +541,20 @@ export default function IncidentsPage() {
                     onClick={() => setEvidenceModalOpen(true)}
                   >
                     <ExternalLink size={15} />
-                    <span>Evidence</span>
+                    <span>{t('incidents.viewEvidenceBtn')}</span>
                   </button>
                 )}
               </div>
 
               {!canResolve && (
                 <div style={{ marginTop: '1rem', fontSize: '12px', color: 'var(--text-muted)' }}>
-                  Read-only mode: your role cannot modify incident state.
+                  {t('incidents.readOnlyNotice')}
                 </div>
               )}
             </div>
           ) : (
             <div className="operix-card empty-state-box">
-              <span>Select an incident to inspect its audit trail and evidence.</span>
+              <span>{t('incidents.selectHint')}</span>
             </div>
           )}
         </div>
@@ -559,7 +565,7 @@ export default function IncidentsPage() {
         <div className="modal-overlay" onClick={() => setEvidenceModalOpen(false)}>
           <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
             <div className="modal-header">
-              <h3 className="modal-title">Evidence Packet · {formatShortId(selectedIncident.id)}</h3>
+              <h3 className="modal-title">{t('incidents.evidenceModalTitle')} · {formatShortId(selectedIncident.id)}</h3>
               <button type="button" className="btn-icon" onClick={() => setEvidenceModalOpen(false)} aria-label="Close modal">
                 <X size={16} />
               </button>
@@ -575,12 +581,12 @@ export default function IncidentsPage() {
 
               {evidenceLoading ? (
                 <div className="empty-state-box" style={{ padding: '2rem' }}>
-                  <span>Loading cryptographic evidence records...</span>
+                  <span>{t('common.loading')}</span>
                 </div>
               ) : evidenceList.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem' }}>
                   <FileImage size={26} color="var(--text-light)" />
-                  <span>No evidence snapshots or video clips attached to this incident yet.</span>
+                  <span>{t('incidents.noEvidence')}</span>
                 </div>
               ) : (
                 evidenceList.map((ev) => {
@@ -627,7 +633,7 @@ export default function IncidentsPage() {
                           onClick={() => handleVerifyIntegrity(evId)}
                         >
                           <ShieldCheck size={14} />
-                          <span>{verifyingId === evId ? 'Verifying...' : 'Verify SHA-256'}</span>
+                          <span>{verifyingId === evId ? t('incidents.verifying') : t('incidents.verifyChecksum')}</span>
                         </button>
                         <button
                           type="button"
@@ -636,7 +642,7 @@ export default function IncidentsPage() {
                           onClick={() => handleDownloadEvidence(ev)}
                         >
                           <Download size={14} />
-                          <span>{downloadingId === evId ? 'Downloading...' : 'Download'}</span>
+                          <span>{downloadingId === evId ? t('common.loading') : t('incidents.downloadEvidence')}</span>
                         </button>
                       </div>
                     </div>
@@ -647,7 +653,7 @@ export default function IncidentsPage() {
               {canResolve && isMockEnabled('evidence') && (
                 <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                    Upload Additional Evidence (Snapshot / Clip)
+                    {t('incidents.uploadEvidence')}
                   </label>
                   <input type="file" accept="image/*,video/*" onChange={handleFileUpload} style={{ fontSize: '12px' }} />
                 </div>
@@ -656,7 +662,7 @@ export default function IncidentsPage() {
 
             <div className="modal-footer">
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setEvidenceModalOpen(false)}>
-                Close
+                {isArabic ? 'إغلاق' : 'Close'}
               </button>
             </div>
           </div>

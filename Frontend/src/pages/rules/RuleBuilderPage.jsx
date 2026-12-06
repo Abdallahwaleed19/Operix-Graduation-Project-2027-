@@ -3,11 +3,13 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Sliders, AlertCircle, Info } from 'lucide-react';
 
 export default function RuleBuilderPage() {
   const { rules, toggleRule, factory } = useData();
+  const { t, tSeverity } = useLanguage();
   const navigate = useNavigate();
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -23,12 +25,12 @@ export default function RuleBuilderPage() {
   return (
     <>
       <Navbar
-        title="No-Code Rule Builder"
-        subtitle="Define detection policies, thresholds, and alert actions"
+        title={t('rules.title')}
+        subtitle={t('rules.subtitle')}
         rightActions={
           <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/rules/edit/new')}>
             <Plus size={15} />
-            <span>Create rule</span>
+            <span>{t('rules.createRule')}</span>
           </button>
         }
       />
@@ -36,11 +38,11 @@ export default function RuleBuilderPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="rules"
-          title="No-Code Safety Rule Engine"
-          description="Automate AI vision hazard detection policies, confidence thresholds, and real-time alert triggers."
+          title={t('rules.bannerTitle')}
+          description={t('rules.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={`${rules.filter((r) => r.enabled).length} Active Policy(s)`}
+              label={t('rules.activeBadge', { n: rules.filter((r) => r.enabled).length })}
               tone={rules.some((r) => r.enabled) ? 'online' : 'neutral'}
               pulse={rules.some((r) => r.enabled)}
             />
@@ -59,9 +61,9 @@ export default function RuleBuilderPage() {
           <div className="operix-card">
             <div className="card-header-flex">
               <div>
-                <h3 className="card-title">Safety rules</h3>
+                <h3 className="card-title">{t('rules.safetyRules')}</h3>
                 <p className="card-subtitle">
-                  {rules.length} policies · {rules.filter((r) => r.enabled).length} active
+                  {t('rules.policiesCount', { total: rules.length, active: rules.filter((r) => r.enabled).length })}
                 </p>
               </div>
             </div>
@@ -70,10 +72,10 @@ export default function RuleBuilderPage() {
               <div className="empty-state-box" style={{ padding: '2.75rem 1.5rem' }}>
                 <Sliders size={28} color="var(--text-light)" />
                 <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  No safety rules configured in database yet.
+                  {t('rules.noRulesYet')}
                 </span>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/rules/edit/new')}>
-                  <Plus size={14} /> Create first rule
+                  <Plus size={14} /> {t('rules.createFirstRule')}
                 </button>
               </div>
             ) : (
@@ -97,7 +99,7 @@ export default function RuleBuilderPage() {
                           type="button"
                           className="btn-icon"
                           style={{ width: '28px', height: '28px' }}
-                          title="Edit rule logic"
+                          title={t('rules.editRuleTitle')}
                           aria-label={`Edit rule ${rule.name}`}
                           onClick={() => navigate(`/rules/edit/${rule.id}`)}
                         >
@@ -125,11 +127,11 @@ export default function RuleBuilderPage() {
                       </span>
 
                       <span style={{ fontWeight: 800, color: 'var(--primary)' }}>IN</span>
-                      <span>{rule.inScope?.zone || 'Factory Wide'}</span>
+                      <span>{rule.inScope?.zone || t('common.operixPlant')}</span>
 
                       <span style={{ fontWeight: 800, color: 'var(--primary)' }}>THEN</span>
                       <span>
-                        {String(rule.severity || rule.ifDetection?.severity || 'medium').toUpperCase()} · {rule.notify ? 'Dispatch alerts' : 'Log only'}
+                        {tSeverity(rule.severity || rule.ifDetection?.severity || 'medium')} · {rule.notify ? t('rules.dispatchAlerts') : t('rules.logOnly')}
                       </span>
                     </div>
                   </div>
@@ -142,22 +144,22 @@ export default function RuleBuilderPage() {
           <div className="operix-card" style={{ height: 'fit-content' }}>
             <div className="card-header-flex">
               <div>
-                <h3 className="card-title">Rule evaluation & zones</h3>
-                <span className="card-subtitle">{factory?.name || 'Active Factory'}</span>
+                <h3 className="card-title">{t('rules.evalAndZones')}</h3>
+                <span className="card-subtitle">{factory?.name || t('common.operixPlant')}</span>
               </div>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('/rules/zones')}>
-                Zone Editor
+                {t('rules.zoneEditor')}
               </button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               <p style={{ margin: 0 }}>
-                Safety rules are evaluated automatically by the backend engine whenever Computer Vision events or sensor anomalies are ingested.
+                {t('rules.evalDesc')}
               </p>
               <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-card-subtle)', border: '1px solid var(--border-color)', display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '12px' }}>
                 <Info size={15} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span>
-                  Rules can target the entire factory, a specific sensor, or a monitoring zone UUID. Dedicated zone CRUD endpoints are not yet exposed by the backend API.
+                  {t('rules.zoneNote')}
                 </span>
               </div>
             </div>

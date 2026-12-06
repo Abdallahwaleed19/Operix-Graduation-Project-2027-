@@ -1,19 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import Logo from './Logo';
-
-const STATUS_STEPS = [
-  'Authenticating workspace session...',
-  'Syncing live camera & safety telemetry...',
-  'Workspace ready'
-];
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function LoginSplash({ user, onDone }) {
   const [stepIdx, setStepIdx] = useState(0);
   const [exiting, setExiting] = useState(false);
+  const { isArabic, tRole } = useLanguage();
+
+  const statusSteps = isArabic
+    ? [
+        'جارٍ توثيق جلسة مساحة العمل...',
+        'جارٍ مزامنة الكاميرات الحية وقياسات السلامة...',
+        'مساحة العمل جاهزة'
+      ]
+    : [
+        'Authenticating workspace session...',
+        'Syncing live camera & safety telemetry...',
+        'Workspace ready'
+      ];
 
   const fullName = user?.name || user?.full_name || 'Operator';
   const firstName = String(fullName).trim().split(/\s+/)[0] || 'Operator';
-  const roleLabel = user?.role || 'Workspace Member';
+  const roleLabel = tRole(user?.role || 'Workspace Member');
 
   useEffect(() => {
     const prefersReduced =
@@ -59,12 +67,12 @@ export default function LoginSplash({ user, onDone }) {
         </div>
 
         <div className="operix-splash-brand">
-          <span className="operix-splash-title">Operix</span>
-          <span className="operix-splash-badge">INDUSTRIAL AI</span>
+          <span className="operix-splash-title">{isArabic ? 'أوبيريكس' : 'Operix'}</span>
+          <span className="operix-splash-badge">{isArabic ? 'ذكاء صناعي' : 'INDUSTRIAL AI'}</span>
         </div>
 
         <div className="operix-splash-greeting">
-          Welcome back, <strong>{firstName}</strong>
+          {isArabic ? 'مرحبًا بعودتك، ' : 'Welcome back, '}<strong>{firstName}</strong>
         </div>
 
         <div className="operix-splash-role-pill">{roleLabel}</div>
@@ -73,7 +81,7 @@ export default function LoginSplash({ user, onDone }) {
           <div className="operix-splash-progress-fill" />
         </div>
 
-        <div className="operix-splash-status">{STATUS_STEPS[stepIdx]}</div>
+        <div className="operix-splash-status">{statusSteps[stepIdx]}</div>
       </div>
     </div>
   );

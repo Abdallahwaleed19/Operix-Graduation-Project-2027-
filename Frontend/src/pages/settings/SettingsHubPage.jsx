@@ -4,12 +4,14 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Users, Camera, Shield, Plus, ExternalLink, Activity, Sliders } from 'lucide-react';
 
 export default function SettingsHubPage() {
   const navigate = useNavigate();
   const { cameras, sensors, users, factory } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus, tRole } = useLanguage();
 
   const canManageDevices = hasPermission('device.manage');
   const canManageUsers = hasPermission('user.manage');
@@ -25,15 +27,15 @@ export default function SettingsHubPage() {
   return (
     <>
       <Navbar
-        title="Settings"
-        subtitle="Users, devices, and factory configuration"
+        title={t('settings.title')}
+        subtitle={t('settings.subtitle')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="settings"
-          title="Workspace & Hardware Administration"
-          description="Central hub for edge camera discovery, sensor calibration, RBAC memberships, and plant configuration."
+          title={t('settings.bannerTitle')}
+          description={t('settings.bannerDesc')}
         />
 
         {/* Quick Settings Subnav Grid */}
@@ -45,8 +47,8 @@ export default function SettingsHubPage() {
           >
             <Camera size={18} color="var(--primary)" />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13px' }}>Cameras</div>
-              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{cameras.length} registered</div>
+              <div style={{ fontWeight: 700, fontSize: '13px' }}>{t('settings.camerasCard')}</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{t('settings.registeredCount', { n: cameras.length })}</div>
             </div>
           </div>
 
@@ -57,8 +59,8 @@ export default function SettingsHubPage() {
           >
             <Activity size={18} color="var(--primary)" />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13px' }}>Sensors</div>
-              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{sensors.length} registered</div>
+              <div style={{ fontWeight: 700, fontSize: '13px' }}>{t('settings.sensorsCard')}</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{t('settings.registeredCount', { n: sensors.length })}</div>
             </div>
           </div>
 
@@ -70,8 +72,8 @@ export default function SettingsHubPage() {
             >
               <Users size={18} color="var(--primary)" />
               <div>
-                <div style={{ fontWeight: 700, fontSize: '13px' }}>Users & Roles</div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{users.length} team members</div>
+                <div style={{ fontWeight: 700, fontSize: '13px' }}>{t('settings.usersRolesCard')}</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{t('settings.membersCount', { n: users.length })}</div>
               </div>
             </div>
           )}
@@ -84,8 +86,8 @@ export default function SettingsHubPage() {
             >
               <Shield size={18} color="var(--primary)" />
               <div>
-                <div style={{ fontWeight: 700, fontSize: '13px' }}>Role Matrix</div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Permissions & RBAC</div>
+                <div style={{ fontWeight: 700, fontSize: '13px' }}>{t('settings.roleMatrixCard')}</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{t('settings.permissionsRbac')}</div>
               </div>
             </div>
           )}
@@ -98,8 +100,8 @@ export default function SettingsHubPage() {
             <div>
               <div className="card-header-flex">
                 <div>
-                  <h3 className="card-title">Users & permissions</h3>
-                  <p className="card-subtitle">Access to {factory?.name || 'your plant workspace'}</p>
+                  <h3 className="card-title">{t('settings.usersPermsTitle')}</h3>
+                  <p className="card-subtitle">{t('settings.accessTo', { factory: factory?.name || t('common.operixPlant') })}</p>
                 </div>
                 {canViewRoles && (
                   <button
@@ -107,14 +109,14 @@ export default function SettingsHubPage() {
                     className="btn btn-outline btn-sm"
                     onClick={() => navigate('/settings/users')}
                   >
-                    {canManageUsers ? 'Manage' : 'View'} <ExternalLink size={12} />
+                    {canManageUsers ? t('common.manage') : t('common.view')} <ExternalLink size={12} />
                   </button>
                 )}
               </div>
 
               {users.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
-                  <span>No team members returned for this factory.</span>
+                  <span>{t('settings.noMembersReturned')}</span>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.75rem' }}>
@@ -131,10 +133,10 @@ export default function SettingsHubPage() {
                     >
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{u.name}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{u.role}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{tRole(u.role)}</div>
                       </div>
                       <span className={`status-pill ${u.access === 'Active' ? 'online' : 'warning'}`}>
-                        <span className="badge-dot" /> {u.access || u.status}
+                        <span className="badge-dot" /> {tStatus(u.access || u.status)}
                       </span>
                     </div>
                   ))}
@@ -143,7 +145,7 @@ export default function SettingsHubPage() {
             </div>
 
             <div style={{ marginTop: '1.75rem', paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)', fontSize: '12px', color: 'var(--text-muted)' }}>
-              {users.length} member(s) · Role-based access control
+              {t('settings.rbacFooter', { n: users.length })}
             </div>
           </div>
 
@@ -152,8 +154,8 @@ export default function SettingsHubPage() {
             <div>
               <div className="card-header-flex">
                 <div>
-                  <h3 className="card-title">Cameras & sensors</h3>
-                  <p className="card-subtitle">Connected hardware inventory</p>
+                  <h3 className="card-title">{t('settings.camsSensorsTitle')}</h3>
+                  <p className="card-subtitle">{t('settings.connectedInventory')}</p>
                 </div>
                 <button
                   type="button"
@@ -161,42 +163,42 @@ export default function SettingsHubPage() {
                   onClick={() => navigate('/settings/factory')}
                 >
                   <Sliders size={12} />
-                  <span>{canManageFactory ? 'Factory Settings' : 'Factory Profile'}</span>
+                  <span>{t('settings.factorySettingsTitle')}</span>
                 </button>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '0.75rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>CCTV cameras</span>
+                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('monitoring.cctvCameras')}</span>
                     <span style={{ fontSize: '12.5px', color: onlineCctv > 0 ? '#10B981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span className="badge-dot" style={{ backgroundColor: onlineCctv > 0 ? '#10B981' : '#94A3B8' }} />
-                      {onlineCctv} online
+                      {onlineCctv} {t('common.online')}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{cctvList.length} registered</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{t('settings.registeredCount', { n: cctvList.length })}</div>
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>Thermal cameras</span>
+                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('monitoring.thermalCameras')}</span>
                     <span style={{ fontSize: '12.5px', color: onlineThermal > 0 ? '#10B981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span className="badge-dot" style={{ backgroundColor: onlineThermal > 0 ? '#10B981' : '#94A3B8' }} />
-                      {onlineThermal} online
+                      {onlineThermal} {t('common.online')}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{thermalList.length} registered</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{t('settings.registeredCount', { n: thermalList.length })}</div>
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>Temperature sensors</span>
+                    <span style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('monitoring.sensorsLabel')}</span>
                     <span style={{ fontSize: '12.5px', color: onlineSensors > 0 ? '#10B981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span className="badge-dot" style={{ backgroundColor: onlineSensors > 0 ? '#10B981' : '#94A3B8' }} />
-                      {onlineSensors} online · {Math.max(0, sensors.length - onlineSensors)} inactive
+                      {onlineSensors} {t('common.online')} · {Math.max(0, sensors.length - onlineSensors)} {t('common.inactive')}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{sensors.length} registered</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{t('settings.registeredCount', { n: sensors.length })}</div>
                 </div>
               </div>
             </div>
@@ -209,12 +211,12 @@ export default function SettingsHubPage() {
                   onClick={() => navigate('/settings/cameras/edit/new')}
                 >
                   <Plus size={13} />
-                  <span>Register camera</span>
+                  <span>{t('monitoring.registerCamera')}</span>
                 </button>
               ) : (
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Read-only hardware inventory</span>
               )}
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{factory?.name || 'Factory'}</span>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{factory?.name || t('common.operixPlant')}</span>
             </div>
           </div>
         </div>

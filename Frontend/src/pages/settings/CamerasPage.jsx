@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Camera, AlertCircle, Wifi, Server, RefreshCw, CheckCircle2, AlertTriangle, Trash2 } from 'lucide-react';
 import cameraService from '../../services/cameraService';
@@ -11,6 +12,7 @@ import discoveryService from '../../services/discoveryService';
 export default function CamerasPage() {
   const { cameras, sensors, toggleCamera, refreshData } = useData();
   const { hasPermission, isAdmin } = useAuth();
+  const { t, tStatus, isArabic } = useLanguage();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
@@ -206,10 +208,10 @@ export default function CamerasPage() {
   return (
     <>
       <Navbar
-        title="Cameras"
-        subtitle="Register, edit, and enable or disable factory cameras"
+        title={t('settings.camerasCard')}
+        subtitle={t('settings.camerasTitle')}
         backTo="/settings"
-        backLabel="Back to Settings"
+        backLabel={t('common.backToSettings')}
         rightActions={
           canManageDevices && (
             <button
@@ -218,7 +220,7 @@ export default function CamerasPage() {
               onClick={() => navigate('/settings/cameras/edit/new')}
             >
               <Plus size={15} />
-              <span>Add camera</span>
+              <span>{t('settings.addCamera')}</span>
             </button>
           )
         }
@@ -228,8 +230,8 @@ export default function CamerasPage() {
         <IndustrialPageBanner
           theme="settings"
           compact
-          title="Camera Fleet & Edge Discovery"
-          description="Manage WebRTC RTSP sources, auto-pair Edge Agents, and review ONVIF camera discovery."
+          title={t('settings.camerasTitle')}
+          description={isArabic ? 'إدارة بث WebRTC RTSP وإقران وكلاء الحافة ومراجعة الكاميرات المكتشفة عبر ONVIF.' : 'Manage WebRTC RTSP sources, auto-pair Edge Agents, and review ONVIF camera discovery.'}
         />
 
         {actionError && (
@@ -243,14 +245,14 @@ export default function CamerasPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
           <div className="tab-pills">
             <button type="button" className="tab-pill-btn active">
-              Cameras · {cameras.length}
+              {t('settings.camerasCard')} · {cameras.length}
             </button>
             <button
               type="button"
               className="tab-pill-btn"
               onClick={() => navigate('/settings/sensors')}
             >
-              Sensors · {sensors.length}
+              {t('settings.sensorsCard')} · {sensors.length}
             </button>
           </div>
 
@@ -259,7 +261,7 @@ export default function CamerasPage() {
             <input
               type="text"
               className="form-control"
-              placeholder="Search cameras..."
+              placeholder={t('settings.searchCameras')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -272,11 +274,11 @@ export default function CamerasPage() {
             <div className="empty-state-box" style={{ padding: '3rem 1.5rem' }}>
               <Camera size={28} color="var(--text-light)" />
               <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                {cameras.length === 0 ? 'No cameras registered in database yet.' : 'No cameras match your search.'}
+                {cameras.length === 0 ? t('monitoring.noCamerasYet') : t('incidents.noMatching')}
               </span>
               {cameras.length === 0 && canManageDevices && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/settings/cameras/edit/new')}>
-                  <Plus size={14} /> Add first camera
+                  <Plus size={14} /> {t('settings.addCamera')}
                 </button>
               )}
             </div>
@@ -285,12 +287,12 @@ export default function CamerasPage() {
               <table className="operix-table">
                 <thead>
                   <tr>
-                    <th>Camera</th>
-                    <th>Type</th>
-                    <th>Network (IP / MAC)</th>
-                    <th>Location</th>
-                    <th>Status</th>
-                    {canManageDevices && <th style={{ textAlign: 'right' }}>Actions</th>}
+                    <th>{t('analytics.colCamera')}</th>
+                    <th>{isArabic ? 'النوع' : 'Type'}</th>
+                    <th>{isArabic ? 'الشبكة (IP / MAC)' : 'Network (IP / MAC)'}</th>
+                    <th>{isArabic ? 'الموقع' : 'Location'}</th>
+                    <th>{t('common.status')}</th>
+                    {canManageDevices && <th style={{ textAlign: 'end' }}>{t('common.actions')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -311,16 +313,16 @@ export default function CamerasPage() {
                           <div style={{ color: 'var(--text-muted)' }}>{cam.mac_address || 'MAC unknown'}</div>
                         </td>
                         <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {cam.location || 'Factory Floor'}
+                          {cam.location || t('common.factoryFloor')}
                         </td>
                         <td>
                           <span className={`status-pill ${statusClass}`} style={{ whiteSpace: 'nowrap' }}>
                             <span className="badge-dot" />
-                            {cam.status}
+                            {tStatus(cam.status)}
                           </span>
                         </td>
                         {canManageDevices && (
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <td style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                             <div style={{ display: 'inline-flex', gap: '8px' }}>
                               <button
                                 type="button"
@@ -328,21 +330,21 @@ export default function CamerasPage() {
                                 disabled={testingCamId === cam.id}
                                 onClick={() => handleTestConnection(cam.id)}
                               >
-                                {testingCamId === cam.id ? 'Testing...' : 'Test'}
+                                {testingCamId === cam.id ? (isArabic ? 'جارٍ الفحص...' : 'Testing...') : (isArabic ? 'فحص' : 'Test')}
                               </button>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
                                 onClick={() => navigate(`/settings/cameras/edit/${cam.id}`)}
                               >
-                                Edit
+                                {t('common.edit')}
                               </button>
                               <button
                                 type="button"
                                 className={isDisabled ? 'btn btn-secondary btn-sm' : 'btn btn-danger-outline btn-sm'}
                                 onClick={() => handleToggle(cam.id)}
                               >
-                                {isDisabled ? 'Enable' : 'Disable'}
+                                {isDisabled ? t('common.enable') : t('common.disable')}
                               </button>
                             </div>
                           </td>

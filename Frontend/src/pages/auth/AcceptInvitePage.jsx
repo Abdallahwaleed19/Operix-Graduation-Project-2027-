@@ -3,10 +3,12 @@ import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle, KeyRound } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../../components/common/Logo';
 
 export default function AcceptInvitePage() {
   const [searchParams] = useSearchParams();
+  const { t } = useLanguage();
   const [token, setToken] = useState(searchParams.get('token') || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -45,19 +47,19 @@ export default function AcceptInvitePage() {
 
   return (
     <AuthLayout
-      badge="TEAM INVITATION"
-      title="Activate your Operix account."
-      subtitle="Set your personal password to complete your factory invitation and start monitoring."
+      badge={t('auth.invite.badge')}
+      title={t('auth.invite.title')}
+      subtitle={t('auth.invite.subtitle')}
       type="forgot"
     >
       <div className="auth-card" style={{ maxWidth: '420px', width: '100%' }}>
         <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
           <Logo />
           <h2 style={{ marginTop: '1rem', fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Accept Invitation
+            {t('auth.invite.heading')}
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Choose a password for your account
+            {t('auth.invite.subheading')}
           </p>
         </div>
 
@@ -65,13 +67,13 @@ export default function AcceptInvitePage() {
           <div style={{ textAlign: 'center', padding: '1rem 0' }}>
             <CheckCircle size={44} color="#16a34a" style={{ margin: '0 auto 0.75rem' }} />
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Account Activated
+              {t('auth.invite.activatedHeading')}
             </h3>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0.5rem 0 1.25rem' }}>
-              {successData.message || 'Your account is now active.'}
+              {successData.message || t('auth.invite.activatedHeading')}
             </p>
             <Link to="/login" className="btn btn-primary" style={{ width: '100%', display: 'inline-block', textAlign: 'center' }}>
-              Sign in to Operix
+              {t('auth.invite.signInOperix')}
             </Link>
           </div>
         ) : (
@@ -149,12 +151,12 @@ export default function AcceptInvitePage() {
             </div>
 
             <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={isLoading}>
-              {isLoading ? 'Activating...' : 'Activate Account'}
+              {isLoading ? t('auth.invite.activating') : t('auth.invite.activateBtn')}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '13px' }}>
               <Link to="/login" style={{ color: 'var(--accent-primary)' }}>
-                Back to Sign in
+                {t('common.backToSignIn')}
               </Link>
             </div>
           </form>

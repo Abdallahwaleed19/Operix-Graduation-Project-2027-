@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { userService } from '../../services';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Shield, Building, KeyRound } from 'lucide-react';
@@ -10,6 +11,7 @@ import { ArrowLeft, Check, Shield, Building, KeyRound } from 'lucide-react';
 export default function ProfilePage() {
   const { currentUser, role, logout, updateUserProfile, isAdmin } = useAuth();
   const { factory } = useData();
+  const { t, tStatus, tRole, isArabic } = useLanguage();
   const navigate = useNavigate();
 
   const user = currentUser || {
@@ -66,12 +68,12 @@ export default function ProfilePage() {
   return (
     <>
       <Navbar
-        title="Profile"
-        subtitle="Account identity, factory membership, and authorized permissions"
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
         rightActions={
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/')}>
-            <ArrowLeft size={14} />
-            <span>Back to dashboard</span>
+            <ArrowLeft size={14} className="rtl-flip-icon" />
+            <span>{t('common.backToDashboard')}</span>
           </button>
         }
       />
@@ -80,8 +82,8 @@ export default function ProfilePage() {
         <IndustrialPageBanner
           theme="profile"
           compact
-          title={user.name || 'Operator Profile'}
-          description="Active workspace identity, assigned factory membership, and backend-enforced permissions."
+          title={user.name || t('profile.title')}
+          description={t('profile.bannerDesc')}
         />
 
         <div className="grid-2col-settings">
@@ -117,28 +119,28 @@ export default function ProfilePage() {
               <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
                 <span className="status-pill neutral" style={{ fontSize: '12px' }}>
                   <Shield size={12} color="var(--primary)" />
-                  {user.role || role}
+                  {tRole(user.role || role)}
                 </span>
                 <span className="status-pill online" style={{ fontSize: '12px' }}>
                   <span className="badge-dot" />
-                  {user.status || 'Active'}
+                  {tStatus(user.status || 'Active')}
                 </span>
               </div>
 
               <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem', textAlign: 'start', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Factory</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('profile.factoryLabel')}</span>
                   <span style={{ fontWeight: 600 }}>{user.factory || factory?.name || '—'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Timezone</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('profile.timezoneLabel')}</span>
                   <span style={{ fontWeight: 600 }}>{factory?.timezone || user.timezone || 'UTC'}</span>
                 </div>
               </div>
 
               <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={handleSignOut}>
-                  Sign out
+                  {t('common.signOut')}
                 </button>
               </div>
             </div>
@@ -146,7 +148,7 @@ export default function ProfilePage() {
             {/* Factory memberships */}
             <div className="operix-card">
               <h4 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '1rem' }}>
-                Factory memberships
+                {t('profile.membershipsTitle')}
               </h4>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -158,13 +160,13 @@ export default function ProfilePage() {
                       </div>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{m.factory}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{m.role}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{tRole(m.role)}</div>
                       </div>
                     </div>
 
                     <span className={`status-pill ${m.status === 'Active' ? 'online' : 'warning'}`}>
                       <span className="badge-dot" />
-                      {m.status}
+                      {tStatus(m.status)}
                     </span>
                   </div>
                 ))}
@@ -176,15 +178,15 @@ export default function ProfilePage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="operix-card">
               <div className="card-header-flex">
-                <h3 className="card-title">Personal information</h3>
+                <h3 className="card-title">{isArabic ? 'المعلومات الشخصية' : 'Personal information'}</h3>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setIsEditing(!isEditing)}>
-                  {isEditing ? 'Cancel' : 'Edit display name'}
+                  {isEditing ? t('common.cancel') : t('profile.editName')}
                 </button>
               </div>
 
               <div className="form-grid-2">
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Full name</label>
+                  <label className="form-label">{t('auth.register.fullName')}</label>
                   <input
                     type="text"
                     className="form-control"
@@ -195,28 +197,28 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Work email</label>
+                  <label className="form-label">{t('auth.workEmail')}</label>
                   <input type="email" className="form-control" value={user.email} disabled />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Role code</label>
+                  <label className="form-label">{isArabic ? 'رمز الدور' : 'Role code'}</label>
                   <input type="text" className="form-control font-mono" value={user.role_code || user.role || '—'} disabled />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Admin access</label>
-                  <input type="text" className="form-control" value={isAdmin ? 'Factory Admin' : 'Standard'} disabled />
+                  <label className="form-label">{isArabic ? 'مستوى الوصول' : 'Admin access'}</label>
+                  <input type="text" className="form-control" value={isAdmin ? tRole('Administrator') : (isArabic ? 'قياسي' : 'Standard')} disabled />
                 </div>
               </div>
 
               {isEditing && (
                 <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    Updates local session display name.
+                    {isArabic ? 'يحدث الاسم الظاهر للجلسة الحالية.' : 'Updates local session display name.'}
                   </span>
                   <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveProfile}>
-                    Save display name
+                    {t('profile.saveName')}
                   </button>
                 </div>
               )}
@@ -226,12 +228,12 @@ export default function ProfilePage() {
             <div className="operix-card">
               <div className="card-header-flex">
                 <div>
-                  <h3 className="card-title">Role & permissions</h3>
-                  <p className="card-subtitle">Authorized capabilities for {user.factory || factory?.name || 'your factory'}</p>
+                  <h3 className="card-title">{t('profile.permissionsTitle')}</h3>
+                  <p className="card-subtitle">{t('settings.accessTo', { factory: user.factory || factory?.name || t('common.operixPlant') })}</p>
                 </div>
                 <span className="status-pill neutral">
                   <Shield size={13} color="var(--primary)" />
-                  {user.role || role}
+                  {tRole(user.role || role)}
                 </span>
               </div>
 
@@ -251,19 +253,19 @@ export default function ProfilePage() {
                 </div>
               ) : (
                 <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-                  Permissions are enforced server-side according to your {user.role || role} membership.
+                  {isArabic ? 'تُفرض الصلاحيات من الخادم وفقًا لدورك.' : `Permissions are enforced server-side according to your ${user.role || role} membership.`}
                 </div>
               )}
             </div>
 
             {/* Security */}
             <div className="operix-card">
-              <h3 className="card-title" style={{ marginBottom: '1rem' }}>Security</h3>
+              <h3 className="card-title" style={{ marginBottom: '1rem' }}>{isArabic ? 'الأمان' : 'Security'}</h3>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Password recovery</div>
+                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{isArabic ? 'استعادة كلمة المرور' : 'Password recovery'}</div>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Request a one-time password reset token to your work email
+                    {isArabic ? 'اطلب رمز إعادة تعيين لمرة واحدة إلى بريدك المهني' : 'Request a one-time password reset token to your work email'}
                   </div>
                 </div>
                 <button
@@ -272,7 +274,7 @@ export default function ProfilePage() {
                   onClick={() => navigate('/forgot-password')}
                 >
                   <KeyRound size={14} />
-                  <span>Reset password</span>
+                  <span>{t('auth.reset.submitBtn')}</span>
                 </button>
               </div>
             </div>

@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Check, AlertCircle, Info } from 'lucide-react';
 
 const TIMEZONE_OPTIONS = [
@@ -17,6 +18,7 @@ const TIMEZONE_OPTIONS = [
 export default function FactorySettingsPage() {
   const { factory, updateFactorySettings } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus } = useLanguage();
   const canManageFactory = hasPermission('factory.manage');
 
   const [factoryName, setFactoryName] = useState(factory.name || '');
@@ -56,15 +58,15 @@ export default function FactorySettingsPage() {
   return (
     <>
       <Navbar
-        title="Factory Settings"
-        subtitle="Plant profile, timezone, and evidence retention policy"
+        title={t('settings.factorySettingsTitle')}
+        subtitle={t('settings.factoryBannerDesc')}
         backTo="/settings"
-        backLabel="Back to Settings"
+        backLabel={t('common.backToSettings')}
         rightActions={
           canManageFactory && (
             <button type="button" disabled={saving} className="btn btn-primary btn-sm" onClick={handleSaveChanges}>
               <Check size={14} />
-              <span>{saving ? 'Saving...' : 'Save changes'}</span>
+              <span>{saving ? t('common.saving') : t('common.saveChanges')}</span>
             </button>
           )
         }
@@ -74,14 +76,14 @@ export default function FactorySettingsPage() {
         <IndustrialPageBanner
           theme="settings"
           compact
-          title="Factory Configuration & Retention"
-          description="Manage tenant identity, operational timezone, and incident evidence retention window."
+          title={t('settings.factoryBannerTitle')}
+          description={t('settings.factoryBannerDesc')}
         />
 
         {isSaved && (
           <div className="inline-feedback-banner success">
             <Check size={16} />
-            <span>Factory configuration updated successfully.</span>
+            <span>{t('settings.configUpdated')}</span>
           </div>
         )}
         {errorMsg && (
@@ -94,14 +96,14 @@ export default function FactorySettingsPage() {
         <div className="grid-2col-settings">
           {/* Plant Profile */}
           <form onSubmit={handleSaveChanges} className="operix-card">
-            <h3 className="card-title">Plant profile</h3>
+            <h3 className="card-title">{t('settings.plantProfile')}</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.5rem' }}>
               Persisted via /api/v1/factories/current
             </p>
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label className="form-label">Factory name</label>
+                <label className="form-label">{t('settings.factoryName')}</label>
                 <input
                   type="text"
                   className="form-control"
@@ -113,7 +115,7 @@ export default function FactorySettingsPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Slug (read-only)</label>
+                <label className="form-label">{t('settings.slugReadOnly')}</label>
                 <input
                   type="text"
                   className="form-control font-mono"
@@ -123,7 +125,7 @@ export default function FactorySettingsPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Timezone</label>
+                <label className="form-label">{t('settings.timezone')}</label>
                 <select
                   className="form-control form-select"
                   value={TIMEZONE_OPTIONS.includes(timezone) ? timezone : 'UTC'}
@@ -137,7 +139,7 @@ export default function FactorySettingsPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Evidence retention (days)</label>
+                <label className="form-label">{t('settings.retentionDays')}</label>
                 <input
                   type="number"
                   min="1"
@@ -152,9 +154,9 @@ export default function FactorySettingsPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Factory status</span>
+                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{t('settings.factoryStatus')}</span>
                 <span className="status-pill online">
-                  <span className="badge-dot" /> {factory.status || 'Active'}
+                  <span className="badge-dot" /> {tStatus(factory.status || 'Active')}
                 </span>
               </div>
               {!canManageFactory && (

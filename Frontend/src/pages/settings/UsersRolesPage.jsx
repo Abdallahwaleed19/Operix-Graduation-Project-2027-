@@ -4,6 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { userService } from '../../services';
 import { isMockEnabled } from '../../services/apiClient';
 import { Plus, UserPlus, Trash2, Check, XCircle, AlertCircle, CheckCircle2, Users } from 'lucide-react';
@@ -11,6 +12,7 @@ import { Plus, UserPlus, Trash2, Check, XCircle, AlertCircle, CheckCircle2, User
 export default function UsersRolesPage() {
   const { users, factory, toggleUserAccess, inviteUser, updateUserRole, deleteUser } = useData();
   const { hasPermission, isAdmin, isManager, currentUser } = useAuth();
+  const { t, tStatus, tRole, isArabic } = useLanguage();
 
   const canManageUsers = hasPermission('user.manage');
 
@@ -95,10 +97,10 @@ export default function UsersRolesPage() {
   return (
     <>
       <Navbar
-        title="Users & Roles"
-        subtitle={`Manage members and access for ${factory?.name || 'your factory'}`}
+        title={t('settings.usersRolesCard')}
+        subtitle={t('settings.accessTo', { factory: factory?.name || t('common.operixPlant') })}
         backTo="/settings"
-        backLabel="Back to Settings"
+        backLabel={t('common.backToSettings')}
         rightActions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {isMockEnabled('users') && (
@@ -111,7 +113,7 @@ export default function UsersRolesPage() {
                 onClick={() => document.getElementById('invite-email-input')?.focus()}
               >
                 <Plus size={15} />
-                <span>Invite user</span>
+                <span>{t('settings.inviteUser')}</span>
               </button>
             )}
           </div>
@@ -122,8 +124,8 @@ export default function UsersRolesPage() {
         <IndustrialPageBanner
           theme="settings"
           compact
-          title="Users & Role Memberships"
-          description="Approve pending registrations, issue factory invitations, and manage role-based permissions."
+          title={t('settings.usersRolesCard')}
+          description={isArabic ? 'اعتماد طلبات التسجيل المعلقة، إرسال دعوات المصنع، وإدارة الصلاحيات.' : 'Approve pending registrations, issue factory invitations, and manage role-based permissions.'}
         />
 
         {actionError && (

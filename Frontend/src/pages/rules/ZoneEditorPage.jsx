@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Info } from 'lucide-react';
 
 export default function ZoneEditorPage() {
   const { cameras } = useData();
+  const { t, isArabic } = useLanguage();
   const [activeTool, setActiveTool] = useState('Draw polygon');
   const [selectedCamera, setSelectedCamera] = useState(cameras[0]?.name || '');
   const [zoneName, setZoneName] = useState('Restricted Zone');
@@ -52,44 +54,50 @@ export default function ZoneEditorPage() {
   return (
     <>
       <Navbar
-        title="Zone Editor"
-        subtitle="Camera geofence polygon calibration preview"
+        title={t('rules.zonesPage.title')}
+        subtitle={t('rules.zonesPage.subtitle')}
         backTo="/rules"
-        backLabel="Back to Rules"
+        backLabel={t('common.backToRules')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="rules"
           compact
-          title="Geofence Zone Calibration"
-          description="Interactive camera polygon boundary preview for restricted plant zones."
+          title={t('rules.zonesPage.bannerTitle')}
+          description={t('rules.zonesPage.bannerDesc')}
         />
 
         <div className="inline-feedback-banner" style={{ backgroundColor: 'var(--warning-bg)', borderColor: 'var(--warning-border)', color: 'var(--warning-text)' }}>
           <Info size={16} />
           <span>
-            Monitoring zone persistence API (<code>/api/v1/zones</code>) is not yet available on the backend. Polygon calibration here is a local preview only.
+            {isArabic
+              ? 'واجهة حفظ المناطق الدائمة (/api/v1/zones) قيد التطوير في الخادم. المعايرة هنا للمعاينة المحلية فقط.'
+              : <>Monitoring zone persistence API (<code>/api/v1/zones</code>) is not yet available on the backend. Polygon calibration here is a local preview only.</>}
           </span>
         </div>
 
         <div className="grid-2col-settings">
           <div className="operix-card">
-            <h3 className="card-title">Camera frame canvas</h3>
+            <h3 className="card-title">{t('rules.zonesPage.canvasTitle')}</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>
-              Draw or adjust polygon vertices
+              {t('rules.zonesPage.canvasSub')}
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
               <div className="tab-pills">
-                {['Draw polygon', 'Move point', 'Delete point'].map((tool) => (
+                {[
+                  { key: 'Draw polygon', label: isArabic ? 'رسم مضلع' : 'Draw polygon' },
+                  { key: 'Move point', label: isArabic ? 'تحريك نقطة' : 'Move point' },
+                  { key: 'Delete point', label: isArabic ? 'حذف نقطة' : 'Delete point' }
+                ].map((tool) => (
                   <button
-                    key={tool}
+                    key={tool.key}
                     type="button"
-                    className={`tab-pill-btn ${activeTool === tool ? 'active' : ''}`}
-                    onClick={() => setActiveTool(tool)}
+                    className={`tab-pill-btn ${activeTool === tool.key ? 'active' : ''}`}
+                    onClick={() => setActiveTool(tool.key)}
                   >
-                    {tool}
+                    {tool.label}
                   </button>
                 ))}
               </div>
@@ -153,26 +161,26 @@ export default function ZoneEditorPage() {
           </div>
 
           <div className="operix-card" style={{ height: 'fit-content' }}>
-            <h3 className="card-title">Zone properties</h3>
-            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>Polygon metadata</p>
+            <h3 className="card-title">{t('rules.zonesPage.zonePropsTitle')}</h3>
+            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>{t('rules.zonesPage.zonePropsSub')}</p>
 
             <div className="form-group">
-              <label className="form-label">Zone name</label>
+              <label className="form-label">{t('rules.zonesPage.zoneName')}</label>
               <input type="text" className="form-control" value={zoneName} onChange={(e) => setZoneName(e.target.value)} />
             </div>
 
             <div className="form-group">
-              <label className="form-label">Zone type</label>
+              <label className="form-label">{t('rules.zonesPage.zoneType')}</label>
               <select className="form-control form-select" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
-                <option value="restricted">Restricted</option>
-                <option value="ppe_required">PPE Required</option>
-                <option value="monitored">Monitored</option>
+                <option value="restricted">{isArabic ? 'منطقة مقيدة' : 'Restricted'}</option>
+                <option value="ppe_required">{isArabic ? 'تتطلب معدات الوقاية' : 'PPE Required'}</option>
+                <option value="monitored">{isArabic ? 'منطقة مراقبة' : 'Monitored'}</option>
               </select>
             </div>
 
             <div style={{ fontSize: '13px', display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Vertices</span>
-              <strong>{points.length} points</strong>
+              <span style={{ color: 'var(--text-muted)' }}>{t('rules.zonesPage.vertices')}</span>
+              <strong>{t('rules.zonesPage.pointsCount', { n: points.length })}</strong>
             </div>
           </div>
         </div>

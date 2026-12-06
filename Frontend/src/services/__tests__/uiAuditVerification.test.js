@@ -169,6 +169,31 @@ async function runTests() {
   const monSrc = fs.readFileSync('src/pages/monitoring/LiveMonitoringPage.jsx', 'utf-8');
   assert(camCardSrc.includes('WebRTCPlayer') && monSrc.includes('cameraUuid={cam.id}'), 'Live WebRTC camera streaming is preserved');
 
+  // 9. Gemini Industrial Page Backgrounds, Animations & Arabic/English Switcher Checks
+  const bgAssets = [
+    'public/backgrounds/auth.jpg',
+    'public/backgrounds/dashboard.jpg',
+    'public/backgrounds/monitoring.jpg',
+    'public/backgrounds/incidents.jpg',
+    'public/backgrounds/assistant.jpg',
+    'public/backgrounds/thermal.jpg',
+    'public/backgrounds/rules.jpg'
+  ];
+  for (const bg of bgAssets) {
+    assert(fs.existsSync(bg) && fs.statSync(bg).size > 50000, `Gemini industrial background ${bg} exists and is non-empty`);
+  }
+
+  assert(fs.existsSync('src/config/pageBackgrounds.js'), 'Route-aware pageBackgrounds config exists');
+  assert(fs.existsSync('src/context/LanguageContext.jsx') && fs.existsSync('src/i18n/translations.js'), 'Bilingual LanguageContext & translations dictionary exist');
+  assert(appLayoutSrc.includes('page-ambient-backdrop') && appLayoutSrc.includes('getBackgroundForPathname'), 'AppLayout applies content-matched Gemini backdrop per route');
+
+  const bannerSrc = fs.readFileSync('src/components/common/IndustrialPageBanner.jsx', 'utf-8');
+  assert(bannerSrc.includes('industrial-banner-photo') && bannerSrc.includes('getBackgroundForTheme'), 'IndustrialPageBanner renders page-matched Gemini imagery');
+
+  const authLayoutSrc = fs.readFileSync('src/components/layout/AuthLayout.jsx', 'utf-8');
+  assert(navbarSrc.includes('toggleLanguage') && authLayoutSrc.includes('toggleLanguage'), 'Navbar and AuthLayout include Arabic/English language switch button');
+  assert(globalCss.includes('bg-ambient-drift'), 'global.css defines ambient background animation keyframes');
+
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed} | PASSED: ${passed} | FAILED: ${failed}`);
   console.log(`========================================`);

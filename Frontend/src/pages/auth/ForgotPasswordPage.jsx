@@ -3,6 +3,7 @@ import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle, ArrowRight, AlertCircle } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../../components/common/Logo';
 
 export default function ForgotPasswordPage() {
@@ -12,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,9 +36,9 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      badge="ACCOUNT RECOVERY"
-      title="Reset your password in a minute."
-      subtitle="We send a one-time link to your work email so you can choose a new password and get back to monitoring."
+      badge={t('auth.forgot.badge')}
+      title={t('auth.forgot.title')}
+      subtitle={t('auth.forgot.subtitle')}
       type="forgot"
     >
       <div style={{ width: '100%', maxWidth: '440px' }}>
@@ -46,10 +48,10 @@ export default function ForgotPasswordPage() {
               <Logo size={46} showText={true} />
             </div>
             <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '6px' }}>
-              Forgot your password?
+              {t('auth.forgot.heading')}
             </h2>
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>
-              Enter your work email and we'll send you a reset link.
+              {t('auth.forgot.subheading')}
             </p>
           </div>
 
@@ -87,10 +89,12 @@ export default function ForgotPasswordPage() {
                 <CheckCircle size={26} />
               </div>
               <h3 style={{ fontSize: '17px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                Reset instructions generated
+                {t('auth.forgot.sentHeading')}
               </h3>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
-                If an account exists for <strong>{email}</strong>, a password reset token has been created.
+                {isArabic
+                  ? <>إذا كان هناك حساب مسجل لـ <strong>{email}</strong> فقد تم إنشاء رمز إعادة تعيين كلمة المرور.</>
+                  : <>If an account exists for <strong>{email}</strong>, a password reset token has been created.</>}
               </p>
 
               {/* Dev Token Simulation Helper */}
@@ -100,12 +104,12 @@ export default function ForgotPasswordPage() {
                   border: '1px dashed var(--primary)',
                   borderRadius: '8px',
                   padding: '12px',
-                  textAlign: 'left',
+                  textAlign: 'start',
                   marginBottom: '1.25rem',
                   fontSize: '12px'
                 }}>
                   <div style={{ fontWeight: 700, color: 'var(--primary)', marginBottom: '4px' }}>
-                    Mock Mode · Simulated Reset Token:
+                    {t('common.mockMode')} · Simulated Reset Token:
                   </div>
                   <div style={{ fontFamily: 'monospace', backgroundColor: 'var(--bg-card)', padding: '6px 8px', borderRadius: '4px', wordBreak: 'break-all' }}>
                     {testToken}
@@ -116,25 +120,25 @@ export default function ForgotPasswordPage() {
                     onClick={() => navigate(`/reset-password?token=${testToken}`)}
                     style={{ marginTop: '8px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
-                    <span>Proceed to Reset Password</span>
-                    <ArrowRight size={14} />
+                    <span>{t('auth.forgot.proceedReset')}</span>
+                    <ArrowRight size={14} className="rtl-flip-icon" />
                   </button>
                 </div>
               )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <Link to="/reset-password" className="btn btn-secondary" style={{ width: '100%', fontSize: '13px' }}>
-                  Enter token manually
+                  {t('auth.forgot.enterTokenManually')}
                 </Link>
                 <Link to="/login" style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '6px' }}>
-                  Back to sign in
+                  {t('common.backToSignIn')}
                 </Link>
               </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
               <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-                <label className="form-label">Work email</label>
+                <label className="form-label">{t('auth.workEmail')}</label>
                 <div className="input-with-icon">
                   <Mail size={16} />
                   <input
@@ -154,7 +158,7 @@ export default function ForgotPasswordPage() {
                 className="btn btn-primary"
                 style={{ width: '100%', padding: '0.75rem', fontSize: '14px', borderRadius: '8px' }}
               >
-                {isLoading ? 'Processing...' : 'Send reset link'}
+                {isLoading ? t('auth.forgot.processing') : t('auth.forgot.sendBtn')}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
@@ -169,8 +173,8 @@ export default function ForgotPasswordPage() {
                     fontWeight: 600
                   }}
                 >
-                  <ArrowLeft size={14} />
-                  Back to sign in
+                  <ArrowLeft size={14} className="rtl-flip-icon" />
+                  {t('common.backToSignIn')}
                 </Link>
               </div>
             </form>

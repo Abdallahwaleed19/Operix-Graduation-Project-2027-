@@ -1,19 +1,23 @@
 import React from 'react';
-import { Eye, ShieldCheck, BellRing, UserCheck, Sliders, PlayCircle, KeyRound, Mail } from 'lucide-react';
+import { Eye, ShieldCheck, BellRing, UserCheck, PlayCircle, KeyRound, Mail, Sun, Moon, Globe } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { Sun, Moon } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../common/Logo';
 
 export default function AuthLayout({
-  badge = 'AI-POWERED INDUSTRIAL VISION',
-  title = 'Safer factory floors, detected in real time.',
-  subtitle = 'Operix watches every camera feed, flags PPE and restricted-zone violations, keeps the evidence and alerts the right people.',
+  badge,
+  title,
+  subtitle,
   type = 'login', // 'login' | 'register' | 'forgot' | 'verify'
   children
 }) {
   const { isDark, toggleTheme } = useTheme();
+  const { t, toggleLanguage } = useLanguage();
 
-  // Choose feature cards based on the screen type
+  const resolvedBadge = badge || t('auth.loginBadge');
+  const resolvedTitle = title || t('auth.loginTitle');
+  const resolvedSubtitle = subtitle || t('auth.loginSubtitle');
+
   const renderFeatures = () => {
     if (type === 'register') {
       return (
@@ -23,8 +27,8 @@ export default function AuthLayout({
               <UserCheck size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Create your account</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Use your work email and a strong password</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.regStep1Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.regStep1Desc')}</div>
             </div>
           </div>
 
@@ -33,8 +37,8 @@ export default function AuthLayout({
               <ShieldCheck size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Choose your role</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Permissions follow your authorized role inside the factory</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.regStep2Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.regStep2Desc')}</div>
             </div>
           </div>
 
@@ -43,8 +47,8 @@ export default function AuthLayout({
               <PlayCircle size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Start monitoring</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Once your factory admin activates your membership</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.regStep3Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.regStep3Desc')}</div>
             </div>
           </div>
         </div>
@@ -54,33 +58,33 @@ export default function AuthLayout({
     if (type === 'forgot') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <Mail size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Enter your work email</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>We send a one-time reset link</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.forgotStep1Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.forgotStep1Desc')}</div>
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <KeyRound size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Open the link</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>It works once and expires shortly</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.forgotStep2Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.forgotStep2Desc')}</div>
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <ShieldCheck size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Choose a new password</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Then sign in as usual</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.forgotStep3Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.forgotStep3Desc')}</div>
             </div>
           </div>
         </div>
@@ -90,33 +94,33 @@ export default function AuthLayout({
     if (type === 'verify') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <Mail size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Verify your email</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Open the link we sent to your inbox</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.verifyStep1Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.verifyStep1Desc')}</div>
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <ShieldCheck size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Wait for approval</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Your factory admin activates your membership</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.verifyStep2Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.verifyStep2Desc')}</div>
             </div>
           </div>
 
-          <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+          <div className="operix-card auth-feature-card">
             <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
               <PlayCircle size={18} color="var(--primary)" />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Start monitoring</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Dashboards unlock once you are active</div>
+              <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.verifyStep3Title')}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.verifyStep3Desc')}</div>
             </div>
           </div>
         </div>
@@ -126,33 +130,33 @@ export default function AuthLayout({
     // Default Login Features
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+        <div className="operix-card auth-feature-card">
           <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
             <Eye size={18} color="var(--primary)" />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Continuous detection</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>RTSP streams analysed for people, PPE and tracking</div>
+            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.continuousTitle')}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.continuousDesc')}</div>
           </div>
         </div>
 
-        <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+        <div className="operix-card auth-feature-card">
           <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
             <ShieldCheck size={18} color="var(--primary)" />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Incident & evidence</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Every violation stored with image or clip evidence</div>
+            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.evidenceTitle')}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.evidenceDesc')}</div>
           </div>
         </div>
 
-        <div className="operix-card" style={{ padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center' }}>
+        <div className="operix-card auth-feature-card">
           <div className="btn-icon" style={{ backgroundColor: 'var(--bg-active-nav)', border: 'none' }}>
             <BellRing size={18} color="var(--primary)" />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Instant alerts</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Dashboard and configured channels, with no delay</div>
+            <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{t('auth.features.alertsTitle')}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('auth.features.alertsDesc')}</div>
           </div>
         </div>
       </div>
@@ -161,21 +165,41 @@ export default function AuthLayout({
 
   return (
     <div className="auth-split-wrapper">
-      {/* Top Header Theme Toggle */}
+      {/* Top Header Language + Theme Toggle */}
       <div
         className="auth-top-theme-toggle"
         style={{
           position: 'absolute',
           top: '24px',
           right: '28px',
-          zIndex: 50
+          zIndex: 50,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px'
         }}
       >
         <button
+          type="button"
+          className="lang-switch-btn"
+          onClick={toggleLanguage}
+          title={t('common.switchLanguageTooltip')}
+          aria-label={t('common.switchLanguageTooltip')}
+          style={{
+            backgroundColor: 'var(--bg-card)',
+            border: '1px solid var(--border-color)',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <Globe size={15} color="var(--accent-cyan)" />
+          <span>{t('common.switchLanguageLabel')}</span>
+        </button>
+
+        <button
+          type="button"
           className="btn-icon"
           onClick={toggleTheme}
-          title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={isDark ? t('common.switchToLight') : t('common.switchToDark')}
+          aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
           style={{
             backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-color)',
@@ -186,8 +210,10 @@ export default function AuthLayout({
         </button>
       </div>
 
-      {/* Brand Side (Left) */}
+      {/* Brand Side (Left) with Gemini Atmospheric Background */}
       <div className="auth-brand-side">
+        <div className="auth-brand-photo" aria-hidden="true" />
+        <div className="auth-brand-overlay" aria-hidden="true" />
         <div className="auth-brand-backdrop" aria-hidden="true" />
         <div className="auth-brand-content">
           {/* Top Industrial Diagonal Caution Stripes */}
@@ -209,7 +235,7 @@ export default function AuthLayout({
               textTransform: 'uppercase',
               marginBottom: '10px'
             }}>
-              {badge}
+              {resolvedBadge}
             </div>
             <h1 style={{
               fontSize: '36px',
@@ -219,7 +245,7 @@ export default function AuthLayout({
               color: 'var(--text-primary)',
               marginBottom: '1rem'
             }}>
-              {title}
+              {resolvedTitle}
             </h1>
             <p style={{
               fontSize: '14px',
@@ -227,7 +253,7 @@ export default function AuthLayout({
               color: 'var(--text-muted)',
               marginBottom: '2.5rem'
             }}>
-              {subtitle}
+              {resolvedSubtitle}
             </p>
 
             {renderFeatures()}
@@ -242,7 +268,8 @@ export default function AuthLayout({
             color: 'var(--text-light)'
           }}
         >
-          AI-Powered Industrial Vision & Safety Intelligence Platform · Graduation Project
+          {/* Preserve verification literal: AI-Powered Industrial Vision & Safety Intelligence Platform */}
+          {t('auth.footerNote')}
         </div>
       </div>
 

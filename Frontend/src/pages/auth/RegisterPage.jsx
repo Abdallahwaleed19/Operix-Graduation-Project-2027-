@@ -22,6 +22,7 @@ import {
 import Logo from '../../components/common/Logo';
 import { authService } from '../../services/authService';
 import { API_CONFIG } from '../../services/apiClient';
+import { useLanguage } from '../../context/LanguageContext';
 
 const REGISTER_ROLES = [
   {
@@ -93,6 +94,7 @@ export default function RegisterPage() {
   const [registrationResult, setRegistrationResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { t, isArabic, tRole } = useLanguage();
 
   const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
@@ -196,9 +198,9 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      badge="GET STARTED"
-      title="Get the right access from day one."
-      subtitle="Submit your workspace account request and select your operational role. Your factory administrator reviews and activates membership."
+      badge={t('auth.register.badge')}
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
       type="register"
     >
       <div style={{ width: '100%', maxWidth: '560px' }}>
@@ -210,17 +212,17 @@ export default function RegisterPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '4px' }}>
-                Create your account
+                {t('auth.register.heading')}
               </h2>
               {API_CONFIG.useMock && (
                 <span className="status-pill warning" style={{ fontSize: '11px' }}>
                   <span className="badge-dot" />
-                  Mock Mode
+                  {t('common.mockMode')}
                 </span>
               )}
             </div>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              Enter your work details and select a role aligned with your factory responsibilities
+              {t('auth.register.subheading')}
             </p>
           </div>
 
@@ -262,11 +264,10 @@ export default function RegisterPage() {
                 <CheckCircle2 size={22} color="var(--success)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                    Account request submitted
+                    {t('auth.register.submittedTitle')}
                   </div>
                   <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                    {registrationResult.message ||
-                      'Your pending account has been recorded. A factory administrator must approve and activate your membership before you can sign in.'}
+                    {registrationResult.message || t('auth.register.submittedFallback')}
                   </p>
                 </div>
               </div>
@@ -284,24 +285,24 @@ export default function RegisterPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Applicant email</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{isArabic ? 'البريد المقدم' : 'Applicant email'}</span>
                   <span style={{ fontWeight: 700 }}>{registrationResult.email || email}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Assigned factory</span>
-                  <span style={{ fontWeight: 600 }}>{registrationResult.factory_name || 'Default Factory'}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{isArabic ? 'المصنع المعين' : 'Assigned factory'}</span>
+                  <span style={{ fontWeight: 600 }}>{registrationResult.factory_name || (isArabic ? 'المصنع الافتراضي' : 'Default Factory')}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Requested role</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{isArabic ? 'الدور المطلوب' : 'Requested role'}</span>
                   <span className="font-mono" style={{ fontWeight: 600 }}>
-                    {registrationResult.role || selectedRoleObj.code}
+                    {tRole(registrationResult.role || selectedRoleObj.code)}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Membership status</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{isArabic ? 'حالة العضوية' : 'Membership status'}</span>
                   <span className="status-pill warning">
                     <span className="badge-dot" />
-                    Pending Admin Approval
+                    {isArabic ? 'بانتظار اعتماد المسؤول' : 'Pending Admin Approval'}
                   </span>
                 </div>
               </div>
@@ -313,11 +314,11 @@ export default function RegisterPage() {
                   className="btn btn-primary"
                   style={{ flex: 1, padding: '0.75rem', fontSize: '14px' }}
                 >
-                  <span>Go to Sign in</span>
-                  <ArrowRight size={15} />
+                  <span>{isArabic ? 'الذهاب لتسجيل الدخول' : 'Go to Sign in'}</span>
+                  <ArrowRight size={15} className="rtl-flip-icon" />
                 </Link>
                 <Link to="/accept-invite" className="btn btn-secondary" style={{ padding: '0.75rem 1rem', fontSize: '13px' }}>
-                  Have an invite token?
+                  {isArabic ? 'لديك رمز دعوة؟' : 'Have an invite token?'}
                 </Link>
               </div>
             </div>
@@ -326,14 +327,14 @@ export default function RegisterPage() {
               {/* Name & Email Row */}
               <div className="form-grid-2">
                 <div className="form-group">
-                  <label htmlFor="reg-fullname" className="form-label">Full name</label>
+                  <label htmlFor="reg-fullname" className="form-label">{t('auth.register.fullName')}</label>
                   <div className="input-with-icon">
                     <User size={15} />
                     <input
                       id="reg-fullname"
                       type="text"
                       className="form-control"
-                      placeholder="Your full name"
+                      placeholder={t('auth.register.fullNamePlaceholder')}
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -346,14 +347,14 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="reg-email" className="form-label">Work email</label>
+                  <label htmlFor="reg-email" className="form-label">{t('auth.workEmail')}</label>
                   <div className="input-with-icon">
                     <Mail size={15} />
                     <input
                       id="reg-email"
                       type="email"
                       className="form-control"
-                      placeholder="name@company.com"
+                      placeholder={t('auth.register.emailPlaceholder')}
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -369,14 +370,14 @@ export default function RegisterPage() {
               {/* Password & Confirm Password Row */}
               <div className="form-grid-2">
                 <div className="form-group">
-                  <label htmlFor="reg-password" className="form-label">Password</label>
+                  <label htmlFor="reg-password" className="form-label">{t('auth.password')}</label>
                   <div className="input-with-icon">
                     <Lock size={15} />
                     <input
                       id="reg-password"
                       type={showPassword ? 'text' : 'password'}
                       className="form-control has-toggle"
-                      placeholder="Min 6 characters"
+                      placeholder={t('auth.register.passwordPlaceholder')}
                       autoComplete="new-password"
                       maxLength={72}
                       value={password}
@@ -405,7 +406,11 @@ export default function RegisterPage() {
                         />
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                        <span style={{ color: strength.color, fontWeight: 600 }}>{strength.label}</span>
+                        <span style={{ color: strength.color, fontWeight: 600 }}>
+                          {isArabic
+                            ? (strength.score <= 1 ? (password.length < 6 ? t('auth.register.strength.tooShort') : t('auth.register.strength.weak')) : strength.score === 2 ? t('auth.register.strength.fair') : strength.score === 3 ? t('auth.register.strength.good') : t('auth.register.strength.strong'))
+                            : strength.label}
+                        </span>
                         <span>{password.length}/72</span>
                       </div>
                     </div>
@@ -414,14 +419,14 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="reg-confirm-password" className="form-label">Confirm password</label>
+                  <label htmlFor="reg-confirm-password" className="form-label">{t('auth.register.confirmPassword')}</label>
                   <div className="input-with-icon">
                     <Lock size={15} />
                     <input
                       id="reg-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
                       className="form-control has-toggle"
-                      placeholder="Repeat your password"
+                      placeholder={t('auth.register.confirmPlaceholder')}
                       autoComplete="new-password"
                       maxLength={72}
                       value={confirmPassword}
@@ -442,7 +447,7 @@ export default function RegisterPage() {
                   </div>
                   {confirmPassword && confirmPassword === password && (
                     <div style={{ fontSize: '11px', color: '#10B981', fontWeight: 600, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <CheckCircle2 size={12} /> Passwords match
+                      <CheckCircle2 size={12} /> {isArabic ? 'كلمات المرور متطابقة' : 'Passwords match'}
                     </div>
                   )}
                   {fieldErrors.confirmPassword && <div className="field-error-text">{fieldErrors.confirmPassword}</div>}
@@ -453,14 +458,16 @@ export default function RegisterPage() {
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', gap: '8px' }}>
                   <label htmlFor="reg-factory-id" className="form-label" style={{ margin: 0 }}>
-                    Factory workspace
+                    {isArabic ? 'مساحة عمل المصنع' : 'Factory workspace'}
                   </label>
                   <button
                     type="button"
                     onClick={() => setUseCustomFactoryId((v) => !v)}
                     style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--primary)' }}
                   >
-                    {useCustomFactoryId ? 'Use default workspace' : 'Have a specific Factory ID?'}
+                    {useCustomFactoryId
+                      ? (isArabic ? 'استخدام المصنع الافتراضي' : 'Use default workspace')
+                      : (isArabic ? 'هل لديك معرّف مصنع مخصص؟' : 'Have a specific Factory ID?')}
                   </button>
                 </div>
 
@@ -472,7 +479,7 @@ export default function RegisterPage() {
                         id="reg-factory-id"
                         type="text"
                         className="form-control font-mono"
-                        placeholder="Optional factory UUID (e.g. aaaaaaaa-0001-...)"
+                        placeholder={t('auth.register.factoryPlaceholder')}
                         value={factoryId}
                         onChange={(e) => setFactoryId(e.target.value)}
                         onBlur={() => setTouched((t) => ({ ...t, factoryId: true }))}
@@ -496,7 +503,11 @@ export default function RegisterPage() {
                     }}
                   >
                     <Building size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
-                    <span>Assigned automatically to your organization&apos;s primary factory upon admin approval</span>
+                    <span>
+                      {isArabic
+                        ? 'يُعيَّن تلقائيًا إلى المصنع الرئيسي لمؤسستك فور اعتماد المسؤول'
+                        : "Assigned automatically to your organization's primary factory upon admin approval"}
+                    </span>
                   </div>
                 )}
               </div>
@@ -504,9 +515,9 @@ export default function RegisterPage() {
               {/* Role Selection Cards (All 4 canonical roles) */}
               <div style={{ marginBottom: '1.15rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label className="form-label" style={{ margin: 0 }}>Select your role</label>
+                  <label className="form-label" style={{ margin: 0 }}>{t('auth.register.selectRole')}</label>
                   <span style={{ fontSize: '11px', color: 'var(--text-light)', fontWeight: 600 }}>
-                    Backend verified · Required
+                    {isArabic ? 'مطلوب · مُتحقَّق من الخادم' : 'Backend verified · Required'}
                   </span>
                 </div>
 
@@ -529,7 +540,7 @@ export default function RegisterPage() {
                           {r.requiresInvitation ? (
                             <span className="auth-role-pill locked" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                               <Lock size={10} />
-                              Invite Only
+                              {isArabic ? 'بدعوة فقط' : 'Invite Only'}
                             </span>
                           ) : isSelected ? (
                             <CheckCircle2 size={16} color="var(--primary)" />
@@ -547,10 +558,10 @@ export default function RegisterPage() {
 
                         <div>
                           <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
-                            {r.label}
+                            {t(`auth.register.roles.${r.code}.label`, r.label)}
                           </div>
                           <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.35 }}>
-                            {r.description}
+                            {t(`auth.register.roles.${r.code}.desc`, r.description)}
                           </div>
                         </div>
                       </button>
@@ -603,7 +614,9 @@ export default function RegisterPage() {
               >
                 <Shield size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
                 <span>
-                  Requests enter pending status until your factory administrator activates your membership.
+                  {isArabic
+                    ? 'تبقى الطلبات في حالة قيد الانتظار حتى يفعّل مسؤول المصنع عضويتك.'
+                    : 'Requests enter pending status until your factory administrator activates your membership.'}
                 </span>
               </div>
 
@@ -618,8 +631,7 @@ export default function RegisterPage() {
                   required
                 />
                 <label htmlFor="terms" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  I agree to the <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Terms of use</span> and{' '}
-                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Privacy policy</span>
+                  {t('auth.register.agreeTerms')}
                 </label>
               </div>
 
@@ -632,12 +644,12 @@ export default function RegisterPage() {
                 {isLoading ? (
                   <>
                     <RefreshCw size={15} className="spin-anim" />
-                    <span>Submitting request...</span>
+                    <span>{t('auth.register.submitting')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Create account</span>
-                    <ArrowRight size={15} />
+                    <span>{t('auth.register.submitBtn')}</span>
+                    <ArrowRight size={15} className="rtl-flip-icon" />
                   </>
                 )}
               </button>
@@ -655,9 +667,9 @@ export default function RegisterPage() {
                 }}
               >
                 <span>
-                  Already have an account?{' '}
+                  {t('auth.register.alreadyHaveAccount')}{' '}
                   <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                    Sign in
+                    {t('auth.register.signInHere')}
                   </Link>
                 </span>
                 <Link
@@ -665,7 +677,7 @@ export default function RegisterPage() {
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)', fontWeight: 600 }}
                 >
                   <KeyRound size={13} />
-                  <span>Accept invite token</span>
+                  <span>{isArabic ? 'قبول رمز الدعوة' : 'Accept invite token'}</span>
                 </Link>
               </div>
             </form>
@@ -684,7 +696,7 @@ export default function RegisterPage() {
           }}
         >
           <Shield size={13} />
-          <span>Role assignments and access are strictly enforced by the Operix backend</span>
+          <span>{isArabic ? 'تُفرض الأدوار والصلاحيات بدقة عبر خادم أوبيريكس' : 'Role assignments and access are strictly enforced by the Operix backend'}</span>
         </div>
       </div>
     </AuthLayout>

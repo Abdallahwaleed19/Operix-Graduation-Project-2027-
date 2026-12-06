@@ -3,6 +3,7 @@ import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../../components/common/Logo';
 import { API_CONFIG } from '../../services/apiClient';
 
@@ -10,6 +11,7 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t, isArabic } = useLanguage();
 
   const passedEmail = location.state?.email || '';
   const [email, setEmail] = useState(passedEmail);
@@ -58,9 +60,9 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      badge="AI-POWERED INDUSTRIAL VISION"
-      title="Safer factory floors, detected in real time."
-      subtitle="Operix watches every camera feed, flags PPE and restricted-zone violations, keeps the evidence and alerts the right people."
+      badge={t('auth.loginBadge')}
+      title={t('auth.loginTitle')}
+      subtitle={t('auth.loginSubtitle')}
       type="login"
     >
       <div style={{ width: '100%', maxWidth: '440px' }}>
@@ -71,17 +73,17 @@ export default function LoginPage() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '6px' }}>
-                Welcome back
+                {t('auth.welcomeBack')}
               </h2>
               {API_CONFIG.useMock ? (
                 <span className="status-pill warning" style={{ fontSize: '11px' }}>
                   <span className="badge-dot" />
-                  Mock Mode
+                  {t('common.mockMode')}
                 </span>
               ) : null}
             </div>
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>
-              Sign in to your Operix workspace
+              {t('auth.signInSub')}
             </p>
           </div>
 
@@ -120,7 +122,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label className="form-label">Work email</label>
+              <label className="form-label">{t('auth.workEmail')}</label>
               <div className="input-with-icon">
                 <Mail size={16} />
                 <input
@@ -136,9 +138,9 @@ export default function LoginPage() {
 
             <div className="form-group">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                <label className="form-label" style={{ margin: 0 }}>Password</label>
+                <label className="form-label" style={{ margin: 0 }}>{t('auth.password')}</label>
                 <Link to="/forgot-password" style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
-                  Forgot password?
+                  {t('auth.forgotPasswordLink')}
                 </Link>
               </div>
 
@@ -147,7 +149,7 @@ export default function LoginPage() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   className="form-control has-toggle"
-                  placeholder="Enter your password"
+                  placeholder={isArabic ? 'أدخل كلمة المرور' : 'Enter your password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
@@ -175,7 +177,7 @@ export default function LoginPage() {
                 <span className="switch-slider" />
               </label>
               <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                Keep me signed in
+                {isArabic ? t('auth.keepSignedIn') : 'Keep me signed in'}
               </span>
             </div>
 
@@ -188,20 +190,20 @@ export default function LoginPage() {
               {isLoading ? (
                 <>
                   <RefreshCw size={15} className="spin-anim" />
-                  <span>Signing in...</span>
+                  <span>{t('auth.signingIn')}</span>
                 </>
               ) : (
                 <>
-                  <span>Sign in</span>
-                  <ArrowRight size={15} />
+                  <span>{t('auth.signInBtn')}</span>
+                  <ArrowRight size={15} className="rtl-flip-icon" />
                 </>
               )}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '13px', color: 'var(--text-muted)' }}>
-              New to Operix?{' '}
+              {isArabic ? t('auth.noAccount') : 'New to Operix?'}{' '}
               <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                Create an account
+                {isArabic ? t('auth.createAccountLink') : 'Create an account'}
               </Link>
             </div>
           </form>
@@ -216,7 +218,7 @@ export default function LoginPage() {
               color: 'var(--text-muted)'
             }}>
               <div style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px', color: 'var(--text-secondary)' }}>
-                Quick Test Accounts (Mock Mode)
+                {isArabic ? t('auth.demoAccountsTitle') : 'Quick Test Accounts (Mock Mode)'}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                 <button
@@ -271,7 +273,7 @@ export default function LoginPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--text-light)', marginTop: '1.25rem' }}>
           <Shield size={13} />
-          <span>Access is role-based and verified by the Operix backend</span>
+          <span>{isArabic ? 'الوصول مبني على الأدوار ومُتحقَّق منه من خادم أوبيريكس' : 'Access is role-based and verified by the Operix backend'}</span>
         </div>
       </div>
     </AuthLayout>

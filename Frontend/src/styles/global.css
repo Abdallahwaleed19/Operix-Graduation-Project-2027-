@@ -6,7 +6,7 @@
 
 html, body {
   height: 100%;
-  font-family: 'Inter', 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Inter', 'Manrope', 'Plus Jakarta Sans', 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   background-color: var(--bg-app);
   color: var(--text-primary);
   font-size: 14px;
@@ -15,6 +15,16 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.25s ease, color 0.25s ease;
   overflow-x: hidden;
+}
+
+[dir='rtl'] html,
+[dir='rtl'] body {
+  font-family: 'Cairo', 'Tajawal', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: 0;
+}
+
+[dir='rtl'] .rtl-flip-icon {
+  transform: scaleX(-1);
 }
 
 #root {
@@ -200,6 +210,35 @@ textarea:focus-visible {
   40% {
     transform: translateY(-4px);
     opacity: 1;
+  }
+}
+
+@keyframes bg-ambient-drift {
+  0%, 100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.075) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes operix-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes operix-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(34, 211, 238, 0.2);
   }
 }
 

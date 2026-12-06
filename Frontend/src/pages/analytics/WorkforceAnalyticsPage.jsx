@@ -8,18 +8,20 @@ import IdleTimeChart from '../../components/charts/IdleTimeChart';
 import { Calendar, RefreshCw, AlertCircle, Info, Shield, Users, Activity, CheckCircle2, Camera } from 'lucide-react';
 import { useAnalytics } from '../../hooks';
 import { useAuth } from '../../context/AuthContext';
-
-const PERIOD_OPTIONS = [
-  { label: 'Last 24 hours', hours: 24 },
-  { label: 'Last 7 days', hours: 168 },
-  { label: 'Last 30 days', hours: 720 }
-];
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function WorkforceAnalyticsPage() {
   const [periodHours, setPeriodHours] = useState(168);
   const { summary, loading, error, reload } = useAnalytics(periodHours);
   const { hasPermission } = useAuth();
+  const { t, tRole } = useLanguage();
   const canViewPerWorker = hasPermission('analytics.per_worker');
+
+  const periodOptions = [
+    { label: t('analytics.last24h'), hours: 24 },
+    { label: t('analytics.last7d'), hours: 168 },
+    { label: t('analytics.last30d'), hours: 720 }
+  ];
 
   const overview = summary?.overview || (summary ? {
     active_workers: summary.active_workers ?? 0,
@@ -48,8 +50,8 @@ export default function WorkforceAnalyticsPage() {
   return (
     <>
       <Navbar
-        title="Workforce & Safety Analytics"
-        subtitle="Aggregated operational telemetry, incident resolution, and camera uptime"
+        title={t('analytics.title')}
+        subtitle={t('analytics.subtitle')}
         rightActions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -61,7 +63,7 @@ export default function WorkforceAnalyticsPage() {
                 aria-label="Analytics observation window"
                 onChange={(e) => setPeriodHours(Number(e.target.value))}
               >
-                {PERIOD_OPTIONS.map((opt) => (
+                {periodOptions.map((opt) => (
                   <option key={opt.hours} value={opt.hours}>
                     {opt.label}
                   </option>
@@ -75,7 +77,7 @@ export default function WorkforceAnalyticsPage() {
               disabled={loading}
             >
               <RefreshCw size={14} className={loading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
+              <span>{t('common.refresh')}</span>
             </button>
           </div>
         }
@@ -84,11 +86,11 @@ export default function WorkforceAnalyticsPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="analytics"
-          title="Workforce & Safety Analytics"
-          description="Real-time safety event distribution, incident handling throughput, and camera uptime across shifts."
+          title={t('analytics.bannerTitle')}
+          description={t('analytics.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={PERIOD_OPTIONS.find((p) => p.hours === periodHours)?.label || 'Analytics'}
+              label={periodOptions.find((p) => p.hours === periodHours)?.label || t('analytics.title')}
               tone="neutral"
               pulse={false}
             />
@@ -100,7 +102,7 @@ export default function WorkforceAnalyticsPage() {
             <AlertCircle size={16} />
             <span style={{ flex: 1 }}>{error}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={reload}>
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         )}
@@ -115,34 +117,34 @@ export default function WorkforceAnalyticsPage() {
         ) : (
           <div className="metrics-grid">
             <MetricCard
-              label="Active team members"
+              label={t('analytics.activeMembers')}
               value={overview.active_workers ?? 0}
-              subValue={`of ${overview.total_users ?? 0} total`}
-              delta={overview.inactive_workers ? `${overview.inactive_workers} inactive` : 'All members active'}
+              subValue={t('dashboard.totalMembersSub', { n: overview.total_users ?? 0 })}
+              delta={overview.inactive_workers ? t('analytics.inactiveMembers', { n: overview.inactive_workers }) : t('analytics.allMembersActive')}
               deltaType="subtle"
               icon={Users}
               accent="blue"
             />
             <MetricCard
-              label="Member activity rate"
+              label={t('analytics.activityRate')}
               value={attendance.activity_rate_pct != null ? `${Number(attendance.activity_rate_pct).toFixed(1)}%` : '0%'}
-              delta={`${attendance.members_with_activity ?? 0} of ${attendance.total_members ?? 0} handled incidents`}
+              delta={t('analytics.handledIncidentsDesc', { handled: attendance.members_with_activity ?? 0, total: attendance.total_members ?? 0 })}
               deltaType="subtle"
               icon={Activity}
               accent="cyan"
             />
             <MetricCard
-              label="Incident resolution rate"
+              label={t('analytics.resolutionRate')}
               value={incidents.resolution_rate_pct != null ? `${Number(incidents.resolution_rate_pct).toFixed(1)}%` : '0%'}
-              delta={`${incidents.resolved_incidents ?? 0} of ${incidents.total_incidents ?? 0} resolved`}
+              delta={t('analytics.resolvedDesc', { resolved: incidents.resolved_incidents ?? 0, total: incidents.total_incidents ?? 0 })}
               deltaType="up"
               icon={CheckCircle2}
               accent="green"
             />
             <MetricCard
-              label="Camera coverage"
+              label={t('analytics.cameraCoverage')}
               value={cameraCov.overall_coverage_pct != null ? `${Number(cameraCov.overall_coverage_pct).toFixed(1)}%` : '0%'}
-              delta={`${cameraCov.active_cameras ?? 0} of ${cameraCov.total_cameras ?? 0} active`}
+              delta={t('analytics.activeCamsDesc', { active: cameraCov.active_cameras ?? 0, total: cameraCov.total_cameras ?? 0 })}
               deltaType="up"
               icon={Camera}
               accent="orange"
@@ -153,14 +155,14 @@ export default function WorkforceAnalyticsPage() {
         {/* 2 Column Real Analytics Charts */}
         <div className="grid-2col-equal">
           <div className="operix-card">
-            <h3 className="card-title">Incidents by category</h3>
-            <p className="card-subtitle">Breakdown across safety event types</p>
+            <h3 className="card-title">{t('analytics.byCategory')}</h3>
+            <p className="card-subtitle">{t('analytics.byCategorySub')}</p>
             <WorkforceDeptChart byType={incidents.by_type} totalIncidents={incidents.total_incidents ?? 0} />
           </div>
 
           <div className="operix-card">
-            <h3 className="card-title">Incidents by severity</h3>
-            <p className="card-subtitle">Severity distribution in the selected window</p>
+            <h3 className="card-title">{t('analytics.bySeverity')}</h3>
+            <p className="card-subtitle">{t('analytics.bySeveritySub')}</p>
             <IdleTimeChart bySeverity={incidents.by_severity} totalIncidents={incidents.total_incidents ?? 0} />
           </div>
         </div>
@@ -168,34 +170,34 @@ export default function WorkforceAnalyticsPage() {
         {/* Camera Uptime Breakdown Table */}
         <div className="operix-table-card">
           <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-            <h3 className="card-title">Camera coverage & downtime</h3>
-            <p className="card-subtitle">Observed availability per registered camera</p>
+            <h3 className="card-title">{t('analytics.cameraUptime')}</h3>
+            <p className="card-subtitle">{t('analytics.cameraUptimeSub')}</p>
           </div>
           {perCamera.length === 0 ? (
             <div className="empty-state-box" style={{ padding: '2.5rem' }}>
-              <span>No cameras registered for uptime tracking.</span>
+              <span>{t('analytics.noCamsUptime')}</span>
             </div>
           ) : (
             <div className="table-responsive">
               <table className="operix-table">
                 <thead>
                   <tr>
-                    <th>Camera</th>
-                    <th>Department</th>
-                    <th>Status</th>
-                    <th>Downtime (hrs)</th>
-                    <th>Gaps</th>
+                    <th>{t('analytics.colCamera')}</th>
+                    <th>{t('analytics.colDepartment')}</th>
+                    <th>{t('analytics.colStatus')}</th>
+                    <th>{t('analytics.colDowntime')}</th>
+                    <th>{t('analytics.colGaps')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {perCamera.map((c) => (
                     <tr key={c.camera_id}>
                       <td style={{ fontWeight: 700 }}>{c.camera_name}</td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{c.department_name || 'General'}</td>
+                      <td style={{ color: 'var(--text-secondary)' }}>{c.department_name || t('common.general')}</td>
                       <td>
                         <span className={`status-pill ${c.is_active ? 'online' : 'disabled'}`}>
                           <span className="badge-dot" />
-                          {c.is_active ? 'Active' : 'Inactive'}
+                          {c.is_active ? t('common.active') : t('common.inactive')}
                         </span>
                       </td>
                       <td className="font-mono">{Number(c.total_downtime_hrs ?? 0).toFixed(2)}</td>
@@ -213,35 +215,35 @@ export default function WorkforceAnalyticsPage() {
           <div className="operix-table-card">
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
               <div>
-                <h3 className="card-title">Supervisor & staff incident handling</h3>
-                <p className="card-subtitle">Authorized Factory Admin view · incident review & resolution counts</p>
+                <h3 className="card-title">{t('analytics.staffHandling')}</h3>
+                <p className="card-subtitle">{t('analytics.staffHandlingSub')}</p>
               </div>
               <span className="status-pill neutral" style={{ fontSize: '11px' }}>
-                <Shield size={12} /> Admin Authorized
+                <Shield size={12} /> {t('analytics.adminAuthorized')}
               </span>
             </div>
 
             {perWorker.length === 0 ? (
               <div className="empty-state-box" style={{ padding: '2.25rem' }}>
-                <span>No incident handling records in this period.</span>
+                <span>{t('analytics.noHandlingRecords')}</span>
               </div>
             ) : (
               <div className="table-responsive">
                 <table className="operix-table">
                   <thead>
                     <tr>
-                      <th>Member</th>
-                      <th>Role</th>
-                      <th>Reviewed</th>
-                      <th>Resolved</th>
-                      <th>Total Handled</th>
+                      <th>{t('analytics.colMember')}</th>
+                      <th>{t('analytics.colRole')}</th>
+                      <th>{t('analytics.colReviewed')}</th>
+                      <th>{t('analytics.colResolved')}</th>
+                      <th>{t('analytics.colTotalHandled')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {perWorker.map((w) => (
                       <tr key={w.user_id}>
                         <td style={{ fontWeight: 700 }}>{w.full_name}</td>
-                        <td style={{ color: 'var(--text-secondary)' }}>{w.role}</td>
+                        <td style={{ color: 'var(--text-secondary)' }}>{tRole(w.role)}</td>
                         <td className="font-mono">{w.incidents_reviewed}</td>
                         <td className="font-mono">{w.incidents_resolved}</td>
                         <td className="font-mono" style={{ fontWeight: 700 }}>{w.total_handled}</td>

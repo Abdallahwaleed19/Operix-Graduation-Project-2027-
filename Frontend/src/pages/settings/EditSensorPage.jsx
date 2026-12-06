@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { sensorService } from '../../services';
 import { AlertCircle } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export default function EditSensorPage() {
   const isNew = id === 'new';
   const navigate = useNavigate();
   const { sensors, addSensor, updateSensor, toggleSensor } = useData();
+  const { t, isArabic } = useLanguage();
 
   const existingSensor = !isNew ? sensors.find((s) => String(s.id) === String(id)) : null;
 
@@ -97,18 +99,18 @@ export default function EditSensorPage() {
   return (
     <>
       <Navbar
-        title={isNew ? 'Register Sensor' : `Edit sensor · ${existingSensor?.name || ''}`}
-        subtitle="Update sensor configuration and sampling interval"
+        title={isNew ? (isArabic ? 'تسجيل مستشعر جديد' : 'Register Sensor') : `${isArabic ? 'تعديل مستشعر' : 'Edit sensor'} · ${existingSensor?.name || ''}`}
+        subtitle={isArabic ? 'تحديث بيانات المستشعر ومعدل القياس' : 'Update sensor configuration and sampling interval'}
         backTo="/settings/sensors"
-        backLabel="Back to Sensors"
+        backLabel={t('common.backToSensors')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="thermal"
           compact
-          title={isNew ? 'Register Industrial Sensor' : `Configure Sensor · ${existingSensor?.name || ''}`}
-          description="Configure telemetry units, sampling interval, and threshold monitoring."
+          title={isNew ? (isArabic ? 'تسجيل مستشعر صناعي' : 'Register Industrial Sensor') : `${isArabic ? 'إعداد المستشعر' : 'Configure Sensor'} · ${existingSensor?.name || ''}`}
+          description={isArabic ? 'ضبط وحدات القياس ومعدل أخذ العينات ومراقبة الحدود.' : 'Configure telemetry units, sampling interval, and threshold monitoring.'}
         />
 
         {errorMsg && (

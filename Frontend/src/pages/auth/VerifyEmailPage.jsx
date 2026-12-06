@@ -4,11 +4,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Check, AlertCircle, Shield, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { API_CONFIG } from '../../services/apiClient';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../../components/common/Logo';
 
 export default function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   const isMockMode = API_CONFIG.useMock;
   const passedEmail = location.state?.email || '';
@@ -70,11 +72,9 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthLayout
-      badge="ACCOUNT VERIFICATION"
-      title={isVerified ? "Verification complete." : "Almost there."}
-      subtitle={isVerified
-        ? "Your email is verified. Your factory administrator activates full access according to your role."
-        : "Verify your email to activate your account and access the Operix platform."}
+      badge={t('auth.verify.badge')}
+      title={isVerified ? t('auth.verify.titleDone') : t('auth.verify.titlePending')}
+      subtitle={isVerified ? t('auth.verify.subtitleDone') : t('auth.verify.subtitlePending')}
       type="verify"
     >
       <div style={{ width: '100%', maxWidth: '440px' }}>
@@ -100,15 +100,19 @@ export default function VerifyEmailPage() {
 
           <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
             <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '6px', letterSpacing: '-0.02em' }}>
-              {!isMockMode ? 'Account activation' : isVerified ? 'Email verified!' : 'Check your inbox'}
+              {!isMockMode ? t('auth.verify.activationHeading') : isVerified ? t('auth.verify.verifiedHeading') : t('auth.verify.checkInboxHeading')}
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
               {!isMockMode ? (
-                <>Account activation in Operix is handled via factory administrator approval or an organization invitation link.</>
+                <>{t('auth.verify.prodNote')}</>
               ) : isVerified ? (
-                <>Your email address <strong>{email}</strong> has been successfully confirmed.</>
+                isArabic
+                  ? <>تم تأكيد بريدك الإلكتروني <strong>{email}</strong> بنجاح.</>
+                  : <>Your email address <strong>{email}</strong> has been successfully confirmed.</>
               ) : (
-                <>We sent a verification code to <strong>{email}</strong>.<br />Enter the 6-digit code below to confirm your account.</>
+                isArabic
+                  ? <>أرسلنا رمز تحقق إلى <strong>{email}</strong>.<br />أدخل الرمز المكون من 6 أرقام لتأكيد حسابك.</>
+                  : <>We sent a verification code to <strong>{email}</strong>.<br />Enter the 6-digit code below to confirm your account.</>
               )}
             </p>
           </div>
@@ -284,7 +288,7 @@ export default function VerifyEmailPage() {
 
           <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '13px' }}>
             <Link to="/login" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-              Back to sign in
+              {t('common.backToSignIn')}
             </Link>
           </div>
         </div>

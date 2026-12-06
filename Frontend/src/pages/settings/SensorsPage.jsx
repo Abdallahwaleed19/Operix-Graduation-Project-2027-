@@ -3,12 +3,14 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Activity, AlertCircle } from 'lucide-react';
 
 export default function SensorsPage() {
   const { cameras, sensors, toggleSensor } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus, isArabic } = useLanguage();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
@@ -32,10 +34,10 @@ export default function SensorsPage() {
   return (
     <>
       <Navbar
-        title="Sensors"
-        subtitle="Register, edit, and enable or disable environmental sensors"
+        title={t('settings.sensorsTitle')}
+        subtitle={isArabic ? 'تسجيل وتعديل وتفعيل المستشعرات البيئية' : 'Register, edit, and enable or disable environmental sensors'}
         backTo="/settings"
-        backLabel="Back to Settings"
+        backLabel={t('common.backToSettings')}
         rightActions={
           canManageDevices && (
             <button
@@ -44,7 +46,7 @@ export default function SensorsPage() {
               onClick={() => navigate('/settings/sensors/edit/new')}
             >
               <Plus size={15} />
-              <span>Add sensor</span>
+              <span>{t('settings.addSensor')}</span>
             </button>
           )
         }
@@ -54,8 +56,8 @@ export default function SensorsPage() {
         <IndustrialPageBanner
           theme="thermal"
           compact
-          title="Environmental & Thermal Sensors"
-          description="Configure industrial temperature, gas, and environmental telemetry endpoints."
+          title={isArabic ? 'المستشعرات البيئية والحرارية' : 'Environmental & Thermal Sensors'}
+          description={isArabic ? 'إعداد نقاط قياس الحرارة والغاز والبيئة الصناعية.' : 'Configure industrial temperature, gas, and environmental telemetry endpoints.'}
         />
 
         {actionError && (
@@ -73,10 +75,10 @@ export default function SensorsPage() {
               className="tab-pill-btn"
               onClick={() => navigate('/settings/cameras')}
             >
-              Cameras · {cameras.length}
+              {t('settings.camerasCard')} · {cameras.length}
             </button>
             <button type="button" className="tab-pill-btn active">
-              Sensors · {sensors.length}
+              {t('settings.sensorsCard')} · {sensors.length}
             </button>
           </div>
 
@@ -85,7 +87,7 @@ export default function SensorsPage() {
             <input
               type="text"
               className="form-control"
-              placeholder="Search sensors..."
+              placeholder={t('settings.searchSensors')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -98,11 +100,11 @@ export default function SensorsPage() {
             <div className="empty-state-box" style={{ padding: '3rem 1.5rem' }}>
               <Activity size={28} color="var(--text-light)" />
               <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                {sensors.length === 0 ? 'No sensors registered in database yet.' : 'No sensors match your search.'}
+                {sensors.length === 0 ? t('thermal.noSensorsInDb') : t('incidents.noMatching')}
               </span>
               {sensors.length === 0 && canManageDevices && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/settings/sensors/edit/new')}>
-                  <Plus size={14} /> Add first sensor
+                  <Plus size={14} /> {t('settings.addSensor')}
                 </button>
               )}
             </div>
@@ -111,13 +113,13 @@ export default function SensorsPage() {
               <table className="operix-table">
                 <thead>
                   <tr>
-                    <th>Sensor</th>
-                    <th>Type</th>
-                    <th>Location</th>
-                    <th>Unit</th>
-                    <th>Sampling</th>
-                    <th>Status</th>
-                    {canManageDevices && <th style={{ textAlign: 'right' }}>Actions</th>}
+                    <th>{isArabic ? 'المستشعر' : 'Sensor'}</th>
+                    <th>{isArabic ? 'النوع' : 'Type'}</th>
+                    <th>{isArabic ? 'الموقع' : 'Location'}</th>
+                    <th>{isArabic ? 'الوحدة' : 'Unit'}</th>
+                    <th>{isArabic ? 'معدل القراءة' : 'Sampling'}</th>
+                    <th>{t('common.status')}</th>
+                    {canManageDevices && <th style={{ textAlign: 'end' }}>{t('common.actions')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -134,29 +136,29 @@ export default function SensorsPage() {
                           {s.type}
                         </td>
                         <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {s.location || 'Factory Floor'}
+                          {s.location || t('common.factoryFloor')}
                         </td>
                         <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
                           {s.unit}
                         </td>
                         <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {s.sampling || `every ${s.sampling_interval_s || 60} s`}
+                          {s.sampling || `${s.sampling_interval_s || 60} s`}
                         </td>
                         <td>
                           <span className={`status-pill ${statusClass}`} style={{ whiteSpace: 'nowrap' }}>
                             <span className="badge-dot" />
-                            {s.status}
+                            {tStatus(s.status)}
                           </span>
                         </td>
                         {canManageDevices && (
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <td style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                             <div style={{ display: 'inline-flex', gap: '8px' }}>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
                                 onClick={() => navigate(`/settings/sensors/edit/${s.id}`)}
                               >
-                                Edit
+                                {t('common.edit')}
                               </button>
                               <button
                                 type="button"

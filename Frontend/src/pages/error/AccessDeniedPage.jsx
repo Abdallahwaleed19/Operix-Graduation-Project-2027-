@@ -4,24 +4,26 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AccessDeniedPage() {
   const navigate = useNavigate();
   const { role } = useAuth();
+  const { t, tRole } = useLanguage();
 
   return (
     <>
       <Navbar
-        title="Access Restricted"
-        subtitle="403 · Insufficient role permissions"
+        title={t('accessDenied.title')}
+        subtitle={t('accessDenied.subtitle')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="security"
           compact
-          title="Access Restricted (403)"
-          description="Your current role lacks authorization for this administrative or device configuration section."
+          title={t('accessDenied.bannerTitle')}
+          description={t('accessDenied.bannerDesc')}
         />
 
         <div className="access-denied-container">
@@ -31,11 +33,11 @@ export default function AccessDeniedPage() {
             </div>
 
             <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-              You don't have permission to open this area
+              {t('accessDenied.heading')}
             </h2>
 
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', lineHeight: 1.6, maxWidth: '380px' }}>
-              Your current role (<strong>{role || 'Viewer'}</strong>) does not have authorization for this administrative or configuration route. Contact your Factory Administrator if you need elevated permissions.
+              {t('accessDenied.body', { role: tRole(role || 'Viewer') })}
             </p>
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '0.75rem', width: '100%', justifyContent: 'center' }}>
@@ -44,8 +46,8 @@ export default function AccessDeniedPage() {
                 className="btn btn-primary"
                 onClick={() => navigate('/')}
               >
-                <ArrowLeft size={15} />
-                Back to Dashboard
+                <ArrowLeft size={15} className="rtl-flip-icon" />
+                {t('accessDenied.backBtn')}
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { AlertCircle } from 'lucide-react';
 
 export default function EditCameraPage() {
@@ -10,6 +11,7 @@ export default function EditCameraPage() {
   const isNew = id === 'new';
   const navigate = useNavigate();
   const { cameras, addCamera, updateCamera, toggleCamera } = useData();
+  const { t, isArabic } = useLanguage();
 
   const existingCam = !isNew ? cameras.find((c) => String(c.id) === String(id)) : null;
 
@@ -83,18 +85,18 @@ export default function EditCameraPage() {
   return (
     <>
       <Navbar
-        title={isNew ? 'Register Camera' : `Edit camera · ${existingCam?.name || ''}`}
-        subtitle="Configure camera stream reference and detection status"
+        title={isNew ? (isArabic ? 'تسجيل كاميرا جديدة' : 'Register Camera') : `${isArabic ? 'تعديل كاميرا' : 'Edit camera'} · ${existingCam?.name || ''}`}
+        subtitle={isArabic ? 'إعداد مرجع البث وحالة الرصد الذكي' : 'Configure camera stream reference and detection status'}
         backTo="/settings/cameras"
-        backLabel="Back to Cameras"
+        backLabel={t('common.backToCameras')}
       />
 
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="settings"
           compact
-          title={isNew ? 'Register New Camera Source' : `Configure Camera · ${existingCam?.name || ''}`}
-          description="Set RTSP stream reference, physical location, and active detection telemetry."
+          title={isNew ? (isArabic ? 'تسجيل مصدر كاميرا جديد' : 'Register New Camera Source') : `${isArabic ? 'إعداد الكاميرا' : 'Configure Camera'} · ${existingCam?.name || ''}`}
+          description={isArabic ? 'ضبط رابط بث RTSP والموقع الفعلي وقياسات الرصد النشطة.' : 'Set RTSP stream reference, physical location, and active detection telemetry.'}
         />
 
         {errorMsg && (

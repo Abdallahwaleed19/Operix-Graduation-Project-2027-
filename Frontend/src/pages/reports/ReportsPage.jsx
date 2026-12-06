@@ -3,11 +3,13 @@ import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Download, Plus, Check, AlertCircle, FileText, FileSpreadsheet, RefreshCw, X } from 'lucide-react';
 import { reportService } from '../../services';
 
 export default function ReportsPage() {
   const { hasPermission } = useAuth();
+  const { t, isArabic } = useLanguage();
   const canGenerate = hasPermission('report.generate');
 
   const [reportsList, setReportsList] = useState([]);
@@ -94,13 +96,13 @@ export default function ReportsPage() {
   return (
     <>
       <Navbar
-        title="Reports"
-        subtitle="Generate and export operational compliance and safety reports"
+        title={t('reports.title')}
+        subtitle={t('reports.subtitle')}
         rightActions={
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={loadReports} disabled={loading}>
               <RefreshCw size={14} className={loading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
+              <span>{t('common.refresh')}</span>
             </button>
             {canGenerate && (
               <button
@@ -109,7 +111,7 @@ export default function ReportsPage() {
                 onClick={() => setModalOpen(true)}
               >
                 <Plus size={15} />
-                <span>Generate report</span>
+                <span>{t('reports.generateReport')}</span>
               </button>
             )}
           </div>
@@ -119,11 +121,11 @@ export default function ReportsPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="reports"
-          title="Safety & Compliance Reports"
-          description="Generate executive PDF and Excel exports backed by verified PostgreSQL safety records."
+          title={t('reports.bannerTitle')}
+          description={t('reports.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={`${reportsList.length} Report(s) Archived`}
+              label={t('reports.archivedBadge', { n: reportsList.length })}
               tone={reportsList.length > 0 ? 'online' : 'neutral'}
               pulse={false}
             />
@@ -142,30 +144,30 @@ export default function ReportsPage() {
             <AlertCircle size={16} />
             <span style={{ flex: 1 }}>{loadError}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={loadReports}>
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         )}
 
         <div className="operix-table-card">
           <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-            <h3 className="card-title">Report library</h3>
-            <p className="card-subtitle">Safety, workforce, and camera uptime exports</p>
+            <h3 className="card-title">{t('reports.libraryTitle')}</h3>
+            <p className="card-subtitle">{t('reports.librarySub')}</p>
           </div>
 
           {loading ? (
             <div className="empty-state-box" style={{ padding: '3rem' }}>
-              <span>Loading generated reports...</span>
+              <span>{t('reports.loadingReports')}</span>
             </div>
           ) : reportsList.length === 0 ? (
             <div className="empty-state-box" style={{ padding: '3.25rem 1.5rem' }}>
               <FileText size={28} color="var(--text-light)" />
               <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                No generated reports found in storage yet.
+                {t('reports.noReportsYet')}
               </span>
               {canGenerate && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setModalOpen(true)}>
-                  <Plus size={14} /> Generate first report
+                  <Plus size={14} /> {t('reports.generateReport')}
                 </button>
               )}
             </div>
@@ -174,10 +176,10 @@ export default function ReportsPage() {
               <table className="operix-table">
                 <thead>
                   <tr>
-                    <th>Report</th>
-                    <th>Period / Created</th>
-                    <th>Format</th>
-                    <th style={{ textAlign: 'right' }}>Action</th>
+                    <th>{t('reports.colTitle')}</th>
+                    <th>{t('reports.colCreated')}</th>
+                    <th>{t('reports.colFormat')}</th>
+                    <th style={{ textAlign: 'end' }}>{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -218,7 +220,7 @@ export default function ReportsPage() {
                             {rep.format || 'PDF'}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <td style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
@@ -226,7 +228,7 @@ export default function ReportsPage() {
                             onClick={() => handleDownload(rep)}
                           >
                             <Download size={13} />
-                            <span>{downloadingId === id ? 'Downloading...' : 'Download'}</span>
+                            <span>{downloadingId === id ? t('common.loading') : t('reports.download')}</span>
                           </button>
                         </td>
                       </tr>
@@ -238,8 +240,8 @@ export default function ReportsPage() {
           )}
 
           <div className="table-footer-meta">
-            <span>{reportsList.length} report(s) available</span>
-            <span>Exports follow your factory's RBAC access permissions.</span>
+            <span>{t('reports.archivedBadge', { n: reportsList.length })}</span>
+            <span>{isArabic ? 'تتبع الصادرات صلاحيات RBAC لمصنعك.' : "Exports follow your factory's RBAC access permissions."}</span>
           </div>
         </div>
       </div>
@@ -249,7 +251,7 @@ export default function ReportsPage() {
         <div className="modal-overlay" onClick={() => setModalOpen(false)}>
           <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
             <div className="modal-header">
-              <h3 className="modal-title">Generate Operational Report</h3>
+              <h3 className="modal-title">{t('reports.modalTitle')}</h3>
               <button type="button" className="btn-icon" onClick={() => setModalOpen(false)} aria-label="Close modal">
                 <X size={16} />
               </button>
@@ -257,36 +259,36 @@ export default function ReportsPage() {
             <form onSubmit={handleGenerate}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Report Type</label>
+                  <label className="form-label">{t('reports.reportTypeLabel')}</label>
                   <select className="form-control form-select" value={reportType} onChange={(e) => setReportType(e.target.value)}>
-                    <option value="workforce">Workforce Safety Compliance</option>
-                    <option value="incident">Incident Register Audit</option>
-                    <option value="camera_coverage">Camera Coverage & Uptime</option>
-                    <option value="comprehensive_safety">Comprehensive Safety Report</option>
+                    <option value="workforce">{isArabic ? 'تقرير امتثال القوى العاملة' : 'Workforce Safety Compliance'}</option>
+                    <option value="incident">{isArabic ? 'تدقيق سجل الحوادث' : 'Incident Register Audit'}</option>
+                    <option value="camera_coverage">{isArabic ? 'تغطية وتوفر الكاميرات' : 'Camera Coverage & Uptime'}</option>
+                    <option value="comprehensive_safety">{isArabic ? 'تقرير السلامة الشامل' : 'Comprehensive Safety Report'}</option>
                   </select>
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Export Format</label>
+                  <label className="form-label">{t('reports.formatLabel')}</label>
                   <div style={{ display: 'flex', gap: '14px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
                       <input type="radio" name="format" value="pdf" checked={reportFormat === 'pdf'} onChange={() => setReportFormat('pdf')} />
-                      <span>PDF Document (.pdf)</span>
+                      <span>PDF (.pdf)</span>
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
                       <input type="radio" name="format" value="excel" checked={reportFormat === 'excel'} onChange={() => setReportFormat('excel')} />
-                      <span>Excel Spreadsheet (.xlsx)</span>
+                      <span>Excel (.xlsx)</span>
                     </label>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label">From Date (Optional)</label>
+                    <label className="form-label">{t('reports.dateFromLabel')}</label>
                     <input type="date" className="form-control" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
                   </div>
                   <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label">To Date (Optional)</label>
+                    <label className="form-label">{t('reports.dateToLabel')}</label>
                     <input type="date" className="form-control" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
                   </div>
                 </div>
@@ -294,10 +296,10 @@ export default function ReportsPage() {
 
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setModalOpen(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button type="submit" disabled={isGenerating} className="btn btn-primary">
-                  {isGenerating ? 'Generating...' : 'Start Generation'}
+                  {isGenerating ? t('reports.generating') : t('reports.createReportBtn')}
                 </button>
               </div>
             </form>

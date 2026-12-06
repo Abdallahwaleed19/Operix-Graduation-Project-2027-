@@ -3,11 +3,13 @@ import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle, ArrowLeft, KeyRound, AlertCircle } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../../components/common/Logo';
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   const urlToken = searchParams.get('token') || '';
   const [token, setToken] = useState(urlToken);
@@ -73,9 +75,9 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout
-      badge="PASSWORD RESET"
-      title="Create your new password."
-      subtitle="Ensure your account is secure by setting a strong password for your Operix workspace."
+      badge={t('auth.reset.badge')}
+      title={t('auth.reset.title')}
+      subtitle={t('auth.reset.subtitle')}
       type="forgot"
     >
       <div style={{ width: '100%', maxWidth: '440px' }}>
@@ -85,12 +87,12 @@ export default function ResetPasswordPage() {
               <Logo size={46} showText={true} />
             </div>
             <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', marginBottom: '6px' }}>
-              Set new password
+              {t('auth.reset.heading')}
             </h2>
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>
               {tokenStatus?.valid
-                ? `Resetting password for ${tokenStatus.email}`
-                : 'Enter your reset token and new password'}
+                ? `${isArabic ? 'إعادة تعيين كلمة المرور لـ' : 'Resetting password for'} ${tokenStatus.email}`
+                : t('auth.reset.subheadingFallback')}
             </p>
           </div>
 
@@ -128,24 +130,24 @@ export default function ResetPasswordPage() {
                 <CheckCircle size={28} />
               </div>
               <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                Password reset complete!
+                {t('auth.reset.successHeading')}
               </h3>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-                Your password has been securely updated. You can now sign in with your new credentials.
+                {t('auth.reset.successDesc')}
               </p>
               <Link
                 to="/login"
                 className="btn btn-primary"
                 style={{ width: '100%', padding: '0.75rem', fontSize: '14px', borderRadius: '8px' }}
               >
-                Sign in with new password
+                {t('auth.reset.signInNew')}
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
               {/* Token field (pre-filled from URL or editable) */}
               <div className="form-group">
-                <label className="form-label">Reset token</label>
+                <label className="form-label">{t('auth.reset.resetToken')}</label>
                 <div className="input-with-icon">
                   <KeyRound size={16} />
                   <input
@@ -220,7 +222,7 @@ export default function ResetPasswordPage() {
                 disabled={isLoading || (tokenStatus && !tokenStatus.valid)}
                 style={{ width: '100%', padding: '0.75rem', fontSize: '14px', borderRadius: '8px' }}
               >
-                {isLoading ? 'Updating password...' : 'Update password'}
+                {isLoading ? t('common.saving') : t('auth.reset.submitBtn')}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
@@ -235,8 +237,8 @@ export default function ResetPasswordPage() {
                     fontWeight: 600
                   }}
                 >
-                  <ArrowLeft size={14} />
-                  Back to sign in
+                  <ArrowLeft size={14} className="rtl-flip-icon" />
+                  {t('common.backToSignIn')}
                 </Link>
               </div>
             </form>

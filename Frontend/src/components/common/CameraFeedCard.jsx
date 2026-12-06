@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import WebRTCPlayer from './WebRTCPlayer';
+import { useLanguage } from '../../context/LanguageContext';
 
-const _STATE_LABEL = {
+const _STATE_LABEL_EN = {
   live: 'LIVE',
   connecting: 'CONNECTING',
   reconnecting: 'RECONNECTING',
   offline: 'OFFLINE',
   error: 'STREAM ERROR',
+};
+
+const _STATE_LABEL_AR = {
+  live: 'مباشر',
+  connecting: 'جارٍ الاتصال',
+  reconnecting: 'إعادة اتصال',
+  offline: 'غير متصل',
+  error: 'خطأ بالبث',
 };
 
 export default function CameraFeedCard({
@@ -23,8 +32,12 @@ export default function CameraFeedCard({
   detections = [],
   height = 180
 }) {
+  const { isArabic } = useLanguage();
   const [streamState, setStreamState] = useState(isActive && isLive ? 'connecting' : 'offline');
-  const badgeText = cameraUuid ? (_STATE_LABEL[streamState] || 'CONNECTING') : (isLive ? 'ONLINE' : 'OFFLINE');
+  const labels = isArabic ? _STATE_LABEL_AR : _STATE_LABEL_EN;
+  const badgeText = cameraUuid
+    ? (labels[streamState] || labels.connecting)
+    : (isLive ? (isArabic ? 'متصل' : 'ONLINE') : (isArabic ? 'غير متصل' : 'OFFLINE'));
   const isBadgeActive = streamState === 'live' || (!cameraUuid && isLive);
 
   return (

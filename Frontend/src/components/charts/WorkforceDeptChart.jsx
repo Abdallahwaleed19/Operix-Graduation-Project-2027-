@@ -1,6 +1,7 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
-const TYPE_LABELS = {
+const TYPE_LABELS_EN = {
   ppe_violation: 'PPE',
   restricted_zone_intrusion: 'Zone',
   potential_fatigue: 'Fatigue',
@@ -11,11 +12,24 @@ const TYPE_LABELS = {
   source_failure: 'Source'
 };
 
+const TYPE_LABELS_AR = {
+  ppe_violation: 'معدات وقاية',
+  restricted_zone_intrusion: 'منطقة محظورة',
+  potential_fatigue: 'إرهاق',
+  fall: 'سقوط',
+  fire: 'حريق',
+  smoke: 'دخان',
+  temperature_anomaly: 'حرارة',
+  source_failure: 'عطل مصدر'
+};
+
 export default function WorkforceDeptChart({ byType = null, totalIncidents = 0 }) {
+  const { isArabic } = useLanguage();
+  const labels = isArabic ? TYPE_LABELS_AR : TYPE_LABELS_EN;
   const entries = byType
     ? Object.entries(byType).map(([key, count]) => ({
         key,
-        name: TYPE_LABELS[key] || key.replace(/_/g, ' '),
+        name: labels[key] || key.replace(/_/g, ' '),
         count: Number(count || 0)
       }))
     : [];
@@ -24,7 +38,7 @@ export default function WorkforceDeptChart({ byType = null, totalIncidents = 0 }
   if (entries.length === 0 || !nonZero) {
     return (
       <div className="empty-state-box" style={{ height: '230px', marginTop: '1rem' }}>
-        <span>No incident category metrics recorded for this period.</span>
+        <span>{isArabic ? 'لا توجد قياسات لفئات الحوادث في هذه الفترة.' : 'No incident category metrics recorded for this period.'}</span>
       </div>
     );
   }
@@ -77,7 +91,7 @@ export default function WorkforceDeptChart({ byType = null, totalIncidents = 0 }
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)', fontSize: '12px' }}>
-        <span style={{ color: 'var(--text-muted)' }}>Total incidents in window</span>
+        <span style={{ color: 'var(--text-muted)' }}>{isArabic ? 'إجمالي الحوادث في الفترة' : 'Total incidents in window'}</span>
         <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '14px' }}>{totalIncidents}</span>
       </div>
     </div>

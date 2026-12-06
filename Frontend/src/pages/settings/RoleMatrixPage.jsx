@@ -2,9 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { userService } from '../../services';
+import { useLanguage } from '../../context/LanguageContext';
 import { Check, Minus, Star, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function RoleMatrixPage() {
+  const { t, isArabic } = useLanguage();
   const [matrix, setMatrix] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,14 +31,14 @@ export default function RoleMatrixPage() {
   return (
     <>
       <Navbar
-        title="Role Access Matrix"
-        subtitle="Live RBAC role and permission mapping from the backend"
+        title={t('settings.roleMatrixTitle')}
+        subtitle={t('settings.roleMatrixBannerDesc')}
         backTo="/settings"
-        backLabel="Back to Settings"
+        backLabel={t('common.backToSettings')}
         rightActions={
           <button type="button" className="btn btn-secondary btn-sm" onClick={loadMatrix} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'spin-anim' : ''} />
-            <span>Refresh</span>
+            <span>{t('common.refresh')}</span>
           </button>
         }
       />
@@ -45,8 +47,8 @@ export default function RoleMatrixPage() {
         <IndustrialPageBanner
           theme="settings"
           compact
-          title="RBAC Role Access Matrix"
-          description="Live canonical permission mapping synchronized with PostgreSQL roles and endpoints."
+          title={t('settings.roleMatrixBannerTitle')}
+          description={t('settings.roleMatrixBannerDesc')}
         />
 
         {error && (

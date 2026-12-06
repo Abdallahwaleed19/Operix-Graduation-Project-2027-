@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * Renders an area/line trend chart computed directly from actual incident timestamps.
  * Groups incidents into 8 chronological time buckets across their observed window.
  */
 export default function IncidentsShiftChart({ incidents = [] }) {
+  const { t, isArabic } = useLanguage();
   const buckets = useMemo(() => {
     if (!Array.isArray(incidents) || incidents.length === 0) return [];
 
@@ -22,7 +24,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
     if (timestamps.length === 0) {
       // Mock mode items may only have HH:MM:SS strings without full ISO dates
       return [
-        { label: 'Total', count: incidents.length }
+        { label: isArabic ? 'الإجمالي' : 'Total', count: incidents.length }
       ];
     }
 
@@ -55,7 +57,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
   if (!incidents || incidents.length === 0 || buckets.length === 0) {
     return (
       <div className="empty-state-box" style={{ height: '210px', marginTop: '0.5rem' }}>
-        <span>No incidents recorded in database yet.</span>
+        <span>{t('dashboard.noIncidentsRecorded')}</span>
       </div>
     );
   }

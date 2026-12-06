@@ -415,10 +415,41 @@
   border-inline-end: 1px solid var(--border-color);
 }
 
+.auth-brand-photo {
+  position: absolute;
+  inset: -3%;
+  background-image: url('/backgrounds/auth.jpg');
+  background-size: cover;
+  background-position: center center;
+  opacity: 0.36;
+  pointer-events: none;
+  z-index: 0;
+  animation: bg-ambient-drift 26s ease-in-out infinite;
+}
+
+[data-theme='light'] .auth-brand-photo {
+  opacity: 0.16;
+}
+
+.auth-brand-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(135deg, rgba(11, 18, 32, 0.86) 0%, rgba(15, 23, 42, 0.65) 55%, rgba(11, 18, 32, 0.88) 100%);
+}
+
+[data-theme='light'] .auth-brand-overlay {
+  background:
+    linear-gradient(135deg, rgba(241, 245, 249, 0.86) 0%, rgba(248, 250, 252, 0.72) 55%, rgba(226, 232, 240, 0.9) 100%);
+}
+
 .auth-brand-backdrop {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
   opacity: 0.28;
   background-size: 36px 36px;
   background-image:

@@ -7,12 +7,14 @@ import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
   const { factory, metrics, incidents, cameras, sensors, isLoading, syncError, refreshData } = useData();
   const { hasPermission } = useAuth();
+  const { t, tStatus, isArabic } = useLanguage();
   const navigate = useNavigate();
 
   const totalSources = (cameras?.length || 0) + (sensors?.length || 0);
@@ -24,11 +26,13 @@ export default function FactoryOverviewPage() {
   const featuredCameras = (cameras || []).slice(0, 3);
   const showSkeleton = isLoading && incidents.length === 0 && cameras.length === 0;
 
+  const plantName = factory.name || t('common.operixPlant');
+
   return (
     <>
       <Navbar
-        title="Factory Overview"
-        subtitle={`${factory.name || 'Operix Plant'} · ${factory.timezone || 'UTC'}`}
+        title={t('dashboard.title')}
+        subtitle={`${plantName} · ${factory.timezone || 'UTC'}`}
         rightActions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span className="header-pill-info">
@@ -36,7 +40,9 @@ export default function FactoryOverviewPage() {
                 className="badge-dot"
                 style={{ backgroundColor: totalSources > 0 && onlineSources > 0 ? '#10B981' : '#94A3B8' }}
               />
-              {totalSources > 0 ? `${onlineSources} of ${totalSources} sources online` : '0 sources configured'}
+              {totalSources > 0
+                ? t('dashboard.sourcesOnline', { online: onlineSources, total: totalSources })
+                : t('dashboard.noSources')}
             </span>
 
             <button
@@ -44,16 +50,16 @@ export default function FactoryOverviewPage() {
               className="btn btn-secondary btn-sm"
               onClick={() => refreshData()}
               disabled={isLoading}
-              title="Refresh dashboard telemetry"
+              title={t('common.refresh')}
             >
               <RefreshCw size={14} className={isLoading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
+              <span>{t('common.refresh')}</span>
             </button>
 
             {hasPermission('report.view') && (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/reports')}>
                 <Download size={14} />
-                <span>Reports</span>
+                <span>{t('nav.reports')}</span>
               </button>
             )}
           </div>
@@ -63,11 +69,15 @@ export default function FactoryOverviewPage() {
       <div className="page-container page-content">
         <IndustrialPageBanner
           theme="dashboard"
-          title={`${factory.name || 'Operix Plant'} · Command Overview`}
-          description="Real-time AI vision safety telemetry, incident response velocity, and live camera stream coverage."
+          title={t('dashboard.bannerTitle', { factory: plantName })}
+          description={t('dashboard.bannerDesc')}
           badge={
             <LiveStatusIndicator
-              label={totalSources > 0 && onlineSources > 0 ? `${onlineSources}/${totalSources} Sources Online` : 'Awaiting Sources'}
+              label={
+                totalSources > 0 && onlineSources > 0
+                  ? t('dashboard.badgeOnline', { online: onlineSources, total: totalSources })
+                  : t('dashboard.awaitingSources')
+              }
               tone={totalSources > 0 && onlineSources > 0 ? 'online' : 'neutral'}
               pulse={onlineSources > 0}
             />
@@ -79,7 +89,7 @@ export default function FactoryOverviewPage() {
               onClick={() => navigate('/monitoring')}
             >
               <Camera size={14} />
-              <span>Open Live Feeds</span>
+              <span>{t('dashboard.openLiveFeeds')}</span>
             </button>
           }
         />
@@ -89,7 +99,7 @@ export default function FactoryOverviewPage() {
             <AlertCircle size={16} />
             <span style={{ flex: 1 }}>{syncError}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => refreshData()}>
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         )}
@@ -100,7 +110,7 @@ export default function FactoryOverviewPage() {
         ) : (
           <div className="metrics-grid">
             <MetricCard
-              label="Open incidents"
+              label={t('dashboard.openIncidents')}
               value={metrics.activeIncidents}
               delta={metrics.activeIncidentsDelta}
               deltaType={metrics.activeIncidents > 0 ? 'danger' : 'subtle'}
@@ -108,7 +118,7 @@ export default function FactoryOverviewPage() {
               accent={metrics.activeIncidents > 0 ? 'red' : 'green'}
             />
             <MetricCard
-              label="Camera coverage"
+              label={t('dashboard.cameraCoverage')}
               value={metrics.ppeCompliance}
               delta={metrics.ppeComplianceDelta}
               deltaType="up"
@@ -116,15 +126,15 @@ export default function FactoryOverviewPage() {
               accent="cyan"
             />
             <MetricCard
-              label="Active team members"
+              label={t('dashboard.activeMembers')}
               value={metrics.workersOnFloor}
-              subValue={`of ${metrics.workersScheduled} total`}
+              subValue={t('dashboard.totalMembersSub', { n: metrics.workersScheduled })}
               delta=""
               icon={Users}
               accent="blue"
             />
             <MetricCard
-              label="Avg. resolution time"
+              label={t('dashboard.avgResolution')}
               value={metrics.avgResponse}
               delta={metrics.avgResponseDelta}
               deltaType="subtle"
@@ -140,12 +150,12 @@ export default function FactoryOverviewPage() {
           <div className="operix-card">
             <div className="card-header-flex">
               <div>
-                <h3 className="card-title">Incidents timeline</h3>
-                <span className="card-subtitle">Distribution across recorded incidents</span>
+                <h3 className="card-title">{isArabic ? 'الخط الزمني للحوادث' : 'Incidents timeline'}</h3>
+                <span className="card-subtitle">{isArabic ? 'التوزيع عبر الحوادث المسجلة' : 'Distribution across recorded incidents'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
                 <span className="badge-dot" style={{ backgroundColor: '#22D3EE' }} />
-                <span>Incidents ({incidents.length})</span>
+                <span>{t('nav.incidents')} ({incidents.length})</span>
               </div>
             </div>
 
@@ -155,7 +165,7 @@ export default function FactoryOverviewPage() {
           {/* Latest Alerts / Incidents */}
           <div className="operix-card">
             <div className="card-header-flex">
-              <h3 className="card-title">Latest incidents</h3>
+              <h3 className="card-title">{t('dashboard.recentIncidents')}</h3>
               <Link
                 to="/incidents"
                 style={{
@@ -167,14 +177,14 @@ export default function FactoryOverviewPage() {
                   gap: '4px'
                 }}
               >
-                View all <ArrowRight size={13} />
+                {t('common.viewAll')} <ArrowRight size={13} className="rtl-flip-icon" />
               </Link>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '0.25rem' }}>
               {recentIncidents.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
-                  <span>No incidents recorded in database yet.</span>
+                  <span>{t('dashboard.noSafetyIncidents')}</span>
                 </div>
               ) : (
                 recentIncidents.map((inc) => {
@@ -203,12 +213,12 @@ export default function FactoryOverviewPage() {
                             {inc.type || inc.event || inc.incident_type}
                           </div>
                           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            {inc.zone || inc.location || 'Factory Floor'} · {inc.time || inc.timestamp || ''}
+                            {inc.zone || inc.location || t('common.factoryFloor')} · {inc.time || inc.timestamp || ''}
                           </div>
                         </div>
                       </div>
                       <span className={`status-pill ${String(inc.status || '').toLowerCase().replace(/\s+/g, '-')}`} style={{ flexShrink: 0 }}>
-                        {inc.status}
+                        {tStatus(inc.status)}
                       </span>
                     </div>
                   );
@@ -222,10 +232,10 @@ export default function FactoryOverviewPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Configured Camera Sources
+              {t('dashboard.cameraGrid')}
             </span>
             <Link to="/monitoring" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--primary)' }}>
-              Open Live Monitoring ({cameras.length}) &rarr;
+              {t('dashboard.openLiveFeeds')} ({cameras.length}) &rarr;
             </Link>
           </div>
 
@@ -233,7 +243,7 @@ export default function FactoryOverviewPage() {
             <div className="operix-card empty-state-box" style={{ padding: '2.25rem' }}>
               <Camera size={26} color="var(--text-light)" />
               <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                No cameras configured in database yet.
+                {t('dashboard.noCamerasConfigured')}
               </span>
               {hasPermission('device.manage') && (
                 <button
@@ -241,7 +251,7 @@ export default function FactoryOverviewPage() {
                   className="btn btn-secondary btn-sm"
                   onClick={() => navigate('/settings/cameras')}
                 >
-                  Configure Cameras
+                  {t('dashboard.manageCameras')}
                 </button>
               )}
             </div>
@@ -256,7 +266,7 @@ export default function FactoryOverviewPage() {
                   title={cam.name}
                   isLive={cam.status === 'Online'}
                   isThermal={cam.type === 'Thermal'}
-                  timestamp={`${cam.location || 'Factory Floor'} · ${cam.status}`}
+                  timestamp={`${cam.location || t('common.factoryFloor')} · ${tStatus(cam.status)}`}
                   detections={[]}
                 />
               ))}

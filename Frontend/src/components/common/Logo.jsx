@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import logoLight from '../../assets/logo-light.jpg';
 import logoDark from '../../assets/logo-dark.jpg';
 
@@ -12,13 +13,15 @@ import logoDark from '../../assets/logo-dark.jpg';
 export default function Logo({
   size = 40,
   showText = true,
-  subtitle = 'Industrial AI',
+  subtitle,
   className = '',
   style = {},
   alt = 'Operix Industrial AI'
 }) {
   const { isDark } = useTheme();
+  const { t, isArabic } = useLanguage();
   const currentLogo = isDark ? logoDark : logoLight;
+  const resolvedSubtitle = subtitle !== undefined ? subtitle : t('nav.brandTagline');
 
   return (
     <div
@@ -77,21 +80,21 @@ export default function Logo({
               lineHeight: 1.15
             }}
           >
-            Operix
+            {isArabic ? 'أوبيريكس' : 'Operix'}
           </span>
-          {subtitle && (
+          {resolvedSubtitle && (
             <span
               className="brand-sub"
               style={{
                 fontSize: typeof size === 'number' && size >= 48 ? '11px' : '10px',
                 fontWeight: 700,
-                letterSpacing: '0.1em',
+                letterSpacing: isArabic ? '0' : '0.1em',
                 color: 'var(--text-muted)',
                 textTransform: 'uppercase',
                 marginTop: '1px'
               }}
             >
-              {subtitle}
+              {resolvedSubtitle}
             </span>
           )}
         </div>
