@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import Factory3DIcon from '../common/Factory3DIcon';
 
 /**
  * Renders an area/line trend chart computed directly from actual incident timestamps.
@@ -57,6 +58,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
   if (!incidents || incidents.length === 0 || buckets.length === 0) {
     return (
       <div className="empty-state-box" style={{ height: '210px', marginTop: '0.5rem' }}>
+        <Factory3DIcon size={58} variant="timeline" />
         <span>{t('dashboard.noIncidentsRecorded')}</span>
       </div>
     );

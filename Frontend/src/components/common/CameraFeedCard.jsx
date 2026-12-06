@@ -43,17 +43,25 @@ export default function CameraFeedCard({
   return (
     <div className="camera-feed-card">
       <div className="camera-feed-header">
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {camId} · {title}
+        <span className="camera-feed-title">
+          <span className={`camera-feed-lens-dot ${isBadgeActive ? 'live' : ''}`} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {camId} · {title}
+          </span>
         </span>
         {isBadgeActive ? (
-          <span className="camera-live-badge">
+          <span className="camera-live-badge active">
             <span className="badge-dot pulse" />
             {badgeText}
           </span>
         ) : (
-          <span className="camera-live-badge" style={{ color: '#94A3B8' }}>
-            <span className="badge-dot" style={{ backgroundColor: streamState === 'reconnecting' || streamState === 'connecting' ? '#F59E0B' : '#94A3B8' }} />
+          <span className="camera-live-badge">
+            <span
+              className="badge-dot"
+              style={{
+                backgroundColor: streamState === 'reconnecting' || streamState === 'connecting' ? '#F59E0B' : '#94A3B8'
+              }}
+            />
             {badgeText}
           </span>
         )}
@@ -61,8 +69,13 @@ export default function CameraFeedCard({
 
       <div
         className={`camera-feed-viewport ${isThermal ? 'thermal-viewport' : ''}`}
-        style={{ height: `${height}px`, opacity: isLive ? 1 : 0.6 }}
+        style={{ height: `${height}px`, opacity: isLive ? 1 : 0.68 }}
       >
+        <span className="camera-hud-corner tl" aria-hidden="true" />
+        <span className="camera-hud-corner tr" aria-hidden="true" />
+        <span className="camera-hud-corner bl" aria-hidden="true" />
+        <span className="camera-hud-corner br" aria-hidden="true" />
+        {isLive && <div className="camera-hud-scan" aria-hidden="true" />}
         {cameraUuid && !isThermal && (
           <WebRTCPlayer cameraId={cameraUuid} isActive={Boolean(isActive)} onStateChange={setStreamState} />
         )}

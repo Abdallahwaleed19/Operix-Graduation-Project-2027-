@@ -5,6 +5,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator, IndustrialSectionHeader, LoadingSkeleton, EmptyState } from '../../components/common/IndustrialUI';
 import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
+import Factory3DIcon from '../../components/common/Factory3DIcon';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -174,6 +175,7 @@ export default function FactoryOverviewPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '0.25rem' }}>
               {recentIncidents.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
+                  <Factory3DIcon size={54} variant="safety" />
                   <span>{t('dashboard.noSafetyIncidents')}</span>
                 </div>
               ) : (
