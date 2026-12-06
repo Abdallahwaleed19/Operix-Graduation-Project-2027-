@@ -339,13 +339,13 @@
   background-color: var(--bg-app);
 }
 
-/* Top-Half Floating Factory Backdrop (Borderless Edge-to-Edge) */
+/* Top-Half Floating Factory Backdrop (Borderless Edge-to-Edge to Top) */
 .page-ambient-backdrop {
   position: fixed;
   top: 0;
   bottom: auto;
-  height: 54vh;
-  min-height: 360px;
+  height: 58vh;
+  min-height: 410px;
   inset-inline-start: 256px;
   inset-inline-end: 0;
   pointer-events: none;
@@ -360,13 +360,16 @@
 
 .page-ambient-photo {
   position: absolute;
-  inset: -3%;
+  top: 0;
+  left: -2%;
+  right: -2%;
+  bottom: -4%;
   background-size: cover;
-  background-position: center center;
+  background-position: center top;
   background-repeat: no-repeat;
-  opacity: 0.62;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  opacity: 0.68;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.84) 56%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.84) 56%, transparent 100%);
   animation: bg-ambient-drift 26s ease-in-out infinite;
   transition: background-image 0.45s ease, opacity 0.35s ease;
   will-change: transform;
@@ -374,21 +377,37 @@
 
 [data-theme='light'] .page-ambient-photo {
   opacity: 0.92;
-  filter: saturate(1.18) contrast(1.06);
+  filter: saturate(1.16) contrast(1.05);
 }
 
 .page-ambient-overlay {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(34, 211, 238, 0.18)) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(11, 18, 32, 0.25) 0%, rgba(11, 18, 32, 0.55) 60%, var(--bg-app) 100%);
+    radial-gradient(circle at 82% 18%, var(--ambient-glow, rgba(34, 211, 238, 0.2)) 0%, transparent 48%),
+    linear-gradient(90deg, rgba(8, 13, 24, 0.82) 0%, rgba(8, 13, 24, 0.44) 48%, rgba(8, 13, 24, 0.14) 100%),
+    linear-gradient(180deg, rgba(8, 13, 24, 0.22) 0%, rgba(8, 13, 24, 0.48) 62%, var(--bg-app) 100%);
+}
+
+[dir='rtl'] .page-ambient-overlay {
+  background:
+    radial-gradient(circle at 18% 18%, var(--ambient-glow, rgba(34, 211, 238, 0.2)) 0%, transparent 48%),
+    linear-gradient(270deg, rgba(8, 13, 24, 0.82) 0%, rgba(8, 13, 24, 0.44) 48%, rgba(8, 13, 24, 0.14) 100%),
+    linear-gradient(180deg, rgba(8, 13, 24, 0.22) 0%, rgba(8, 13, 24, 0.48) 62%, var(--bg-app) 100%);
 }
 
 [data-theme='light'] .page-ambient-overlay {
   background:
-    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.12)) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.04) 0%, rgba(241, 245, 249, 0.24) 58%, var(--bg-app) 100%);
+    radial-gradient(circle at 82% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 48%),
+    linear-gradient(90deg, rgba(248, 250, 252, 0.92) 0%, rgba(248, 250, 252, 0.62) 45%, rgba(248, 250, 252, 0.1) 100%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.12) 0%, rgba(241, 245, 249, 0.28) 60%, var(--bg-app) 100%);
+}
+
+[dir='rtl'][data-theme='light'] .page-ambient-overlay {
+  background:
+    radial-gradient(circle at 18% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 48%),
+    linear-gradient(270deg, rgba(248, 250, 252, 0.92) 0%, rgba(248, 250, 252, 0.62) 45%, rgba(248, 250, 252, 0.1) 100%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.12) 0%, rgba(241, 245, 249, 0.28) 60%, var(--bg-app) 100%);
 }
 
 .page-ambient-grid {
@@ -469,12 +488,18 @@
   justify-content: space-between;
   gap: 1.25rem;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: linear-gradient(180deg, rgba(8, 13, 24, 0.72) 0%, rgba(8, 13, 24, 0.28) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 40;
+}
+
+[data-theme='light'] .app-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.36) 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .header-left {
@@ -502,6 +527,11 @@
 .header-page-subtitle {
   font-size: 13.5px;
   color: var(--text-muted);
+}
+
+[data-theme='light'] .header-page-subtitle {
+  color: #334155;
+  font-weight: 500;
 }
 
 .header-right {
