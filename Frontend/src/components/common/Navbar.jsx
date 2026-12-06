@@ -19,14 +19,7 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
   const location = useLocation();
 
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [wsStatus, setWsStatus] = useState(websocketService.status);
   const alertsRef = useRef(null);
-  const profileRef = useRef(null);
-
-  useEffect(() => {
-    return websocketService.onStatusChange(setWsStatus);
-  }, []);
 
   const sectionCrumb = breadcrumb || (() => {
     const p = location.pathname;
@@ -54,9 +47,6 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
     const handleClickOutside = (e) => {
       if (alertsRef.current && !alertsRef.current.contains(e.target)) {
         setAlertsOpen(false);
-      }
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setProfileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -102,15 +92,6 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
       </div>
 
       <div className="header-right">
-        <span
-          className="header-pill-info"
-          title={isWsConnected ? t('header.wsConnectedTitle') : t('header.wsStandbyTitle')}
-          style={{ fontSize: '11.5px', padding: '5px 10px' }}
-        >
-          <Radio size={13} color={isWsConnected ? '#22C55E' : 'var(--accent-cyan)'} />
-          <span>{isWsConnected ? t('common.systemLive') : t('common.apiConnected')}</span>
-        </span>
-
         {/* Development-only Mock Mode indicator (shown only when explicitly enabled via VITE_USE_MOCK_DATA=true) */}
         {API_CONFIG.useMock && (
           <span
@@ -131,10 +112,7 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
           <button
             type="button"
             className="btn-icon"
-            onClick={() => {
-              setAlertsOpen((v) => !v);
-              setProfileMenuOpen(false);
-            }}
+            onClick={() => setAlertsOpen((v) => !v)}
             title={t('header.activeSafetyIncidents')}
             aria-label={t('header.activeSafetyIncidents')}
             aria-expanded={alertsOpen}
@@ -230,78 +208,6 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
         >
           {isDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-
-        {/* User profile avatar + account menu */}
-        <div ref={profileRef} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <button
-            type="button"
-            className="user-avatar-btn"
-            onClick={() => navigate('/profile')}
-            title={t('header.userProfileTitle')}
-            aria-label={t('header.userProfileTitle')}
-          >
-            {currentUser?.initials || <User size={16} />}
-          </button>
-
-          <button
-            type="button"
-            className="header-user-chip"
-            onClick={() => {
-              setProfileMenuOpen((v) => !v);
-              setAlertsOpen(false);
-            }}
-            aria-expanded={profileMenuOpen}
-            aria-label={t('header.accountMenu')}
-          >
-            <div className="header-user-meta">
-              <span className="header-user-name">{currentUser?.name || currentUser?.full_name || 'Operix User'}</span>
-              <span className="header-user-role">{tRole(role)}</span>
-            </div>
-            <ChevronDown size={14} color="var(--text-muted)" />
-          </button>
-
-          {profileMenuOpen && (
-            <div className="header-dropdown-menu" role="menu" style={{ width: '240px' }}>
-              <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
-                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
-                  {currentUser?.name || currentUser?.full_name || 'Operix User'}
-                </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', wordBreak: 'break-all' }}>
-                  {currentUser?.email || ''}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, marginTop: '4px' }}>
-                  {currentUser?.factory || factory?.name || t('common.operixPlant')} · {tRole(role)}
-                </div>
-              </div>
-
-              <div style={{ padding: '6px' }}>
-                <button
-                  type="button"
-                  className="header-dropdown-item"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    navigate('/profile');
-                  }}
-                >
-                  <User size={14} />
-                  <span>{t('common.myProfile')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="header-dropdown-item danger"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    logout();
-                    navigate('/login');
-                  }}
-                >
-                  <LogOut size={14} />
-                  <span>{t('common.signOut')}</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
     </header>
   );

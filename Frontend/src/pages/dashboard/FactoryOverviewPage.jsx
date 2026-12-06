@@ -35,16 +35,6 @@ export default function FactoryOverviewPage() {
         subtitle={`${plantName} · ${factory.timezone || 'UTC'}`}
         rightActions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span className="header-pill-info">
-              <span
-                className="badge-dot"
-                style={{ backgroundColor: totalSources > 0 && onlineSources > 0 ? '#10B981' : '#94A3B8' }}
-              />
-              {totalSources > 0
-                ? t('dashboard.sourcesOnline', { online: onlineSources, total: totalSources })
-                : t('dashboard.noSources')}
-            </span>
-
             <button
               type="button"
               className="btn btn-secondary btn-sm"

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Eye, ShieldCheck, BellRing, UserCheck, PlayCircle, KeyRound, Mail, Sun, Moon, Globe } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../common/Logo';
+import PreAuthSplash from '../common/PreAuthSplash';
 
 export default function AuthLayout({
   badge,
@@ -13,6 +14,22 @@ export default function AuthLayout({
 }) {
   const { isDark, toggleTheme } = useTheme();
   const { t, toggleLanguage } = useLanguage();
+  const [showPreAuthSplash, setShowPreAuthSplash] = useState(() => {
+    try {
+      return !sessionStorage.getItem('operix_preauth_seen');
+    } catch {
+      return false;
+    }
+  });
+
+  const handleSplashDone = () => {
+    try {
+      sessionStorage.setItem('operix_preauth_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+    setShowPreAuthSplash(false);
+  };
 
   const resolvedBadge = badge || t('auth.loginBadge');
   const resolvedTitle = title || t('auth.loginTitle');
@@ -165,6 +182,7 @@ export default function AuthLayout({
 
   return (
     <div className="auth-split-wrapper">
+      {showPreAuthSplash && <PreAuthSplash onDone={handleSplashDone} />}
       {/* Top Header Language + Theme Toggle */}
       <div
         className="auth-top-theme-toggle"
@@ -210,20 +228,18 @@ export default function AuthLayout({
         </button>
       </div>
 
-      {/* Brand Side (Left) with Gemini Atmospheric Background */}
+      {/* Brand Side (Left) with Floating Generated Hero Background */}
       <div className="auth-brand-side">
-        <div className="auth-brand-photo" aria-hidden="true" />
+        <div
+          className="auth-brand-photo"
+          style={{ backgroundImage: "url('/backgrounds/login-hero.jpg')" }}
+          aria-hidden="true"
+        />
         <div className="auth-brand-overlay" aria-hidden="true" />
         <div className="auth-brand-backdrop" aria-hidden="true" />
         <div className="auth-brand-content">
-          {/* Top Industrial Diagonal Caution Stripes */}
-          <div
-            className="sidebar-stripe-ribbon"
-            style={{ borderRadius: '4px', marginBottom: '2rem' }}
-          />
-
-          <div style={{ marginBottom: '2.75rem' }}>
-            <Logo size={52} showText={true} />
+          <div style={{ marginBottom: '2.25rem' }}>
+            <Logo size={54} showText={true} />
           </div>
 
           <div style={{ maxWidth: '480px' }}>

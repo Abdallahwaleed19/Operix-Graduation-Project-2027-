@@ -4,6 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { userService } from '../../services';
 import { isMockEnabled } from '../../services/apiClient';
@@ -75,15 +76,25 @@ export default function UsersRolesPage() {
     }
   };
 
+  const { confirmAction, showToast } = useFeedback();
+
   const handleDeleteUser = async (u) => {
-    if (!window.confirm(`Remove ${u.name} (${u.email}) from this factory?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Remove Factory Member',
+      message: `Remove ${u.name} (${u.email}) from this factory?`,
+      confirmLabel: 'Remove Member',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setActionError('');
     setActionSuccess('');
     try {
       await deleteUser(u.id);
       setActionSuccess(`Removed ${u.email}.`);
+      showToast({ type: 'success', title: 'Member Removed', message: `${u.email} was removed from this factory.` });
     } catch (err) {
       setActionError(err.message || 'Failed to remove user.');
+      showToast({ type: 'error', title: 'Action Failed', message: err.message || 'Failed to remove user.' });
     }
   };
 

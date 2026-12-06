@@ -4,6 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Camera, AlertCircle, Wifi, Server, RefreshCw, CheckCircle2, AlertTriangle, Trash2 } from 'lucide-react';
 import cameraService from '../../services/cameraService';
@@ -13,6 +14,7 @@ export default function CamerasPage() {
   const { cameras, sensors, toggleCamera, refreshData } = useData();
   const { hasPermission, isAdmin } = useAuth();
   const { t, tStatus, isArabic } = useLanguage();
+  const { confirmAction, showToast } = useFeedback();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
@@ -164,29 +166,47 @@ export default function CamerasPage() {
 
   const handleDeleteSession = async (sess) => {
     if (!isAdmin) return;
-    if (!window.confirm(`Delete discovery session ${String(sess.id).slice(0, 8)}?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Delete Discovery Session',
+      message: `Delete discovery session ${String(sess.id).slice(0, 8)}?`,
+      confirmLabel: 'Delete Session',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setActionError('');
     setActionSuccess('');
     try {
       await discoveryService.deleteDiscoverySession(sess.id);
-      setActionSuccess(`Deleted discovery session ${String(sess.id).slice(0, 8)}.`);
+      const msg = `Deleted discovery session ${String(sess.id).slice(0, 8)}.`;
+      setActionSuccess(msg);
+      showToast({ type: 'success', title: 'Session Deleted', message: msg });
       await loadEdgeData();
     } catch (err) {
       setActionError(err.message || 'Failed to delete discovery session.');
+      showToast({ type: 'error', title: 'Delete Failed', message: err.message || 'Failed to delete discovery session.' });
     }
   };
 
   const handleDeleteAgent = async (ag) => {
     if (!isAdmin) return;
-    if (!window.confirm(`Delete Edge Agent "${ag.name}"? This cannot be undone.`)) return;
+    const confirmed = await confirmAction({
+      title: 'Delete Edge Agent',
+      message: `Delete Edge Agent "${ag.name}"? This action cannot be undone.`,
+      confirmLabel: 'Delete Agent',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setActionError('');
     setActionSuccess('');
     try {
       await discoveryService.deleteAgent(ag.id);
-      setActionSuccess(`Deleted Edge Agent "${ag.name}".`);
+      const msg = `Deleted Edge Agent "${ag.name}".`;
+      setActionSuccess(msg);
+      showToast({ type: 'success', title: 'Edge Agent Deleted', message: msg });
       await loadEdgeData();
     } catch (err) {
       setActionError(err.message || 'Failed to delete Edge Agent.');
+      showToast({ type: 'error', title: 'Delete Failed', message: err.message || 'Failed to delete Edge Agent.' });
     }
   };
 

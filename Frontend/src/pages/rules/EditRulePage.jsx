@@ -4,6 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { AlertCircle } from 'lucide-react';
 
 const EVENT_TYPE_OPTIONS = [
@@ -78,15 +79,25 @@ export default function EditRulePage() {
     }
   };
 
+  const { confirmAction, showToast } = useFeedback();
+
   const handleDelete = async () => {
     if (!existingRule) return;
-    if (!window.confirm(`Are you sure you want to delete rule "${existingRule.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Delete Safety Rule',
+      message: `Are you sure you want to delete rule "${existingRule.name}"?`,
+      confirmLabel: 'Delete Rule',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setErrorMsg('');
     try {
       await deleteRule(existingRule.id);
+      showToast({ type: 'success', title: 'Rule Deleted', message: `Removed "${existingRule.name}".` });
       navigate('/rules');
     } catch (err) {
       setErrorMsg(err.message || 'Failed to delete rule.');
+      showToast({ type: 'error', title: 'Delete Failed', message: err.message || 'Failed to delete rule.' });
     }
   };
 

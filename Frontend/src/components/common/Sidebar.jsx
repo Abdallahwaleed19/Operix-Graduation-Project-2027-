@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
@@ -18,17 +18,33 @@ import {
   Settings,
   ChevronsLeft,
   ChevronsRight,
+  ChevronUp,
+  User,
+  LogOut,
   X
 } from 'lucide-react';
 
 export default function Sidebar() {
-  const { role, isViewer, isSupervisor, isManager, isAdmin, hasPermission } = useAuth();
-  const { lastSyncedAt } = useData();
+  const { currentUser, role, isViewer, isSupervisor, isManager, isAdmin, hasPermission, logout } = useAuth();
+  const { lastSyncedAt, factory } = useData();
   const { sidebarCollapsed, toggleSidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
   const { t, tRole, isArabic } = useLanguage();
   const location = useLocation();
+  const navigate = useNavigate();
   const [wsStatus, setWsStatus] = useState(websocketService.status);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef(null);
   const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 
   useEffect(() => {
     const unsub = websocketService.onStatusChange(setWsStatus);
@@ -114,9 +130,6 @@ export default function Sidebar() {
       className={`app-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileDrawerOpen ? 'drawer-open' : ''}`}
       aria-label="Primary Sidebar Navigation"
     >
-      {/* Top Industrial Diagonal Caution Stripes */}
-      <div className="sidebar-stripe-ribbon" />
-
       {/* Brand Logo Header + Collapse / Close Controls */}
       <div className="sidebar-brand">
         <NavLink to="/" onClick={closeMobileDrawer} style={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
@@ -191,21 +204,78 @@ export default function Sidebar() {
         )}
       </nav>
 
-      {/* Sidebar Footer */}
+      {/* Sidebar Footer: User Profile + Live Status */}
       <div className="sidebar-footer">
-        {!sidebarCollapsed && (
-          <div
-            className="sidebar-role-badge"
-            style={{
-              color: roleBadgeStyle.color,
-              borderColor: roleBadgeStyle.borderColor,
-              backgroundColor: roleBadgeStyle.backgroundColor
-            }}
+        <div ref={profileRef} className="sidebar-profile-wrapper">
+          {profileMenuOpen && (
+            <div className="sidebar-profile-popover" role="menu">
+              <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {currentUser?.name || currentUser?.full_name || 'Operix User'}
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                  {currentUser?.email || ''}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, marginTop: '3px' }}>
+                  {currentUser?.factory || factory?.name || t('common.operixPlant')} · {tRole(role)}
+                </div>
+              </div>
+              <div style={{ padding: '6px' }}>
+                <button
+                  type="button"
+                  className="header-dropdown-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    closeMobileDrawer();
+                    navigate('/profile');
+                  }}
+                >
+                  <User size={14} />
+                  <span>{t('common.myProfile')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="header-dropdown-item danger"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    closeMobileDrawer();
+                    logout();
+                    navigate('/login');
+                  }}
+                >
+                  <LogOut size={14} />
+                  <span>{t('common.signOut')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="sidebar-profile-card"
+            onClick={() => setProfileMenuOpen((v) => !v)}
+            aria-expanded={profileMenuOpen}
+            title={sidebarCollapsed ? `${currentUser?.name || 'Operix User'} · ${tRole(role)}` : t('header.accountMenu')}
           >
-            <span className="badge-dot" style={{ backgroundColor: roleBadgeStyle.dot }} />
-            <span>{roleBadgeStyle.label}</span>
-          </div>
-        )}
+            <span className="sidebar-profile-avatar">
+              {currentUser?.initials || <User size={15} />}
+            </span>
+            {!sidebarCollapsed && (
+              <>
+                <div className="sidebar-profile-meta">
+                  <span className="sidebar-profile-name">
+                    {currentUser?.name || currentUser?.full_name || 'Operix User'}
+                  </span>
+                  <span className="sidebar-profile-role">{tRole(role)}</span>
+                </div>
+                <ChevronUp
+                  size={15}
+                  className={`sidebar-profile-chevron ${profileMenuOpen ? 'open' : ''}`}
+                />
+              </>
+            )}
+          </button>
+        </div>
 
         {/* Live WebSocket & Sync Heartbeat */}
         <div

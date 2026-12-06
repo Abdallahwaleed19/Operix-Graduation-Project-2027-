@@ -40,11 +40,11 @@ async function runTests() {
   const navbarSrc = fs.readFileSync('src/components/common/Navbar.jsx', 'utf-8');
   assert(!navbarSrc.includes('RoleSwitcherModal'), 'Navbar does not import or render RoleSwitcherModal');
   assert(!navbarSrc.includes('Administrator'), 'Navbar does not display Administrator button');
-  assert(navbarSrc.includes("onClick={() => navigate('/profile')}"), 'Navbar avatar still navigates to /profile');
+  const sidebarSrc = fs.readFileSync('src/components/common/Sidebar.jsx', 'utf-8');
+  assert(sidebarSrc.includes("navigate('/profile')"), 'Sidebar profile menu navigates to /profile');
   assert(navbarSrc.includes('mobile-menu-btn'), 'Navbar includes mobile navigation drawer trigger');
 
   // 2. Heatmap UI Removal Checks
-  const sidebarSrc = fs.readFileSync('src/components/common/Sidebar.jsx', 'utf-8');
   const dashboardSrc = fs.readFileSync('src/pages/dashboard/FactoryOverviewPage.jsx', 'utf-8');
   const analyticsSrc = fs.readFileSync('src/pages/analytics/WorkforceAnalyticsPage.jsx', 'utf-8');
   const pagesCss = fs.readFileSync('src/styles/pages.css', 'utf-8');
@@ -188,7 +188,7 @@ async function runTests() {
   assert(appLayoutSrc.includes('page-ambient-backdrop') && appLayoutSrc.includes('getBackgroundForPathname'), 'AppLayout applies content-matched Gemini backdrop per route');
 
   const bannerSrc = fs.readFileSync('src/components/common/IndustrialPageBanner.jsx', 'utf-8');
-  assert(bannerSrc.includes('industrial-banner-photo') && bannerSrc.includes('getBackgroundForTheme'), 'IndustrialPageBanner renders page-matched Gemini imagery');
+  assert(bannerSrc.includes('floating-hero') && bannerSrc.includes('getBackgroundForTheme'), 'IndustrialPageBanner renders floating glass hero without boxed photo border');
 
   const authLayoutSrc = fs.readFileSync('src/components/layout/AuthLayout.jsx', 'utf-8');
   assert(navbarSrc.includes('toggleLanguage') && authLayoutSrc.includes('toggleLanguage'), 'Navbar and AuthLayout include Arabic/English language switch button');

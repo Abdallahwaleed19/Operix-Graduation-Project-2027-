@@ -8,6 +8,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
+import { FeedbackProvider } from './context/FeedbackContext';
 
 // CSS Stylesheets
 import './styles/variables.css';
@@ -23,7 +24,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <LanguageProvider>
           <AuthProvider>
             <DataProvider>
-              <App />
+              <FeedbackProvider>
+                <App />
+              </FeedbackProvider>
             </DataProvider>
           </AuthProvider>
         </LanguageProvider>

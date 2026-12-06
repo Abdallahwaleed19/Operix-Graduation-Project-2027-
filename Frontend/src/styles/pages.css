@@ -417,14 +417,16 @@
 
 .auth-brand-photo {
   position: absolute;
-  inset: -3%;
-  background-image: url('/backgrounds/auth.jpg');
+  inset: -4%;
+  background-image: url('/backgrounds/login-hero.jpg');
   background-size: cover;
   background-position: center center;
-  opacity: 0.36;
+  opacity: 0.48;
+  mask-image: radial-gradient(ellipse 88% 85% at 48% 45%, rgba(0, 0, 0, 0.96) 22%, rgba(0, 0, 0, 0.4) 68%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 85% at 48% 45%, rgba(0, 0, 0, 0.96) 22%, rgba(0, 0, 0, 0.4) 68%, transparent 100%);
   pointer-events: none;
   z-index: 0;
-  animation: bg-ambient-drift 26s ease-in-out infinite;
+  animation: bg-ambient-drift 22s ease-in-out infinite;
 }
 
 [data-theme='light'] .auth-brand-photo {

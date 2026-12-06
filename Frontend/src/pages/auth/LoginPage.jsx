@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import Logo from '../../components/common/Logo';
 import { API_CONFIG } from '../../services/apiClient';
 
@@ -12,6 +13,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const { t, isArabic } = useLanguage();
+  const { showToast } = useFeedback();
 
   const passedEmail = location.state?.email || '';
   const [email, setEmail] = useState(passedEmail);
@@ -38,6 +40,7 @@ export default function LoginPage() {
       } catch {
         // Ignore storage errors in restricted contexts
       }
+      showToast({ type: 'success', title: 'Welcome to Operix', message: 'Signed in successfully.' });
       navigate(redirectPath, { replace: true });
     } catch (err) {
       if (err.code === 'EMAIL_NOT_VERIFIED' || err.message.toLowerCase().includes('not verified')) {

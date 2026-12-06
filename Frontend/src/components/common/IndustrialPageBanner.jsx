@@ -178,26 +178,13 @@ export default function IndustrialPageBanner({
 
   return (
     <section
-      className={`industrial-banner theme-${theme} variant-${variant} ${compact ? 'compact' : ''} ${className}`}
+      className={`industrial-banner floating-hero theme-${theme} variant-${variant} ${compact ? 'compact' : ''} ${className}`}
       aria-label={title || defaultTitle}
     >
-      {/* Gemini-generated Page-Specific Atmospheric Background Photo */}
-      <div
-        className="industrial-banner-photo"
-        style={{
-          backgroundImage: `url('${bgMeta.image}')`,
-          backgroundPosition: bgMeta.position,
-          filter: bgMeta.filter
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Atmospheric Layers */}
-      <div className="industrial-banner-grid" aria-hidden="true" />
+      {/* Floating Atmospheric Accents (Borderless — photo floats seamlessly in AppLayout backdrop) */}
       <div className="industrial-banner-orb" aria-hidden="true" />
       <div className="industrial-banner-orb secondary" aria-hidden="true" />
       <div className="industrial-banner-scanline" aria-hidden="true" />
-      <div className="industrial-banner-fade" aria-hidden="true" />
 
       {/* Left/Start Content */}
       <div className="industrial-banner-content">

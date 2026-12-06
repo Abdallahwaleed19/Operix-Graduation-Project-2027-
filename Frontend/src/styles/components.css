@@ -1013,6 +1013,193 @@
   min-height: 18px;
 }
 
+.operix-splash-bg-photo {
+  position: absolute;
+  inset: -4%;
+  background-image: url('/backgrounds/login-hero.jpg');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.34;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.35) 60%, transparent 88%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.35) 60%, transparent 88%);
+  animation: bg-ambient-drift 22s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.operix-splash-glow.secondary {
+  width: 280px;
+  height: 280px;
+  transform: translate(160px, 110px);
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.18) 0%, transparent 70%);
+}
+
+.operix-splash-eyebrow {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
+}
+
+.operix-splash-welcome-heading {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  margin-bottom: 0.5rem;
+  line-height: 1.15;
+}
+
+.operix-splash-welcome-sub {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #cbd5e1;
+  margin-bottom: 1.35rem;
+  max-width: 310px;
+}
+
+.operix-splash-skip-btn {
+  margin-top: 0.35rem;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.16s ease, border-color 0.18s ease;
+}
+
+.operix-splash-skip-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.55);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   In-App Toast Notifications & Confirmation Modal
+   ========================================================================== */
+.operix-toast-stack {
+  position: fixed;
+  top: 20px;
+  inset-inline-end: 20px;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.operix-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(16px);
+  animation: operix-fade-up 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-theme='light'] .operix-toast {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.2);
+}
+
+.operix-toast.toast-success {
+  border-inline-start: 3px solid #22c55e;
+}
+
+.operix-toast.toast-error {
+  border-inline-start: 3px solid #ef4444;
+}
+
+.operix-toast.toast-warning {
+  border-inline-start: 3px solid #f59e0b;
+}
+
+.operix-toast.toast-info {
+  border-inline-start: 3px solid #22d3ee;
+}
+
+.operix-toast-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.operix-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.operix-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.operix-toast-msg {
+  font-size: 12px;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+
+.operix-toast-close {
+  color: inherit;
+  opacity: 0.6;
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.operix-toast-close:hover {
+  opacity: 1;
+}
+
+.operix-confirm-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.operix-confirm-badge.tone-danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.operix-confirm-badge.tone-primary {
+  background: rgba(34, 211, 238, 0.14);
+  color: #22d3ee;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.btn-danger-solid {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
 /* ==========================================================================
    Responsive Card, Table & Modal Padding (Tablet & Mobile)
    ========================================================================== */
@@ -1174,6 +1361,18 @@
   background: linear-gradient(135deg, #0F172A 0%, #16243A 55%, #1E293B 100%);
   color: #F8FAFC;
   border-color: rgba(15, 23, 42, 0.18);
+}
+
+.industrial-banner.floating-hero {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.62) 0%, rgba(23, 34, 53, 0.45) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] .industrial-banner.floating-hero {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(30, 41, 59, 0.82) 100%);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
 .industrial-banner.compact {
