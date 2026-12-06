@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import Logo from '../common/Logo';
 import PreAuthSplash from '../common/PreAuthSplash';
+import FloatingIndustrialShapes from '../common/FloatingIndustrialShapes';
 
 export default function AuthLayout({
   badge,
@@ -192,6 +193,7 @@ export default function AuthLayout({
       />
       <div className="auth-brand-overlay" aria-hidden="true" />
       <div className="auth-brand-backdrop" aria-hidden="true" />
+      <FloatingIndustrialShapes variant="auth" />
 
       {/* Clean Top Bar: Brand Logo + Language / Theme Controls (Zero overlap) */}
       <header className="auth-topbar">

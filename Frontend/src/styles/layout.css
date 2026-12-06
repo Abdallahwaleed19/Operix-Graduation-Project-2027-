@@ -425,6 +425,130 @@
   z-index: 1;
 }
 
+/* Floating Industrial Gears & Telemetry Rings (Non-intrusive Background Layer) */
+.floating-industrial-layer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 256px;
+  inset-inline-end: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  color: rgba(56, 189, 248, 0.11);
+  transition: inset-inline-start 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-shell.sidebar-collapsed .floating-industrial-layer {
+  inset-inline-start: 76px;
+}
+
+.floating-industrial-layer.variant-auth {
+  inset-inline-start: 0;
+  color: rgba(56, 189, 248, 0.12);
+}
+
+[data-theme='light'] .floating-industrial-layer {
+  color: rgba(14, 116, 144, 0.075);
+}
+
+.floating-gear {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.floating-gear-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gear-top-end {
+  width: 240px;
+  height: 240px;
+  top: 74px;
+  inset-inline-end: -68px;
+  animation: operix-gear-drift 14s ease-in-out infinite;
+}
+
+.gear-mid-end {
+  width: 132px;
+  height: 132px;
+  top: 288px;
+  inset-inline-end: 42px;
+  opacity: 0.72;
+  animation: operix-gear-drift 18s ease-in-out infinite reverse;
+}
+
+.gear-bottom-start {
+  width: 196px;
+  height: 196px;
+  bottom: -58px;
+  inset-inline-start: -48px;
+  opacity: 0.8;
+  animation: operix-gear-drift 16s ease-in-out infinite;
+}
+
+.gear-telemetry-ring {
+  width: 170px;
+  height: 170px;
+  bottom: 48px;
+  inset-inline-end: 18%;
+  opacity: 0.52;
+  animation: operix-gear-cw 48s linear infinite;
+}
+
+.spin-cw-slow {
+  animation: operix-gear-cw 44s linear infinite;
+}
+
+.spin-ccw-slow {
+  animation: operix-gear-ccw 52s linear infinite;
+}
+
+.spin-ccw-medium {
+  animation: operix-gear-ccw 30s linear infinite;
+}
+
+@keyframes operix-gear-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes operix-gear-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes operix-gear-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@media (max-width: 900px) {
+  .floating-industrial-layer,
+  .app-shell.sidebar-collapsed .floating-industrial-layer {
+    inset-inline-start: 0;
+  }
+  .gear-top-end {
+    width: 170px;
+    height: 170px;
+    inset-inline-end: -54px;
+  }
+  .gear-mid-end {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-gear,
+  .floating-gear-svg,
+  .gear-telemetry-ring {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 900px) {
   .page-ambient-backdrop,
   .app-shell.sidebar-collapsed .page-ambient-backdrop {

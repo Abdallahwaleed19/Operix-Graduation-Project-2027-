@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../common/Sidebar';
 import LoginSplash from '../common/LoginSplash';
+import FloatingIndustrialShapes from '../common/FloatingIndustrialShapes';
 import { useAuth } from '../../context/AuthContext';
 import { LayoutProvider, useLayout } from '../../context/LayoutContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -121,6 +122,8 @@ function AppShell() {
           <div className="page-ambient-grid" />
           <div className="page-ambient-overlay" />
         </div>
+
+        <FloatingIndustrialShapes variant="app" />
 
         {forbiddenBanner && (
           <div className="global-alert-banner danger" role="alert">
