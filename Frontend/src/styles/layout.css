@@ -373,8 +373,8 @@
 }
 
 [data-theme='light'] .page-ambient-photo {
-  opacity: 0.65;
-  filter: saturate(1.22) contrast(1.08);
+  opacity: 0.92;
+  filter: saturate(1.18) contrast(1.06);
 }
 
 .page-ambient-overlay {
@@ -387,8 +387,8 @@
 
 [data-theme='light'] .page-ambient-overlay {
   background:
-    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.16) 0%, rgba(241, 245, 249, 0.46) 58%, var(--bg-app) 100%);
+    radial-gradient(circle at 80% 18%, var(--ambient-glow, rgba(14, 165, 233, 0.12)) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.04) 0%, rgba(241, 245, 249, 0.24) 58%, var(--bg-app) 100%);
 }
 
 .page-ambient-grid {
