@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   Download, CheckCircle, ExternalLink, ShieldCheck, CheckCircle2,
-  AlertCircle, Eye, FileImage, AlertTriangle, RefreshCw, X
+  AlertCircle, Eye, FileImage, AlertTriangle, RefreshCw, X, Search
 } from 'lucide-react';
 import { incidentService } from '../../services';
 import { isMockEnabled } from '../../services/apiClient';
@@ -23,6 +25,7 @@ export default function IncidentsPage() {
   const [selectedIncidentId, setSelectedIncidentId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
   const [severityFilter, setSeverityFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
 
@@ -42,7 +45,12 @@ export default function IncidentsPage() {
   const canResolve = hasPermission('incident.resolve');
   const canViewEvidence = hasPermission('evidence.view');
 
+  const openIncidentsCount = (incidents || []).filter(
+    (i) => String(i.status || '').toLowerCase() !== 'resolved'
+  ).length;
+
   const filteredIncidents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return (incidents || []).filter((i) => {
       const statusMatch =
         statusFilter === 'All' ||
@@ -50,9 +58,14 @@ export default function IncidentsPage() {
       const sevMatch =
         severityFilter === 'All' ||
         String(i.severity || '').toLowerCase() === severityFilter.toLowerCase();
-      return statusMatch && sevMatch;
+      const queryMatch =
+        !q ||
+        String(i.id || '').toLowerCase().includes(q) ||
+        String(i.type || i.event || i.incident_type || '').toLowerCase().includes(q) ||
+        String(i.zone || i.location || '').toLowerCase().includes(q);
+      return statusMatch && sevMatch && queryMatch;
     });
-  }, [incidents, statusFilter, severityFilter]);
+  }, [incidents, statusFilter, severityFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredIncidents.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -238,7 +251,20 @@ export default function IncidentsPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="incidents"
+          title="Safety Incidents & Evidence Console"
+          description="Monitor active hazard alerts, manage corrective responses, and inspect SHA-256 verified vision evidence."
+          badge={
+            <LiveStatusIndicator
+              label={openIncidentsCount > 0 ? `${openIncidentsCount} Open Alert(s)` : 'All Clear'}
+              tone={openIncidentsCount > 0 ? 'warning' : 'online'}
+              pulse={openIncidentsCount > 0}
+            />
+          }
+        />
+
         {actionFeedback && (
           <div className={`inline-feedback-banner ${actionFeedback.type === 'success' ? 'success' : 'error'}`}>
             {actionFeedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -255,7 +281,23 @@ export default function IncidentsPage() {
                 <span className="card-subtitle">{filteredIncidents.length} matching records</span>
               </div>
 
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="input-with-icon" style={{ width: '190px' }}>
+                  <Search size={14} />
+                  <input
+                    type="text"
+                    className="form-control"
+                    style={{ paddingTop: '0.4rem', paddingBottom: '0.4rem', fontSize: '12px' }}
+                    placeholder="Search incidents..."
+                    aria-label="Search incidents"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                  />
+                </div>
+
                 <select
                   className="form-control form-select"
                   style={{ width: '135px', padding: '0.4rem 0.75rem', fontSize: '12px' }}

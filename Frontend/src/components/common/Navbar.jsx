@@ -3,21 +3,45 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
-import { Sun, Moon, User, ArrowLeft, LogOut, Menu, Bell, ChevronDown, AlertTriangle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Sun, Moon, User, ArrowLeft, LogOut, Menu, Bell, ChevronDown, AlertTriangle, Radio } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { API_CONFIG } from '../../services/apiClient';
+import { websocketService, WS_STATUS } from '../../services/websocketService';
 
-export default function Navbar({ title, subtitle, rightActions, backTo, backLabel = 'Back to Settings' }) {
+export default function Navbar({ title, subtitle, breadcrumb, rightActions, backTo, backLabel = 'Back to Settings' }) {
   const { isDark, toggleTheme } = useTheme();
   const { currentUser, role, logout } = useAuth();
   const { incidents, factory } = useData();
   const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [wsStatus, setWsStatus] = useState(websocketService.status);
   const alertsRef = useRef(null);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    return websocketService.onStatusChange(setWsStatus);
+  }, []);
+
+  const sectionCrumb = breadcrumb || (() => {
+    const p = location.pathname;
+    if (p === '/' || p === '/dashboard') return 'Command Overview';
+    if (p.startsWith('/monitoring')) return 'Vision Control';
+    if (p.startsWith('/incidents')) return 'Safety Console';
+    if (p.startsWith('/analytics')) return 'Telemetry';
+    if (p.startsWith('/thermal')) return 'Thermal IR';
+    if (p.startsWith('/assistant')) return 'AI Engine';
+    if (p.startsWith('/reports')) return 'Compliance';
+    if (p.startsWith('/rules')) return 'Automation';
+    if (p.startsWith('/settings')) return 'Administration';
+    if (p.startsWith('/profile')) return 'Account';
+    return 'Platform';
+  })();
+
+  const isWsConnected = wsStatus === WS_STATUS.CONNECTED;
 
   const openIncidents = (incidents || []).filter(
     (inc) => String(inc.status || '').toLowerCase() !== 'resolved'
@@ -62,12 +86,28 @@ export default function Navbar({ title, subtitle, rightActions, backTo, backLabe
               <span>{backLabel}</span>
             </button>
           )}
-          <h1 className="header-page-title">{title}</h1>
+          <div style={{ minWidth: 0 }}>
+            <div className="header-breadcrumb">
+              <span>Operix</span>
+              <span>/</span>
+              <span>{sectionCrumb}</span>
+            </div>
+            <h1 className="header-page-title">{title}</h1>
+          </div>
         </div>
         {subtitle && <p className="header-page-subtitle">{subtitle}</p>}
       </div>
 
       <div className="header-right">
+        <span
+          className="header-pill-info"
+          title={isWsConnected ? 'Real-time WebSocket stream connected' : 'Real-time stream standby'}
+          style={{ fontSize: '11.5px', padding: '5px 10px' }}
+        >
+          <Radio size={13} color={isWsConnected ? '#22C55E' : 'var(--accent-cyan)'} />
+          <span>{isWsConnected ? 'System Live' : 'API Connected'}</span>
+        </span>
+
         {/* Development-only Mock Mode indicator (shown only when explicitly enabled via VITE_USE_MOCK_DATA=true) */}
         {API_CONFIG.useMock && (
           <span

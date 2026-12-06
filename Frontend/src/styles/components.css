@@ -1125,3 +1125,340 @@
     padding: 1.75rem 1.25rem;
   }
 }
+
+/* ==========================================================================
+   Industrial Page Banner System & Modern UI Components
+   ========================================================================== */
+.industrial-banner {
+  position: relative;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-color);
+  background: linear-gradient(135deg, #0B1220 0%, #131D2E 52%, #172235 100%);
+  color: #F8FAFC;
+  overflow: hidden;
+  padding: 1.65rem 1.85rem;
+  min-height: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  box-shadow: var(--shadow-md);
+  animation: operix-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-theme='light'] .industrial-banner {
+  background: linear-gradient(135deg, #0F172A 0%, #16243A 55%, #1E293B 100%);
+  color: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+.industrial-banner.compact {
+  min-height: 118px;
+  padding: 1.25rem 1.6rem;
+  border-radius: var(--radius-lg);
+}
+
+.industrial-banner.variant-split {
+  min-height: 174px;
+}
+
+.industrial-banner.variant-atmospheric {
+  background: linear-gradient(125deg, #0B1220 0%, #122033 50%, #0F172A 100%);
+}
+
+/* Theme Accent Gradients */
+.industrial-banner.theme-dashboard {
+  --banner-accent: #22D3EE;
+  --banner-accent-2: #06B6D4;
+  --banner-glow: rgba(34, 211, 238, 0.22);
+}
+
+.industrial-banner.theme-monitoring {
+  --banner-accent: #22D3EE;
+  --banner-accent-2: #22C55E;
+  --banner-glow: rgba(34, 211, 238, 0.2);
+}
+
+.industrial-banner.theme-incidents {
+  --banner-accent: #F59E0B;
+  --banner-accent-2: #EF4444;
+  --banner-glow: rgba(245, 158, 11, 0.2);
+}
+
+.industrial-banner.theme-assistant {
+  --banner-accent: #22D3EE;
+  --banner-accent-2: #3B82F6;
+  --banner-glow: rgba(34, 211, 238, 0.26);
+}
+
+.industrial-banner.theme-analytics {
+  --banner-accent: #38BDF8;
+  --banner-accent-2: #22D3EE;
+  --banner-glow: rgba(59, 130, 246, 0.22);
+}
+
+.industrial-banner.theme-thermal {
+  --banner-accent: #F59E0B;
+  --banner-accent-2: #EF4444;
+  --banner-glow: rgba(239, 68, 68, 0.22);
+}
+
+.industrial-banner.theme-reports {
+  --banner-accent: #22D3EE;
+  --banner-accent-2: #3B82F6;
+  --banner-glow: rgba(6, 182, 212, 0.22);
+}
+
+.industrial-banner.theme-rules {
+  --banner-accent: #FBBF24;
+  --banner-accent-2: #22D3EE;
+  --banner-glow: rgba(251, 191, 36, 0.18);
+}
+
+.industrial-banner.theme-settings,
+.industrial-banner.theme-profile,
+.industrial-banner.theme-security {
+  --banner-accent: #22D3EE;
+  --banner-accent-2: #64748B;
+  --banner-glow: rgba(34, 211, 238, 0.16);
+}
+
+.industrial-banner.theme-security {
+  --banner-accent: #EF4444;
+  --banner-accent-2: #F59E0B;
+  --banner-glow: rgba(239, 68, 68, 0.2);
+}
+
+/* Soft Atmospheric Layers */
+.industrial-banner-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.85) 60%, rgba(0, 0, 0, 0.25) 100%);
+  pointer-events: none;
+}
+
+.industrial-banner-orb {
+  position: absolute;
+  inset-inline-end: -40px;
+  top: -60px;
+  width: 340px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--banner-glow, rgba(34, 211, 238, 0.22)) 0%, transparent 70%);
+  filter: blur(22px);
+  pointer-events: none;
+  animation: banner-float 9s ease-in-out infinite;
+}
+
+.industrial-banner-orb.secondary {
+  inset-inline-end: 24%;
+  top: auto;
+  bottom: -90px;
+  width: 240px;
+  height: 200px;
+  opacity: 0.55;
+  animation-delay: -4s;
+}
+
+.industrial-banner-scanline {
+  position: absolute;
+  inset-inline: 0;
+  height: 44px;
+  background: linear-gradient(180deg, transparent 0%, rgba(34, 211, 238, 0.06) 50%, transparent 100%);
+  pointer-events: none;
+  animation: scanner-sweep 7s linear infinite;
+}
+
+.industrial-banner-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0B1220 0%, rgba(11, 18, 32, 0.72) 48%, rgba(11, 18, 32, 0.12) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+[dir='rtl'] .industrial-banner-fade {
+  background: linear-gradient(270deg, #0B1220 0%, rgba(11, 18, 32, 0.72) 48%, rgba(11, 18, 32, 0.12) 100%);
+}
+
+.industrial-banner-content {
+  position: relative;
+  z-index: 3;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.industrial-banner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--banner-accent, #22D3EE);
+}
+
+.industrial-banner-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: #F8FAFC;
+}
+
+.industrial-banner.compact .industrial-banner-title {
+  font-size: 18.5px;
+}
+
+.industrial-banner-desc {
+  font-size: 13.5px;
+  color: #94A3B8;
+  line-height: 1.55;
+  max-width: 560px;
+}
+
+.industrial-banner-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.industrial-banner-visual {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 340px;
+  height: 126px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  opacity: 0.92;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.95) 22%, rgba(0, 0, 0, 1) 100%);
+}
+
+[dir='rtl'] .industrial-banner-visual {
+  mask-image: linear-gradient(270deg, transparent 0%, rgba(0, 0, 0, 0.95) 22%, rgba(0, 0, 0, 1) 100%);
+}
+
+.industrial-banner.compact .industrial-banner-visual {
+  width: 250px;
+  height: 92px;
+}
+
+.banner-conveyor-track {
+  stroke-dasharray: 8 10;
+  animation: conveyor-flow 2.8s linear infinite;
+}
+
+.banner-float-node {
+  animation: banner-float 6s ease-in-out infinite;
+}
+
+/* Glassmorphic Section Header */
+.industrial-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.industrial-section-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* AI Typing Indicator */
+.ai-typing-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px;
+}
+
+.ai-typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-cyan-bright);
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+.ai-typing-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.ai-typing-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* Header Breadcrumb & Status */
+.header-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+}
+
+@media (max-width: 960px) {
+  .industrial-banner {
+    padding: 1.35rem 1.35rem;
+    min-height: 136px;
+  }
+  .industrial-banner-visual {
+    width: 220px;
+    height: 100px;
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 680px) {
+  .industrial-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.15rem 1.1rem;
+    min-height: auto;
+  }
+  .industrial-banner-visual {
+    position: absolute;
+    inset-inline-end: -24px;
+    bottom: -10px;
+    width: 210px;
+    height: 95px;
+    opacity: 0.25;
+  }
+  .industrial-banner-title {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .industrial-banner,
+  .industrial-banner-orb,
+  .industrial-banner-scanline,
+  .banner-conveyor-track,
+  .banner-float-node,
+  .ai-typing-dot {
+    animation: none !important;
+  }
+}

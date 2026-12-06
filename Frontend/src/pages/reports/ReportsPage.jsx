@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useAuth } from '../../context/AuthContext';
 import { Download, Plus, Check, AlertCircle, FileText, FileSpreadsheet, RefreshCw, X } from 'lucide-react';
 import { reportService } from '../../services';
@@ -114,7 +116,20 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="reports"
+          title="Safety & Compliance Reports"
+          description="Generate executive PDF and Excel exports backed by verified PostgreSQL safety records."
+          badge={
+            <LiveStatusIndicator
+              label={`${reportsList.length} Report(s) Archived`}
+              tone={reportsList.length > 0 ? 'online' : 'neutral'}
+              pulse={false}
+            />
+          }
+        />
+
         {feedback && (
           <div className={`inline-feedback-banner ${feedback.type === 'success' ? 'success' : 'error'}`}>
             {feedback.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}

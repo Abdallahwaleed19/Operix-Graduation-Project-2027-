@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Sliders, AlertCircle, Info } from 'lucide-react';
@@ -31,7 +33,20 @@ export default function RuleBuilderPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="rules"
+          title="No-Code Safety Rule Engine"
+          description="Automate AI vision hazard detection policies, confidence thresholds, and real-time alert triggers."
+          badge={
+            <LiveStatusIndicator
+              label={`${rules.filter((r) => r.enabled).length} Active Policy(s)`}
+              tone={rules.some((r) => r.enabled) ? 'online' : 'neutral'}
+              pulse={rules.some((r) => r.enabled)}
+            />
+          }
+        />
+
         {errorMsg && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

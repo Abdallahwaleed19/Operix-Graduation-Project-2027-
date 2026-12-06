@@ -95,8 +95,8 @@ export default function IncidentsShiftChart({ incidents = [] }) {
       >
         <defs>
           <linearGradient id="incidentGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3B6280" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#3B6280" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -119,7 +119,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
           <path
             d={linePath}
             fill="none"
-            stroke="#3B6280"
+            stroke="#22D3EE"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -128,7 +128,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
 
         {points.map((p, i) => (
           <g key={i}>
-            <circle cx={p.x} cy={p.y} r="4" fill="var(--bg-card)" stroke="#3B6280" strokeWidth="2.5">
+            <circle cx={p.x} cy={p.y} r="4.5" fill="var(--bg-card)" stroke="#22D3EE" strokeWidth="2.5">
               <title>{`${p.label}: ${p.count} incident(s)`}</title>
             </circle>
           </g>

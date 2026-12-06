@@ -131,6 +131,44 @@ async function runTests() {
   }
   assert(platformAdminBlocked, 'authService.register rejects public platform_admin privilege escalation');
 
+  // 8. Industrial Redesign & IndustrialPageBanner Integration Checks
+  const themeCtxSrc = fs.readFileSync('src/context/ThemeContext.jsx', 'utf-8');
+  assert(themeCtxSrc.includes("|| 'dark'"), 'ThemeContext defaults to Dark Industrial theme');
+
+  const varsCss = fs.readFileSync('src/styles/variables.css', 'utf-8');
+  assert(
+    varsCss.includes('#0B1220') && varsCss.includes('#0F172A') && varsCss.includes('#172235') && varsCss.includes('#22D3EE') && varsCss.includes('#F59E0B'),
+    'variables.css implements full Dark Industrial Navy + Electric Cyan + Orange palette'
+  );
+
+  assert(fs.existsSync('src/components/common/IndustrialPageBanner.jsx'), 'IndustrialPageBanner component exists');
+  assert(fs.existsSync('src/components/common/IndustrialUI.jsx'), 'IndustrialUI shared components exist');
+
+  const banneredPages = [
+    'src/pages/dashboard/FactoryOverviewPage.jsx',
+    'src/pages/monitoring/LiveMonitoringPage.jsx',
+    'src/pages/incidents/IncidentsPage.jsx',
+    'src/pages/assistant/AIAssistantPage.jsx',
+    'src/pages/analytics/WorkforceAnalyticsPage.jsx',
+    'src/pages/thermal/ThermalMonitoringPage.jsx',
+    'src/pages/reports/ReportsPage.jsx',
+    'src/pages/rules/RuleBuilderPage.jsx',
+    'src/pages/settings/SettingsHubPage.jsx',
+    'src/pages/settings/CamerasPage.jsx',
+    'src/pages/settings/UsersRolesPage.jsx',
+    'src/pages/profile/ProfilePage.jsx',
+    'src/pages/error/AccessDeniedPage.jsx'
+  ];
+  for (const p of banneredPages) {
+    const src = fs.readFileSync(p, 'utf-8');
+    assert(src.includes('<IndustrialPageBanner'), `${p} integrates IndustrialPageBanner`);
+  }
+
+  // Ensure WebRTC Live Streaming in CameraFeedCard & LiveMonitoringPage is preserved
+  const camCardSrc = fs.readFileSync('src/components/common/CameraFeedCard.jsx', 'utf-8');
+  const monSrc = fs.readFileSync('src/pages/monitoring/LiveMonitoringPage.jsx', 'utf-8');
+  assert(camCardSrc.includes('WebRTCPlayer') && monSrc.includes('cameraUuid={cam.id}'), 'Live WebRTC camera streaming is preserved');
+
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed} | PASSED: ${passed} | FAILED: ${failed}`);
   console.log(`========================================`);

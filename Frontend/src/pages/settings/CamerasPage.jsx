@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -223,7 +224,14 @@ export default function CamerasPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="settings"
+          compact
+          title="Camera Fleet & Edge Discovery"
+          description="Manage WebRTC RTSP sources, auto-pair Edge Agents, and review ONVIF camera discovery."
+        />
+
         {actionError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

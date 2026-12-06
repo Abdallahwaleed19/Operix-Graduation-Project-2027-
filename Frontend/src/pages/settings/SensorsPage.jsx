@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -49,7 +50,14 @@ export default function SensorsPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="thermal"
+          compact
+          title="Environmental & Thermal Sensors"
+          description="Configure industrial temperature, gas, and environmental telemetry endpoints."
+        />
+
         {actionError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

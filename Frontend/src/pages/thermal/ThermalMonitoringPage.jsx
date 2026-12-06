@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Navbar from '../../components/common/Navbar';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -85,7 +87,20 @@ export default function ThermalMonitoringPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="thermal"
+          title="Thermal & Environmental Telemetry"
+          description="Monitor heat-signature anomalies, infrared thresholds, and real-time connected sensor logs."
+          badge={
+            <LiveStatusIndicator
+              label={`${sensors.length} Sensor(s) · ${thermalCameras.length} Thermal Cam(s)`}
+              tone={sensors.length > 0 || thermalCameras.length > 0 ? 'online' : 'neutral'}
+              pulse={sensors.length > 0}
+            />
+          }
+        />
+
         {readingsError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

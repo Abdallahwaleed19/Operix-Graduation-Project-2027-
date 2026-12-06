@@ -1,12 +1,14 @@
 import React from 'react';
 import Navbar from '../../components/common/Navbar';
 import MetricCard from '../../components/common/MetricCard';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator, IndustrialSectionHeader, LoadingSkeleton, EmptyState } from '../../components/common/IndustrialUI';
 import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Download, RefreshCw, AlertCircle, Camera } from 'lucide-react';
+import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
   const { factory, metrics, incidents, cameras, sensors, isLoading, syncError, refreshData } = useData();
@@ -58,7 +60,30 @@ export default function FactoryOverviewPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="dashboard"
+          title={`${factory.name || 'Operix Plant'} · Command Overview`}
+          description="Real-time AI vision safety telemetry, incident response velocity, and live camera stream coverage."
+          badge={
+            <LiveStatusIndicator
+              label={totalSources > 0 && onlineSources > 0 ? `${onlineSources}/${totalSources} Sources Online` : 'Awaiting Sources'}
+              tone={totalSources > 0 && onlineSources > 0 ? 'online' : 'neutral'}
+              pulse={onlineSources > 0}
+            />
+          }
+          actions={
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => navigate('/monitoring')}
+            >
+              <Camera size={14} />
+              <span>Open Live Feeds</span>
+            </button>
+          }
+        />
+
         {syncError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />
@@ -71,11 +96,7 @@ export default function FactoryOverviewPage() {
 
         {/* Top 4 KPI Metrics */}
         {showSkeleton ? (
-          <div className="metrics-grid">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="metric-card skeleton-card" style={{ height: '108px' }} />
-            ))}
-          </div>
+          <LoadingSkeleton count={4} height="108px" />
         ) : (
           <div className="metrics-grid">
             <MetricCard
@@ -83,24 +104,32 @@ export default function FactoryOverviewPage() {
               value={metrics.activeIncidents}
               delta={metrics.activeIncidentsDelta}
               deltaType={metrics.activeIncidents > 0 ? 'danger' : 'subtle'}
+              icon={AlertTriangle}
+              accent={metrics.activeIncidents > 0 ? 'red' : 'green'}
             />
             <MetricCard
               label="Camera coverage"
               value={metrics.ppeCompliance}
               delta={metrics.ppeComplianceDelta}
               deltaType="up"
+              icon={Camera}
+              accent="cyan"
             />
             <MetricCard
               label="Active team members"
               value={metrics.workersOnFloor}
               subValue={`of ${metrics.workersScheduled} total`}
               delta=""
+              icon={Users}
+              accent="blue"
             />
             <MetricCard
               label="Avg. resolution time"
               value={metrics.avgResponse}
               delta={metrics.avgResponseDelta}
               deltaType="subtle"
+              icon={Clock}
+              accent="orange"
             />
           </div>
         )}
@@ -115,7 +144,7 @@ export default function FactoryOverviewPage() {
                 <span className="card-subtitle">Distribution across recorded incidents</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                <span className="badge-dot" style={{ backgroundColor: '#3B6280' }} />
+                <span className="badge-dot" style={{ backgroundColor: '#22D3EE' }} />
                 <span>Incidents ({incidents.length})</span>
               </div>
             </div>

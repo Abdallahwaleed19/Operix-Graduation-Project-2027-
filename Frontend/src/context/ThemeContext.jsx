@@ -4,7 +4,7 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem('operix_theme') || 'light';
+    return localStorage.getItem('operix_theme') || 'dark';
   });
 
   useEffect(() => {

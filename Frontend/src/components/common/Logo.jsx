@@ -42,12 +42,12 @@ export default function Logo({
           alignItems: 'center',
           justifyContent: 'center',
           boxShadow: isDark
-            ? '0 0 12px rgba(56, 189, 248, 0.2), 0 2px 6px rgba(0, 0, 0, 0.5)'
+            ? '0 0 16px rgba(34, 211, 238, 0.24), 0 2px 6px rgba(0, 0, 0, 0.5)'
             : '0 2px 6px rgba(15, 23, 42, 0.08)',
           border: isDark
-            ? '1px solid rgba(56, 189, 248, 0.25)'
+            ? '1px solid rgba(34, 211, 238, 0.35)'
             : '1px solid rgba(226, 232, 240, 0.9)',
-          backgroundColor: isDark ? '#141E28' : '#F1F5F9',
+          backgroundColor: isDark ? '#0B1220' : '#F1F5F9',
           flexShrink: 0,
           transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
         }}

@@ -57,9 +57,9 @@ export default function WorkforceDeptChart({ byType = null, totalIncidents = 0 }
                   style={{
                     width: '100%',
                     height: `${pct}%`,
-                    background: 'linear-gradient(180deg, #648BA8 0%, #3B6280 100%)',
+                    background: 'linear-gradient(180deg, #22D3EE 0%, #0891B2 100%)',
                     borderRadius: '6px 6px 0 0',
-                    transition: 'height 0.35s ease'
+                    transition: 'height 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
                 />
               </div>

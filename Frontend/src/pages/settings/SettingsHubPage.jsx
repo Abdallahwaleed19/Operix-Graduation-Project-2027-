@@ -1,5 +1,6 @@
 import React from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -28,7 +29,13 @@ export default function SettingsHubPage() {
         subtitle="Users, devices, and factory configuration"
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="settings"
+          title="Workspace & Hardware Administration"
+          description="Central hub for edge camera discovery, sensor calibration, RBAC memberships, and plant configuration."
+        />
+
         {/* Quick Settings Subnav Grid */}
         <div className="metrics-grid">
           <div

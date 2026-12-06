@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import PendingBackendBadge from '../../components/common/PendingBackendBadge';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -117,7 +118,14 @@ export default function UsersRolesPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="settings"
+          compact
+          title="Users & Role Memberships"
+          description="Approve pending registrations, issue factory invitations, and manage role-based permissions."
+        />
+
         {actionError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

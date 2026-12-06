@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useAuth } from '../../context/AuthContext';
 import {
   Send, Bot, User as UserIcon, Trash2, ShieldCheck, CheckCircle2, ArrowRight,
@@ -433,7 +435,21 @@ export default function AIAssistantPage() {
         }
       />
 
-      <div className="page-container" style={{ paddingBottom: '1rem' }}>
+      <div className="page-container page-content" style={{ paddingBottom: '1rem' }}>
+        <IndustrialPageBanner
+          theme="assistant"
+          compact
+          title="Operix AI Safety Intelligence"
+          description="Neural Hybrid RAG copilot grounded in live factory telemetry, safety policies, and citation-backed logs."
+          badge={
+            <LiveStatusIndicator
+              label={isViewer ? 'AI Copilot · Read-Only' : 'Hybrid RAG Online'}
+              tone="online"
+              pulse={true}
+            />
+          }
+        />
+
         {actionFeedback && (
           <div className={`inline-feedback-banner ${actionFeedback.type === 'success' ? 'success' : 'error'}`}>
             {actionFeedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -441,7 +457,7 @@ export default function AIAssistantPage() {
           </div>
         )}
 
-        <div className="operix-card assistant-shell">
+        <div className="operix-card assistant-shell" style={{ height: 'calc(100vh - 285px)', minHeight: '480px' }}>
           {/* Mobile Backdrop when History Drawer is open */}
           {sidebarOpen && (
             <div
@@ -640,7 +656,8 @@ export default function AIAssistantPage() {
                                 {
                                   label: m.structuredData.chart.title,
                                   data: m.structuredData.chart.values,
-                                  backgroundColor: '#3B6280'
+                                  backgroundColor: '#22D3EE',
+                                  borderRadius: 6
                                 }
                               ]
                             }}
@@ -763,9 +780,16 @@ export default function AIAssistantPage() {
               )}
 
               {isLoading && (
-                <div className="chat-bubble assistant message-appear" style={{ maxWidth: '60%', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Bot size={16} className="pulse" />
-                  <span style={{ fontSize: '13px' }}>جاري تحليل البيانات... / Analyzing Operix records...</span>
+                <div className="chat-bubble assistant message-appear" style={{ maxWidth: '68%', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Bot size={16} color="var(--accent-cyan)" />
+                  <div className="ai-typing-indicator" aria-label="AI typing">
+                    <span className="ai-typing-dot" />
+                    <span className="ai-typing-dot" />
+                    <span className="ai-typing-dot" />
+                  </div>
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                    جاري تحليل البيانات... / Analyzing Operix telemetry...
+                  </span>
                 </div>
               )}
               <div ref={messagesEndRef} />

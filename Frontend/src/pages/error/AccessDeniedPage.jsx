@@ -1,5 +1,6 @@
 import React from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -15,7 +16,14 @@ export default function AccessDeniedPage() {
         subtitle="403 · Insufficient role permissions"
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="security"
+          compact
+          title="Access Restricted (403)"
+          description="Your current role lacks authorization for this administrative or device configuration section."
+        />
+
         <div className="access-denied-container">
           <div className="access-denied-box">
             <div className="access-denied-code">

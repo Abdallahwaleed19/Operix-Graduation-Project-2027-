@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { userService } from '../../services';
 import { Check, Minus, Star, AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -40,7 +41,14 @@ export default function RoleMatrixPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="settings"
+          compact
+          title="RBAC Role Access Matrix"
+          description="Live canonical permission mapping synchronized with PostgreSQL roles and endpoints."
+        />
+
         {error && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

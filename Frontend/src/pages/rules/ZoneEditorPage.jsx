@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { Info } from 'lucide-react';
 
@@ -57,7 +58,14 @@ export default function ZoneEditorPage() {
         backLabel="Back to Rules"
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="rules"
+          compact
+          title="Geofence Zone Calibration"
+          description="Interactive camera polygon boundary preview for restricted plant zones."
+        />
+
         <div className="inline-feedback-banner" style={{ backgroundColor: 'var(--warning-bg)', borderColor: 'var(--warning-border)', color: 'var(--warning-text)' }}>
           <Info size={16} />
           <span>

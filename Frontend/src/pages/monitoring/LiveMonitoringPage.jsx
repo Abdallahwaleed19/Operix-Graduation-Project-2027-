@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import Navbar from '../../components/common/Navbar';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator, IndustrialSectionHeader } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Camera, RefreshCw, AlertCircle } from 'lucide-react';
+import { Camera, RefreshCw, AlertCircle, Video } from 'lucide-react';
 
 export default function LiveMonitoringPage() {
   const { cameras, sensors, events, isLoading, syncError, refreshData } = useData();
@@ -79,7 +81,20 @@ export default function LiveMonitoringPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="monitoring"
+          title="Surveillance Control Room"
+          description="Monitor active CCTV & thermal WebRTC streams with real-time AI event bounding overlays."
+          badge={
+            <LiveStatusIndicator
+              label={`${onlineCctv + onlineThermal} / ${cameras.length} Cameras Live`}
+              tone={onlineCctv + onlineThermal > 0 ? 'online' : 'neutral'}
+              pulse={onlineCctv + onlineThermal > 0}
+            />
+          }
+        />
+
         {syncError && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

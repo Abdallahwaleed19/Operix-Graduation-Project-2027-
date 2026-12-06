@@ -210,7 +210,7 @@ export default function Sidebar() {
             <span
               className={`badge-dot ${isConnected ? 'pulse' : ''}`}
               style={{
-                backgroundColor: isConnected ? '#10B981' : isConnecting ? '#F59E0B' : '#94A3B8'
+                backgroundColor: isConnected ? '#22C55E' : isConnecting ? '#F59E0B' : '#22D3EE'
               }}
             />
             {!sidebarCollapsed && (

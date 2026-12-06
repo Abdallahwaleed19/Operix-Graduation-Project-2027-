@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { Check, AlertCircle, Info } from 'lucide-react';
@@ -69,7 +70,14 @@ export default function FactorySettingsPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="settings"
+          compact
+          title="Factory Configuration & Retention"
+          description="Manage tenant identity, operational timezone, and incident evidence retention window."
+        />
+
         {isSaved && (
           <div className="inline-feedback-banner success">
             <Check size={16} />

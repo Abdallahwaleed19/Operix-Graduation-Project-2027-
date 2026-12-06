@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { userService } from '../../services';
@@ -75,7 +76,14 @@ export default function ProfilePage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="profile"
+          compact
+          title={user.name || 'Operator Profile'}
+          description="Active workspace identity, assigned factory membership, and backend-enforced permissions."
+        />
+
         <div className="grid-2col-settings">
           {/* Left Column: User Summary & Factory Memberships */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>

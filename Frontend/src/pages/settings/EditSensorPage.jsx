@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { sensorService } from '../../services';
@@ -102,7 +103,14 @@ export default function EditSensorPage() {
         backLabel="Back to Sensors"
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="thermal"
+          compact
+          title={isNew ? 'Register Industrial Sensor' : `Configure Sensor · ${existingSensor?.name || ''}`}
+          description="Configure telemetry units, sampling interval, and threshold monitoring."
+        />
+
         {errorMsg && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />

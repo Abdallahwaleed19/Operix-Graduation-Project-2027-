@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/common/Navbar';
 import MetricCard from '../../components/common/MetricCard';
+import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
+import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import WorkforceDeptChart from '../../components/charts/WorkforceDeptChart';
 import IdleTimeChart from '../../components/charts/IdleTimeChart';
-import { Calendar, RefreshCw, AlertCircle, Info, Shield } from 'lucide-react';
+import { Calendar, RefreshCw, AlertCircle, Info, Shield, Users, Activity, CheckCircle2, Camera } from 'lucide-react';
 import { useAnalytics } from '../../hooks';
 import { useAuth } from '../../context/AuthContext';
 
@@ -79,7 +81,20 @@ export default function WorkforceAnalyticsPage() {
         }
       />
 
-      <div className="page-container">
+      <div className="page-container page-content">
+        <IndustrialPageBanner
+          theme="analytics"
+          title="Workforce & Safety Analytics"
+          description="Real-time safety event distribution, incident handling throughput, and camera uptime across shifts."
+          badge={
+            <LiveStatusIndicator
+              label={PERIOD_OPTIONS.find((p) => p.hours === periodHours)?.label || 'Analytics'}
+              tone="neutral"
+              pulse={false}
+            />
+          }
+        />
+
         {error && (
           <div className="inline-feedback-banner error">
             <AlertCircle size={16} />
@@ -105,24 +120,32 @@ export default function WorkforceAnalyticsPage() {
               subValue={`of ${overview.total_users ?? 0} total`}
               delta={overview.inactive_workers ? `${overview.inactive_workers} inactive` : 'All members active'}
               deltaType="subtle"
+              icon={Users}
+              accent="blue"
             />
             <MetricCard
               label="Member activity rate"
               value={attendance.activity_rate_pct != null ? `${Number(attendance.activity_rate_pct).toFixed(1)}%` : '0%'}
               delta={`${attendance.members_with_activity ?? 0} of ${attendance.total_members ?? 0} handled incidents`}
               deltaType="subtle"
+              icon={Activity}
+              accent="cyan"
             />
             <MetricCard
               label="Incident resolution rate"
               value={incidents.resolution_rate_pct != null ? `${Number(incidents.resolution_rate_pct).toFixed(1)}%` : '0%'}
               delta={`${incidents.resolved_incidents ?? 0} of ${incidents.total_incidents ?? 0} resolved`}
               deltaType="up"
+              icon={CheckCircle2}
+              accent="green"
             />
             <MetricCard
               label="Camera coverage"
               value={cameraCov.overall_coverage_pct != null ? `${Number(cameraCov.overall_coverage_pct).toFixed(1)}%` : '0%'}
               delta={`${cameraCov.active_cameras ?? 0} of ${cameraCov.total_cameras ?? 0} active`}
               deltaType="up"
+              icon={Camera}
+              accent="orange"
             />
           </div>
         )}
