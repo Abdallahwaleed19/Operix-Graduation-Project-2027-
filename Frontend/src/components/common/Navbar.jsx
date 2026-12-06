@@ -10,7 +10,7 @@ import { API_CONFIG } from '../../services/apiClient';
 
 export default function Navbar({ title, subtitle, breadcrumb, rightActions, backTo, backLabel }) {
   const { isDark, toggleTheme } = useTheme();
-  const { toggleLanguage, t, tStatus, tSeverity } = useLanguage();
+  const { isArabic, toggleLanguage, t, tStatus, tSeverity } = useLanguage();
   const { incidents, factory } = useData();
   const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
