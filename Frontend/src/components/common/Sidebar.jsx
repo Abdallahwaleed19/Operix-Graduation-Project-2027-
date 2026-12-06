@@ -130,11 +130,21 @@ export default function Sidebar() {
       className={`app-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileDrawerOpen ? 'drawer-open' : ''}`}
       aria-label="Primary Sidebar Navigation"
     >
-      {/* Brand Logo Header */}
+      {/* Brand Logo Header + Desktop Collapse Arrow */}
       <div className="sidebar-brand">
         <NavLink to="/" onClick={closeMobileDrawer} style={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
           <Logo size={36} showText={!sidebarCollapsed} />
         </NavLink>
+
+        <button
+          type="button"
+          className="btn-icon sidebar-collapse-btn"
+          onClick={toggleSidebarCollapsed}
+          title={sidebarCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+          aria-label={sidebarCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+        >
+          <CollapseChevron size={16} />
+        </button>
       </div>
 
       {/* Navigation List */}
