@@ -287,7 +287,10 @@ class HybridRAGService:
         start_dt, end_dt, window_label = cls._parse_date_window(question, now)
 
         factory = db.get(Factory, factory_id)
-        me = db.get(User, user_id)
+        try:
+            me = db.get(User, user_id)
+        except Exception:
+            me = None
 
         inc_base = select(Incident).where(Incident.factory_id == factory_id)
         if start_dt is not None:
@@ -335,12 +338,18 @@ class HybridRAGService:
         departments = db.execute(
             select(Department).where(Department.factory_id == factory_id).order_by(Department.name)
         ).scalars().all()
-        zones = db.execute(
-            select(MonitoringZone).where(MonitoringZone.factory_id == factory_id).order_by(MonitoringZone.name)
-        ).scalars().all()
-        evidence_count = db.execute(
-            select(func.count()).select_from(EvidenceFile).where(EvidenceFile.factory_id == factory_id)
-        ).scalar_one()
+        try:
+            zones = db.execute(
+                select(MonitoringZone).where(MonitoringZone.factory_id == factory_id).order_by(MonitoringZone.name)
+            ).scalars().all()
+        except Exception:
+            zones = []
+        try:
+            evidence_count = db.execute(
+                select(func.count()).select_from(EvidenceFile).where(EvidenceFile.factory_id == factory_id)
+            ).scalar_one()
+        except Exception:
+            evidence_count = 0
 
         # Top recurring event types
         event_counts = db.execute(
