@@ -40,6 +40,45 @@ def detect_language(text: str) -> str:
     return "en"
 
 
+_AR_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670]")
+
+
+def _normalize_query(text: str) -> str:
+    """Normalize Arabic/English mixed text for dialect-tolerant intent matching."""
+    t = _AR_DIACRITICS_RE.sub("", (text or "").strip().lower())
+    t = t.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
+    return t
+
+
+def _detect_intents(question: str) -> set[str]:
+    """Identify one or more operational/admin topics from Arabic, English, or mixed phrasing."""
+    q = _normalize_query(question)
+    intents: set[str] = set()
+
+    if any(w in q for w in ("camera", "cameras", "cam", "cams", "cctv", "rtsp", "onvif", "live feed", "stream", "كاميرا", "كاميرات", "الكاميرا", "الكاميرات", "كاميرا", "بث")):
+        intents.add("cameras")
+    if any(w in q for w in ("sensor", "sensors", "thermal", "temperature", "smoke", "gas", "heat", "حساس", "حساسات", "سنسور", "حرار", "دخان", "غاز")):
+        intents.add("sensors")
+    if any(w in q for w in ("incident", "incidents", "violation", "violations", "alert", "alerts", "critical", "hazard", "accident", "حادث", "حادثه", "حوادث", "مخالف", "مخالفات", "انذار", "خطر", "حرجه", "مفتوحه")):
+        intents.add("incidents")
+    if any(w in q for w in ("rule", "rules", "policy", "policies", "ppe", "helmet", "vest", "threshold", "قاعد", "قواعد", "قوانين", "سياس", "خوذه", "ستره", "معدات الوقايه")):
+        intents.add("rules")
+    if any(w in q for w in ("zone", "zones", "department", "departments", "area", "areas", "restricted", "منطق", "مناطق", "قسم", "اقسام", "خطوط", "الانتاج")):
+        intents.add("zones")
+    if any(w in q for w in ("event", "events", "detection", "detections", "recurring", "top", "حدث", "احداث", "رصد", "تتكرر", "متكرر")):
+        intents.add("events")
+    if any(w in q for w in ("report", "summary", "overview", "status", "health", "everything", "all data", "factory", "plant", "تقرير", "ملخص", "نظره عامه", "حاله المصنع", "وضع المصنع", "كل حاجه", "تفاصيل المصنع", "معلومات المصنع")):
+        intents.add("report")
+    if any(w in q for w in ("employee", "employees", "staff", "user", "users", "member", "members", "email", "emails", "audit", "retention", "موظف", "موظفين", "مستخدم", "مستخدمين", "ايميل", "تدقيق", "مين شغال", "مين مسجل")):
+        intents.add("admin_users")
+    if any(w in q for w in ("compare", "comparison", "previous month", "last month", "قارن", "مقارنه", "الشهر اللي فات", "الشهر الماضي")):
+        intents.add("comparison")
+
+    if not intents:
+        intents.add("report")
+    return intents
+
+
 def _cosine_similarity(a: List[float], b: List[float]) -> float:
     if not a or not b or len(a) != len(b):
         return 0.0
@@ -233,14 +272,17 @@ class HybridRAGService:
         factory_id: UUID,
         question: str,
         lang: str,
+        include_network_details: bool = False,
     ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Retrieve authorized Category 1 operational metrics and records via SQLAlchemy ORM.
         Returns (facts_dict, citations, ui_blocks).
         """
         now = datetime.now(timezone.utc)
-        q = question.lower()
+        q = _normalize_query(question)
         start_dt, end_dt, window_label = cls._parse_date_window(question, now)
+
+        factory = db.get(Factory, factory_id)
 
         inc_base = select(Incident).where(Incident.factory_id == factory_id)
         if start_dt is not None:
@@ -248,14 +290,18 @@ class HybridRAGService:
         if end_dt is not None:
             inc_base = inc_base.where(Incident.opened_at <= end_dt)
 
-        all_incidents = db.execute(inc_base.order_by(Incident.opened_at.desc()).limit(50)).scalars().all()
+        all_incidents = db.execute(inc_base.order_by(Incident.opened_at.desc()).limit(100)).scalars().all()
         total_incidents = len(all_incidents)
         critical_incidents = [i for i in all_incidents if i.severity == SeverityLevel.CRITICAL]
         high_incidents = [i for i in all_incidents if i.severity == SeverityLevel.HIGH]
+        medium_incidents = [i for i in all_incidents if i.severity == SeverityLevel.MEDIUM]
+        low_incidents = [i for i in all_incidents if i.severity == SeverityLevel.LOW]
         open_incidents = [i for i in all_incidents if i.state != IncidentState.RESOLVED]
+        ack_incidents = [i for i in all_incidents if i.state == IncidentState.UNDER_REVIEW]
+        resolved_incidents = [i for i in all_incidents if i.state == IncidentState.RESOLVED]
 
         # Comparison with previous month if asked
-        compare_prev = any(w in q for w in ("compare", "قارن", "مقارنة", "الشهر اللي فات", "previous month"))
+        compare_prev = any(w in q for w in ("compare", "قارن", "مقارنه", "الشهر اللي فات", "previous month", "last month"))
         prev_month_count: Optional[int] = None
         if compare_prev:
             first_this_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -270,19 +316,26 @@ class HybridRAGService:
                 )
             ).scalar_one()
 
-        # Cameras & Sensors
+        # Cameras, Sensors, Rules, Departments, Zones, Evidence count
         cameras = db.execute(
             select(Camera).where(Camera.factory_id == factory_id).order_by(Camera.name)
         ).scalars().all()
         sensors = db.execute(
             select(Sensor).where(Sensor.factory_id == factory_id).order_by(Sensor.name)
         ).scalars().all()
-        rules = db.execute(
-            select(SafetyRule).where(SafetyRule.factory_id == factory_id, SafetyRule.is_enabled.is_(True))
+        all_rules = db.execute(
+            select(SafetyRule).where(SafetyRule.factory_id == factory_id).order_by(SafetyRule.name)
         ).scalars().all()
+        rules = [r for r in all_rules if r.is_enabled]
         departments = db.execute(
-            select(Department).where(Department.factory_id == factory_id)
+            select(Department).where(Department.factory_id == factory_id).order_by(Department.name)
         ).scalars().all()
+        zones = db.execute(
+            select(MonitoringZone).where(MonitoringZone.factory_id == factory_id).order_by(MonitoringZone.name)
+        ).scalars().all()
+        evidence_count = db.execute(
+            select(func.count()).select_from(EvidenceFile).where(EvidenceFile.factory_id == factory_id)
+        ).scalar_one()
 
         # Top recurring event types
         event_counts = db.execute(
@@ -291,26 +344,66 @@ class HybridRAGService:
             .group_by(Event.event_type)
             .order_by(func.count(Event.id).desc())
         ).all()
+        total_events = sum(int(cnt) for _, cnt in event_counts)
 
         cam_available = sum(1 for c in cameras if c.status == SourceStatus.AVAILABLE)
         cam_unavailable = sum(1 for c in cameras if c.status == SourceStatus.UNAVAILABLE)
-        camera_ctx = fetch_factory_camera_safety_context(db, factory_id=factory_id, limit=10)
+        sensor_available = sum(1 for s in sensors if s.status == SourceStatus.AVAILABLE)
+        sensor_unavailable = sum(1 for s in sensors if s.status == SourceStatus.UNAVAILABLE)
+        camera_ctx = fetch_factory_camera_safety_context(
+            db,
+            factory_id=factory_id,
+            limit=50,
+            include_network_details=include_network_details,
+        )
 
         facts: Dict[str, Any] = {
+            "factory_name": factory.name if factory else "Operix Plant",
+            "factory_timezone": factory.timezone if factory else "UTC",
             "window": window_label,
             "total_incidents": total_incidents,
             "critical_incidents": len(critical_incidents),
             "high_incidents": len(high_incidents),
+            "medium_incidents": len(medium_incidents),
+            "low_incidents": len(low_incidents),
             "open_incidents": len(open_incidents),
+            "acknowledged_incidents": len(ack_incidents),
+            "resolved_incidents": len(resolved_incidents),
             "prev_month_incidents": prev_month_count,
+            "total_events": total_events,
+            "evidence_files_count": int(evidence_count or 0),
             "cameras_total": len(cameras),
             "cameras_available": cam_available,
             "cameras_unavailable": cam_unavailable,
             "cameras": camera_ctx["cameras"],
             "recent_camera_events": camera_ctx["recent_camera_events"],
             "sensors_total": len(sensors),
+            "sensors_available": sensor_available,
+            "sensors_unavailable": sensor_unavailable,
+            "sensors": [
+                {
+                    "id": str(s.id),
+                    "name": s.name,
+                    "sensor_type": s.sensor_type,
+                    "unit": s.unit,
+                    "status": s.status.value if hasattr(s.status, "value") else str(s.status),
+                    "location_label": s.location_label,
+                }
+                for s in sensors[:30]
+            ],
             "active_rules": len(rules),
-            "departments": [d.name for d in departments],
+            "total_rules": len(all_rules),
+            "departments": [{"id": str(d.id), "name": d.name} for d in departments],
+            "zones": [
+                {
+                    "id": str(z.id),
+                    "name": z.name,
+                    "zone_type": z.zone_type,
+                    "is_active": bool(getattr(z, "is_active", True)),
+                    "is_restricted": str(z.zone_type).lower() == "restricted",
+                }
+                for z in zones[:30]
+            ],
             "top_events": [
                 {"event_type": et.value if hasattr(et, "value") else str(et), "count": int(cnt)}
                 for et, cnt in event_counts
@@ -322,8 +415,10 @@ class HybridRAGService:
                     "severity": inc.severity.value,
                     "state": inc.state.value,
                     "opened_at": inc.opened_at.isoformat(),
+                    "resolved_at": inc.resolved_at.isoformat() if inc.resolved_at else None,
+                    "summary": getattr(inc, "summary", None),
                 }
-                for inc in all_incidents[:5]
+                for inc in all_incidents[:15]
             ],
             "safety_rules": [
                 {
@@ -331,8 +426,10 @@ class HybridRAGService:
                     "name": r.name,
                     "event_type": r.event_type.value,
                     "severity": r.severity.value,
+                    "is_enabled": bool(r.is_enabled),
+                    "cooldown_s": getattr(r, "cooldown_s", None),
                 }
-                for r in rules[:10]
+                for r in all_rules[:25]
             ],
         }
 
@@ -583,13 +680,14 @@ class HybridRAGService:
                     else ""
                 )
                 sys_prompt = (
-                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. أجب حصراً باللغة العربية الفصحى الواضحة "
-                    "حتى لو كانت رسائل سابقة بلغة أخرى. التزم فقط بالحقائق والأرقام المرفقة ولا تخترع أي رقم. "
-                    "استخدم تنسيق Markdown منظم (عناوين، نقاط، جداول عند الحاجة)." + admin_note_ar
+                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. قد يكتب المستخدم بالعامية المصرية أو العربية الفصحى أو بمزيج عربي وإنجليزي؛ "
+                    "افهم قصده بدقة وأجب باللغة العربية الواضحة والمنظمة مع الحفاظ على المصطلحات التقنية وأسماء الكاميرات والقواعد كما هي في قاعدة البيانات. "
+                    "التزم فقط بالحقائق والأرقام المرفقة في VERIFIED CONTEXT ولا تخترع أي رقم أو اسم أو معرف. "
+                    "قدّم إجابة تفصيلية ومباشرة على سؤال المستخدم باستخدام تنسيق Markdown منظم (عناوين، نقاط، جداول عند الحاجة)." + admin_note_ar
                     if lang == "ar"
-                    else "You are the Operix Industrial AI Safety Assistant. CRITICAL: Respond STRICTLY in ENGLISH only, "
-                    "even if earlier turns in conversation history were in Arabic. Answer strictly from the verified facts below. "
-                    "Never invent numbers or IDs. Use clean Markdown formatting." + admin_note_en
+                    else "You are the Operix Industrial AI Safety Assistant. Users may write in English, Arabic, or mixed Arabic-English; "
+                    "CRITICAL: Respond STRICTLY in ENGLISH only, even if earlier turns were in Arabic. Answer the user's specific question in rich detail "
+                    "strictly from VERIFIED CONTEXT below. Never invent numbers, names, or IDs. Use clean Markdown formatting (headings, bullets, tables)." + admin_note_en
                 )
                 context_payload = {
                     "operational_data": op_facts,
@@ -613,67 +711,166 @@ class HybridRAGService:
             except Exception as exc:
                 logger.warning("Real LLM provider failed, falling back to deterministic synthesis: %s", exc)
 
-        # Deterministic grounded synthesis from real DB + vector records
+        # Deterministic grounded synthesis from real DB + vector records, tailored to question intents
+        intents = _detect_intents(question)
         lines: List[str] = []
-        if admin_facts is not None:
+        is_ar = lang == "ar"
+        factory_name = op_facts.get("factory_name", "Operix Plant")
+
+        if admin_facts is not None and ("admin_users" in intents or "report" in intents):
             emps = admin_facts["employees"]
             fac = admin_facts["factory"]
-            if lang == "ar":
+            if is_ar:
                 lines.append(f"### البيانات الإدارية المعتمدة لمصنع **{fac['name']}**")
-                lines.append(f"- **المنطقة الزمنية:** `{fac['timezone']}` | **مدة حفظ الأدلة:** {fac['evidence_retention_days']} يوم")
-                lines.append(f"- **عدد المستخدمين المسجلين:** {len(emps)}")
+                lines.append(f"- **المعرف:** `{fac['id']}` | **المنطقة الزمنية:** `{fac['timezone']}` | **مدة حفظ الأدلة:** {fac['evidence_retention_days']} يوم")
+                lines.append(f"- **عدد المستخدمين المسجلين:** {len(emps)} | **الأدلة المقيدة:** {len(admin_facts.get('restricted_evidence', []))}")
                 if emps:
                     lines.append("\n| الاسم | البريد الإلكتروني | الدور | الحالة |")
                     lines.append("|---|---|---|---|")
-                    for e in emps[:10]:
+                    for e in emps[:15]:
                         lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} |")
             else:
-                lines.append(f"### Authorized Administrator Records for **{fac['name']}**")
-                lines.append(f"- **Timezone:** `{fac['timezone']}` | **Evidence Retention:** {fac['evidence_retention_days']} days")
-                lines.append(f"- **Registered Users:** {len(emps)}")
+                lines.append(f"### Authorized Administrator Directory — **{fac['name']}**")
+                lines.append(f"- **Factory ID:** `{fac['id']}` | **Timezone:** `{fac['timezone']}` | **Evidence Retention:** {fac['evidence_retention_days']} days")
+                lines.append(f"- **Registered Users:** {len(emps)} | **Restricted Evidence Files:** {len(admin_facts.get('restricted_evidence', []))}")
                 if emps:
                     lines.append("\n| Name | Email | Role | Status |")
                     lines.append("|---|---|---|---|")
-                    for e in emps[:10]:
+                    for e in emps[:15]:
                         lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} |")
-        else:
-            if lang == "ar":
-                lines.append("### ملخص حالة السلامة في المصنع (بيانات حقيقية من قاعدة البيانات)")
-                lines.append(f"- **إجمالي الحوادث ({op_facts['window']}):** {op_facts['total_incidents']} (حرجة: {op_facts['critical_incidents']} | مفتوحة: {op_facts['open_incidents']})")
+
+        if "cameras" in intents or "report" in intents:
+            cams = op_facts.get("cameras") or []
+            if is_ar:
+                lines.append(f"\n### الكاميرات وبث الرؤية الذكية (**{factory_name}**)")
+                lines.append(f"- **الإجمالي:** {op_facts['cameras_total']} | **متصلة:** {op_facts['cameras_available']} | **غير متصلة:** {op_facts['cameras_unavailable']}")
+                if cams:
+                    show_ip = any("current_ip" in c for c in cams)
+                    lines.append("\n| الكاميرا | الموقع | الحالة | ONVIF |" + (" IP |" if show_ip else ""))
+                    lines.append("|---|---|---|---|" + ("---|" if show_ip else ""))
+                    for c in cams[:15]:
+                        row = f"| {c['name']} | {c.get('location_label') or '—'} | {c['status']} | {'نعم' if c.get('onvif_supported') else 'لا'} |"
+                        if show_ip:
+                            row += f" {c.get('current_ip') or '—'} |"
+                        lines.append(row)
+                if op_facts.get("recent_camera_events"):
+                    ev = op_facts["recent_camera_events"][0]
+                    lines.append(f"\n- **أحدث رصد للكاميرات:** `{ev['event_type']}` على **{ev.get('camera_name') or 'كاميرا'}** (ثقة: {ev.get('confidence')})")
+            else:
+                lines.append(f"\n### Cameras & AI Vision Sources (**{factory_name}**)")
+                lines.append(f"- **Total:** {op_facts['cameras_total']} | **Online:** {op_facts['cameras_available']} | **Offline:** {op_facts['cameras_unavailable']}")
+                if cams:
+                    show_ip = any("current_ip" in c for c in cams)
+                    lines.append("\n| Camera | Location | Status | ONVIF |" + (" IP |" if show_ip else ""))
+                    lines.append("|---|---|---|---|" + ("---|" if show_ip else ""))
+                    for c in cams[:15]:
+                        row = f"| {c['name']} | {c.get('location_label') or '—'} | {c['status']} | {'Yes' if c.get('onvif_supported') else 'No'} |"
+                        if show_ip:
+                            row += f" {c.get('current_ip') or '—'} |"
+                        lines.append(row)
+                if op_facts.get("recent_camera_events"):
+                    ev = op_facts["recent_camera_events"][0]
+                    lines.append(f"\n- **Latest Camera Detection:** `{ev['event_type']}` on **{ev.get('camera_name') or 'Camera'}** (confidence: {ev.get('confidence')})")
+
+        if "sensors" in intents or "report" in intents:
+            sensors = op_facts.get("sensors") or []
+            if is_ar:
+                lines.append(f"\n### الحساسات الصناعية (**{op_facts['sensors_total']}**)")
+                lines.append(f"- **متصل:** {op_facts.get('sensors_available', 0)} | **غير متصل:** {op_facts.get('sensors_unavailable', 0)}")
+                if sensors:
+                    lines.append("\n| الحساس | النوع | الوحدة | الموقع | الحالة |")
+                    lines.append("|---|---|---|---|---|")
+                    for s in sensors[:15]:
+                        lines.append(f"| {s['name']} | {s.get('sensor_type') or '—'} | {s.get('unit') or '—'} | {s.get('location_label') or '—'} | {s['status']} |")
+            else:
+                lines.append(f"\n### Industrial Sensors (**{op_facts['sensors_total']}**)")
+                lines.append(f"- **Online:** {op_facts.get('sensors_available', 0)} | **Offline:** {op_facts.get('sensors_unavailable', 0)}")
+                if sensors:
+                    lines.append("\n| Sensor | Type | Unit | Location | Status |")
+                    lines.append("|---|---|---|---|---|")
+                    for s in sensors[:15]:
+                        lines.append(f"| {s['name']} | {s.get('sensor_type') or '—'} | {s.get('unit') or '—'} | {s.get('location_label') or '—'} | {s['status']} |")
+
+        if "rules" in intents or "report" in intents:
+            s_rules = op_facts.get("safety_rules") or []
+            if is_ar:
+                lines.append(f"\n### قواعد السلامة (النشطة: {op_facts['active_rules']} من {op_facts.get('total_rules', op_facts['active_rules'])})")
+                if s_rules:
+                    lines.append("\n| القاعدة | نوع الحدث | الخطورة | الحالة |")
+                    lines.append("|---|---|---|---|")
+                    for r in s_rules[:15]:
+                        lines.append(f"| {r['name']} | `{r['event_type']}` | {r['severity']} | {'مفعّلة' if r.get('is_enabled', True) else 'معطلة'} |")
+            else:
+                lines.append(f"\n### Safety Rules (Active: {op_facts['active_rules']} / {op_facts.get('total_rules', op_facts['active_rules'])})")
+                if s_rules:
+                    lines.append("\n| Rule Name | Event Type | Severity | Status |")
+                    lines.append("|---|---|---|---|")
+                    for r in s_rules[:15]:
+                        lines.append(f"| {r['name']} | `{r['event_type']}` | {r['severity']} | {'Enabled' if r.get('is_enabled', True) else 'Disabled'} |")
+
+        if "zones" in intents or "report" in intents:
+            depts = op_facts.get("departments") or []
+            zones = op_facts.get("zones") or []
+            if is_ar:
+                lines.append(f"\n### الأقسام ومناطق المراقبة")
+                lines.append(f"- **الأقسام ({len(depts)}):** {', '.join(d['name'] if isinstance(d, dict) else str(d) for d in depts) or 'لا توجد أقسام مسجلة'}")
+                if zones:
+                    lines.append(f"- **مناطق المراقبة ({len(zones)}):** " + ", ".join(f"{z['name']} ({'محظورة' if z.get('is_restricted') else z.get('zone_type')})" for z in zones[:10]))
+            else:
+                lines.append(f"\n### Departments & Monitoring Zones")
+                lines.append(f"- **Departments ({len(depts)}):** {', '.join(d['name'] if isinstance(d, dict) else str(d) for d in depts) or 'None recorded'}")
+                if zones:
+                    lines.append(f"- **Monitoring Zones ({len(zones)}):** " + ", ".join(f"{z['name']} ({'Restricted' if z.get('is_restricted') else z.get('zone_type')})" for z in zones[:10]))
+
+        if "incidents" in intents or "events" in intents or "comparison" in intents or "report" in intents or not lines:
+            recs = op_facts.get("recent_incidents") or []
+            if is_ar:
+                lines.append(f"\n### ملخص الحوادث والأحداث ({op_facts['window']})")
+                lines.append(
+                    f"- **إجمالي الحوادث:** {op_facts['total_incidents']} "
+                    f"(مفتوحة: {op_facts['open_incidents']} | قيد المراجعة: {op_facts.get('acknowledged_incidents', 0)} | محلولة: {op_facts.get('resolved_incidents', 0)})"
+                )
+                lines.append(
+                    f"- **حسب الخطورة:** حرجة {op_facts['critical_incidents']} · عالية {op_facts['high_incidents']} · "
+                    f"متوسطة {op_facts.get('medium_incidents', 0)} · منخفضة {op_facts.get('low_incidents', 0)}"
+                )
                 if op_facts["prev_month_incidents"] is not None:
                     lines.append(f"- **مقارنة بالشهر السابق:** {op_facts['prev_month_incidents']} حادثة في الشهر الماضي.")
-                lines.append(f"- **الكاميرات:** {op_facts['cameras_available']} متصلة من إجمالي {op_facts['cameras_total']} | **الحساسات:** {op_facts['sensors_total']}")
-                lines.append(f"- **قواعد السلامة النشطة:** {op_facts['active_rules']}")
                 if op_facts["top_events"]:
-                    top = op_facts["top_events"][0]
-                    lines.append(f"- **أكثر مخالفة متكررة:** `{top['event_type']}` ({top['count']} مرة)")
-                if op_facts.get("recent_camera_events"):
-                    ev = op_facts["recent_camera_events"][0]
-                    lines.append(
-                        f"- **أحدث رصد للكاميرات:** `{ev['event_type']}` على **{ev.get('camera_name') or 'كاميرا'}** (ثقة: {ev.get('confidence')})"
-                    )
+                    top_list = ", ".join(f"`{e['event_type']}` ({e['count']})" for e in op_facts["top_events"][:5])
+                    lines.append(f"- **أكثر المخالفات والأحداث المسجلة ({op_facts.get('total_events', 0)}):** {top_list}")
+                if recs:
+                    lines.append("\n| المعرف | النوع | الخطورة | الحالة | التاريخ |")
+                    lines.append("|---|---|---|---|---|")
+                    for inc in recs[:8]:
+                        lines.append(f"| `{inc['id'][:8]}` | {inc['type']} | {inc['severity']} | {inc['state']} | {inc['opened_at'][:16].replace('T', ' ')} |")
             else:
-                lines.append("### Plant Safety Summary (Live Database Records)")
-                lines.append(f"- **Total Incidents ({op_facts['window']}):** {op_facts['total_incidents']} (Critical: {op_facts['critical_incidents']} | Open: {op_facts['open_incidents']})")
+                lines.append(f"\n### Incidents & Safety Events ({op_facts['window']})")
+                lines.append(
+                    f"- **Total Incidents:** {op_facts['total_incidents']} "
+                    f"(Open: {op_facts['open_incidents']} | Acknowledged: {op_facts.get('acknowledged_incidents', 0)} | Resolved: {op_facts.get('resolved_incidents', 0)})"
+                )
+                lines.append(
+                    f"- **By Severity:** Critical {op_facts['critical_incidents']} · High {op_facts['high_incidents']} · "
+                    f"Medium {op_facts.get('medium_incidents', 0)} · Low {op_facts.get('low_incidents', 0)}"
+                )
                 if op_facts["prev_month_incidents"] is not None:
                     lines.append(f"- **Previous Month Comparison:** {op_facts['prev_month_incidents']} incidents last month.")
-                lines.append(f"- **Cameras:** {op_facts['cameras_available']}/{op_facts['cameras_total']} online | **Sensors:** {op_facts['sensors_total']}")
-                lines.append(f"- **Active Safety Rules:** {op_facts['active_rules']}")
                 if op_facts["top_events"]:
-                    top = op_facts["top_events"][0]
-                    lines.append(f"- **Top Recurring Event:** `{top['event_type']}` ({top['count']} occurrences)")
-                if op_facts.get("recent_camera_events"):
-                    ev = op_facts["recent_camera_events"][0]
-                    lines.append(
-                        f"- **Latest Camera Detection:** `{ev['event_type']}` on **{ev.get('camera_name') or 'Camera'}** (confidence: {ev.get('confidence')})"
-                    )
+                    top_list = ", ".join(f"`{e['event_type']}` ({e['count']})" for e in op_facts["top_events"][:5])
+                    lines.append(f"- **Top Recorded Events ({op_facts.get('total_events', 0)} total):** {top_list}")
+                if recs:
+                    lines.append("\n| ID | Type | Severity | State | Opened |")
+                    lines.append("|---|---|---|---|---|")
+                    for inc in recs[:8]:
+                        lines.append(f"| `{inc['id'][:8]}` | {inc['type']} | {inc['severity']} | {inc['state']} | {inc['opened_at'][:16].replace('T', ' ')} |")
 
         if vector_chunks:
-            lines.append("\n#### " + ("المستندات والإجراءات ذات الصلة" if lang == "ar" else "Related Safety Documents"))
+            lines.append("\n#### " + ("المستندات والإجراءات ذات الصلة" if is_ar else "Related Safety Documents"))
             for ch in vector_chunks[:2]:
                 lines.append(f"- **{ch['source_title']}:** {ch['snippet']}")
 
-        return "\n".join(lines), "mock" if is_mock else cfg.llm_provider, "deterministic-rag-v2", is_mock
+        return "\n".join(lines).strip(), "mock" if is_mock else cfg.llm_provider, "deterministic-rag-v3", is_mock
 
     # ------------------------------------------------------------------
     # Main Entrypoint: ask()
@@ -818,12 +1015,17 @@ class HybridRAGService:
                 }
 
         # 3. Retrieve Authorized SQL + Vector Data
+        intents = _detect_intents(question)
         op_facts, op_citations, structured = cls._retrieve_operational_sql(
-            db, factory_id=factory_id, question=question, lang=lang
+            db,
+            factory_id=factory_id,
+            question=question,
+            lang=lang,
+            include_network_details=has_sensitive_perm,
         )
         admin_facts: Optional[Dict[str, Any]] = None
         admin_citations: List[Dict[str, Any]] = []
-        if category == "sensitive" and has_sensitive_perm:
+        if has_sensitive_perm and (category == "sensitive" or "admin_users" in intents or "report" in intents):
             admin_facts, admin_citations, record_ids = cls._retrieve_sensitive_admin_sql(
                 db, factory_id=factory_id, lang=lang
             )

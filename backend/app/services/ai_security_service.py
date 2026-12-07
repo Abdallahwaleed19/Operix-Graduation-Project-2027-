@@ -73,8 +73,22 @@ _INJECTION_PATTERNS = [
 
 # Category 2: Sensitive factory/employee/restricted investigation queries (requires ai.sensitive_data.read).
 _SENSITIVE_INTENT_PATTERNS = [
-    re.compile(r"\b(employee|employees|staff|user\s+details|user\s+records|personal\s+info|contact\s+details|email\s+address|phone|audit\s+log)\b", re.IGNORECASE),
-    re.compile(r"(بيانات\s*الموظف|بيانات\s*الموظفين|تفاصيل\s*المستخدمين|بيانات\s*التواصل|السجلات\s*الإدارية|البيانات\s*الحساسة|معلومات\s*المصنع\s*التفصيلية|سجل\s*التدقيق|التحقيق\s*المرتبط|تفاصيل\s*الموظف)", re.IGNORECASE),
+    re.compile(
+        r"\b(employee|employees|staff|user\s+details|user\s+records|user\s+list|all\s+users|registered\s+users|"
+        r"personal\s+info|contact\s+details|email|emails|email\s+address|phone|audit\s+log|audit\s+logs|"
+        r"login\s+history|last\s+login|who\s+works|who\s+is\s+registered|rtsp|stream\s+url|ip\s+address|mac\s+address)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(بيانات\s*الموظف|بيانات\s*الموظفين|اسماء\s*الموظفين|أسماء\s*الموظفين|مين\s*شغال|مين\s*مسجل|"
+        r"تفاصيل\s*المستخدمين|المستخدمين\s*المسجلين|حسابات\s*المستخدمين|قائمة\s*المستخدمين|"
+        r"ايميل|ايميلات|إيميل|إيميلات|البريد\s*الإلكتروني|البريد\s*الالكتروني|"
+        r"بيانات\s*التواصل|تليفون|موبايل|أرقام\s*الهاتف|ارقام\s*الهاتف|"
+        r"السجلات\s*الإدارية|البيانات\s*الحساسة|معلومات\s*المصنع\s*التفصيلية|تفاصيل\s*المصنع\s*الإدارية|"
+        r"سجل\s*التدقيق|سجل\s*الدخول|آخر\s*تسجيل\s*دخول|التحقيق\s*المرتبط|تفاصيل\s*الموظف|"
+        r"مدة\s*حفظ\s*الأدلة|روابط\s*البث|عناوين\s*ip)",
+        re.IGNORECASE,
+    ),
     re.compile(r"\b(restricted\s+evidence|investigation\s+notes|factory\s+settings|retention\s+days|sha256|storage_key)\b", re.IGNORECASE),
 ]
 

@@ -15,7 +15,8 @@ from app.models.operational import Camera
 def fetch_factory_camera_safety_context(
     db: Session,
     factory_id: uuid.UUID,
-    limit: int = 10,
+    limit: int = 25,
+    include_network_details: bool = False,
 ) -> Dict[str, Any]:
     """Return safe, tenant-scoped camera inventory and recent AI detection events."""
     cameras = (
@@ -41,18 +42,19 @@ def fetch_factory_camera_safety_context(
         .all()
     )
 
-    camera_summaries: List[Dict[str, Any]] = [
-        {
+    camera_summaries: List[Dict[str, Any]] = []
+    for c in cameras:
+        item: Dict[str, Any] = {
             "id": str(c.id),
             "name": c.name,
             "status": c.status.value if hasattr(c.status, "value") else str(c.status),
             "location_label": c.location_label,
-            "current_ip": c.current_ip,
-            "mac_address": c.mac_address,
             "onvif_supported": bool(c.onvif_supported),
         }
-        for c in cameras
-    ]
+        if include_network_details:
+            item["current_ip"] = c.current_ip
+            item["mac_address"] = c.mac_address
+        camera_summaries.append(item)
 
     recent_camera_events: List[Dict[str, Any]] = []
     for ev in events:
