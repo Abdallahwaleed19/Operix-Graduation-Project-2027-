@@ -274,7 +274,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--text-light)', marginTop: '1.25rem' }}>
+        <div className="auth-security-badge">
           <Shield size={13} />
           <span>{isArabic ? 'الوصول مبني على الأدوار ومُتحقَّق منه من خادم أوبيريكس' : 'Access is role-based and verified by the Operix backend'}</span>
         </div>
