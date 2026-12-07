@@ -75,12 +75,14 @@ _INJECTION_PATTERNS = [
 _SENSITIVE_INTENT_PATTERNS = [
     re.compile(
         r"\b(employee|employees|staff|user\s+details|user\s+records|user\s+list|all\s+users|registered\s+users|"
+        r"how\s+many\s+users|users\s+count|number\s+of\s+users|users|"
         r"personal\s+info|contact\s+details|email|emails|email\s+address|phone|audit\s+log|audit\s+logs|"
         r"login\s+history|last\s+login|who\s+works|who\s+is\s+registered|rtsp|stream\s+url|ip\s+address|mac\s+address)\b",
         re.IGNORECASE,
     ),
     re.compile(
         r"(بيانات\s*الموظف|بيانات\s*الموظفين|اسماء\s*الموظفين|أسماء\s*الموظفين|مين\s*شغال|مين\s*مسجل|"
+        r"عدد\s*(?:الـ?\s*)?(?:مستخدمين|موظفين|users)|كام\s*(?:مستخدم|موظف|user)|"
         r"تفاصيل\s*المستخدمين|المستخدمين\s*المسجلين|حسابات\s*المستخدمين|قائمة\s*المستخدمين|"
         r"ايميل|ايميلات|إيميل|إيميلات|البريد\s*الإلكتروني|البريد\s*الالكتروني|"
         r"بيانات\s*التواصل|تليفون|موبايل|أرقام\s*الهاتف|ارقام\s*الهاتف|"

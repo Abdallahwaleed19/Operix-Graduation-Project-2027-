@@ -69,8 +69,10 @@ def _detect_intents(question: str) -> set[str]:
         intents.add("events")
     if any(w in q for w in ("report", "summary", "overview", "status", "health", "everything", "all data", "factory", "plant", "تقرير", "ملخص", "نظره عامه", "حاله المصنع", "وضع المصنع", "كل حاجه", "تفاصيل المصنع", "معلومات المصنع")):
         intents.add("report")
-    if any(w in q for w in ("employee", "employees", "staff", "user", "users", "member", "members", "email", "emails", "audit", "retention", "موظف", "موظفين", "مستخدم", "مستخدمين", "ايميل", "تدقيق", "مين شغال", "مين مسجل")):
+    if any(w in q for w in ("employee", "employees", "staff", "user", "users", "member", "members", "account", "accounts", "role", "roles", "email", "emails", "audit", "retention", "موظف", "موظفين", "مستخدم", "مستخدمين", "حساب", "حسابات", "اعضاء", "ادوار", "ايميل", "تدقيق", "مين شغال", "مين مسجل", "عدد ال")):
         intents.add("admin_users")
+    if any(w in q for w in ("who am i", "my profile", "my account", "my role", "about me", "انا مين", "بياناتي", "معلوماتي", "حسابي", "دوري", "صلاحيتي", "عني")):
+        intents.add("self_profile")
     if any(w in q for w in ("compare", "comparison", "previous month", "last month", "قارن", "مقارنه", "الشهر اللي فات", "الشهر الماضي")):
         intents.add("comparison")
 
@@ -270,6 +272,8 @@ class HybridRAGService:
         db: Session,
         *,
         factory_id: UUID,
+        user_id: UUID,
+        role_code: str,
         question: str,
         lang: str,
         include_network_details: bool = False,
@@ -283,6 +287,7 @@ class HybridRAGService:
         start_dt, end_dt, window_label = cls._parse_date_window(question, now)
 
         factory = db.get(Factory, factory_id)
+        me = db.get(User, user_id)
 
         inc_base = select(Incident).where(Incident.factory_id == factory_id)
         if start_dt is not None:
@@ -360,6 +365,12 @@ class HybridRAGService:
         facts: Dict[str, Any] = {
             "factory_name": factory.name if factory else "Operix Plant",
             "factory_timezone": factory.timezone if factory else "UTC",
+            "current_user": {
+                "full_name": me.full_name if me else "Operix User",
+                "email": me.email if me else "",
+                "role_code": role_code,
+                "status": me.status.value if me and hasattr(me.status, "value") else "active",
+            },
             "window": window_label,
             "total_incidents": total_incidents,
             "critical_incidents": len(critical_incidents),
@@ -505,13 +516,18 @@ class HybridRAGService:
         Applies strict field-level filtering — NEVER returns password_hash or tokens.
         """
         factory = db.get(Factory, factory_id)
+        total_users = db.execute(
+            select(func.count())
+            .select_from(FactoryMembership)
+            .where(FactoryMembership.factory_id == factory_id)
+        ).scalar_one()
         rows = db.execute(
             select(User, FactoryMembership, Role)
             .join(FactoryMembership, FactoryMembership.user_id == User.id)
             .join(Role, Role.id == FactoryMembership.role_id)
             .where(FactoryMembership.factory_id == factory_id)
             .order_by(User.created_at.desc())
-            .limit(25)
+            .limit(50)
         ).all()
 
         employees: List[Dict[str, Any]] = []
@@ -551,6 +567,7 @@ class HybridRAGService:
                 "timezone": factory.timezone if factory else "UTC",
                 "evidence_retention_days": factory.evidence_retention_days if factory else 30,
             },
+            "total_users": int(total_users or len(employees)),
             "employees": employees,
             "restricted_evidence": [
                 {
@@ -717,27 +734,43 @@ class HybridRAGService:
         is_ar = lang == "ar"
         factory_name = op_facts.get("factory_name", "Operix Plant")
 
+        if "self_profile" in intents and op_facts.get("current_user"):
+            cu = op_facts["current_user"]
+            if is_ar:
+                lines.append("### بيانات حسابك الحالي من قاعدة البيانات")
+                lines.append(f"- **الاسم:** {cu['full_name']}")
+                lines.append(f"- **البريد الإلكتروني:** `{cu['email']}`")
+                lines.append(f"- **الدور (Role):** `{cu['role_code']}` | **الحالة:** {cu['status']}")
+            else:
+                lines.append("### Your Account Details (Live Database)")
+                lines.append(f"- **Name:** {cu['full_name']}")
+                lines.append(f"- **Email:** `{cu['email']}`")
+                lines.append(f"- **Role:** `{cu['role_code']}` | **Status:** {cu['status']}")
+
         if admin_facts is not None and ("admin_users" in intents or "report" in intents):
             emps = admin_facts["employees"]
+            total_u = admin_facts.get("total_users", len(emps))
             fac = admin_facts["factory"]
             if is_ar:
-                lines.append(f"### البيانات الإدارية المعتمدة لمصنع **{fac['name']}**")
+                lines.append(f"### البيانات الإدارية والمستخدمون لمصنع **{fac['name']}**")
                 lines.append(f"- **المعرف:** `{fac['id']}` | **المنطقة الزمنية:** `{fac['timezone']}` | **مدة حفظ الأدلة:** {fac['evidence_retention_days']} يوم")
-                lines.append(f"- **عدد المستخدمين المسجلين:** {len(emps)} | **الأدلة المقيدة:** {len(admin_facts.get('restricted_evidence', []))}")
+                lines.append(f"- **إجمالي عدد المستخدمين المسجلين:** **{total_u}** | **الأدلة المقيدة:** {len(admin_facts.get('restricted_evidence', []))}")
                 if emps:
-                    lines.append("\n| الاسم | البريد الإلكتروني | الدور | الحالة |")
-                    lines.append("|---|---|---|---|")
-                    for e in emps[:15]:
-                        lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} |")
+                    lines.append("\n| الاسم | البريد الإلكتروني | الدور | الحالة | آخر دخول |")
+                    lines.append("|---|---|---|---|---|")
+                    for e in emps[:25]:
+                        ll = (e.get("last_login_at") or "—")[:16].replace("T", " ")
+                        lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} | {ll} |")
             else:
-                lines.append(f"### Authorized Administrator Directory — **{fac['name']}**")
+                lines.append(f"### Authorized Users & Administrator Directory — **{fac['name']}**")
                 lines.append(f"- **Factory ID:** `{fac['id']}` | **Timezone:** `{fac['timezone']}` | **Evidence Retention:** {fac['evidence_retention_days']} days")
-                lines.append(f"- **Registered Users:** {len(emps)} | **Restricted Evidence Files:** {len(admin_facts.get('restricted_evidence', []))}")
+                lines.append(f"- **Total Registered Users:** **{total_u}** | **Restricted Evidence Files:** {len(admin_facts.get('restricted_evidence', []))}")
                 if emps:
-                    lines.append("\n| Name | Email | Role | Status |")
-                    lines.append("|---|---|---|---|")
-                    for e in emps[:15]:
-                        lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} |")
+                    lines.append("\n| Name | Email | Role | Status | Last Login |")
+                    lines.append("|---|---|---|---|---|")
+                    for e in emps[:25]:
+                        ll = (e.get("last_login_at") or "—")[:16].replace("T", " ")
+                        lines.append(f"| {e['full_name']} | {e['email']} | {e['role_code']} | {e['status']} | {ll} |")
 
         if "cameras" in intents or "report" in intents:
             cams = op_facts.get("cameras") or []
@@ -1019,6 +1052,8 @@ class HybridRAGService:
         op_facts, op_citations, structured = cls._retrieve_operational_sql(
             db,
             factory_id=factory_id,
+            user_id=user_id,
+            role_code=role_code,
             question=question,
             lang=lang,
             include_network_details=has_sensitive_perm,
