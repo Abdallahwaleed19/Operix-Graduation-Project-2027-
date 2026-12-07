@@ -535,6 +535,171 @@
   box-shadow: 0 8px 22px -8px rgba(6, 182, 212, 0.45);
 }
 
+/* Modern AI Assistant Welcome Stage & Robot Mascot */
+.assistant-welcome-stage {
+  margin: auto;
+  width: 100%;
+  max-width: 680px;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  animation: operix-fade-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.operix-robot-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+.operix-robot-halo {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.28) 0%, transparent 72%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.operix-robot-svg {
+  position: relative;
+  z-index: 1;
+  animation: operix-robot-hover 3.6s ease-in-out infinite;
+}
+
+.operix-robot-eye {
+  animation: operix-robot-blink 5.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes operix-robot-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes operix-robot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.15); }
+}
+
+.assistant-welcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan);
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+}
+
+[data-theme='light'] .assistant-welcome-badge {
+  color: #0E7490;
+  background: rgba(14, 165, 233, 0.1);
+  border-color: rgba(14, 116, 144, 0.22);
+}
+
+.assistant-welcome-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.assistant-welcome-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-width: 520px;
+  margin: 0 0 0.5rem;
+}
+
+.assistant-prompt-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.assistant-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.assistant-prompt-chip:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent-cyan);
+  background: var(--bg-active-nav);
+  box-shadow: 0 10px 22px -12px rgba(6, 182, 212, 0.45);
+}
+
+.assistant-prompt-chip-icon {
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.assistant-composer {
+  margin: 0 14px 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card-subtle);
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.assistant-composer:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.assistant-composer-input {
+  resize: none;
+  flex: 1;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 6px !important;
+}
+
+.assistant-composer-send {
+  height: 42px;
+  padding: 0 1.25rem;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operix-robot-svg,
+  .operix-robot-eye {
+    animation: none !important;
+  }
+}
+
 /* Auth Full-Bleed Modern Canvas */
 .auth-split-wrapper {
   display: flex;

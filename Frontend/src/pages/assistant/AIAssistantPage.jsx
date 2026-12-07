@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
+import OperixRobotMascot, { OperixRobotAvatar } from '../../components/common/OperixRobotMascot';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -611,6 +612,43 @@ export default function AIAssistantPage() {
                 <div className="empty-state-box" style={{ flex: 1, border: 'none' }}>
                   <span>Loading conversation thread...</span>
                 </div>
+              ) : messages.length === 1 && messages[0].sender === 'assistant' ? (
+                <div className="assistant-welcome-stage">
+                  <OperixRobotMascot size={112} />
+
+                  <div className="assistant-welcome-badge">
+                    <Sparkles size={13} />
+                    <span>{isArabic ? 'مساعد أوبيريكس الذكي' : 'OPERIX AI SAFETY ENGINE'}</span>
+                  </div>
+
+                  <h3 className="assistant-welcome-title">
+                    {isArabic ? 'مرحباً! كيف يمكنني مساعدتك اليوم؟' : 'Hello! How can I assist your factory today?'}
+                  </h3>
+
+                  <p className="assistant-welcome-desc" dir={isArabic ? 'rtl' : 'ltr'}>
+                    {isArabic
+                      ? 'اسألني بالعربية أو الإنجليزية عن الحوادث، الكاميرات، قواعد السلامة، أو التقارير الفورية.'
+                      : 'Ask me in Arabic or English about live incidents, cameras, safety rules, or factory telemetry.'}
+                  </p>
+
+                  {messages[0].followUpQuestions?.length > 0 && (
+                    <div className="assistant-prompt-grid">
+                      {messages[0].followUpQuestions.map((fq, fIdx) => (
+                        <button
+                          key={fIdx}
+                          type="button"
+                          onClick={() => handleSend(fq)}
+                          disabled={isLoading}
+                          className="assistant-prompt-chip"
+                          dir={isArabicText(fq) ? 'rtl' : 'ltr'}
+                        >
+                          <Sparkles size={13} className="assistant-prompt-chip-icon" />
+                          <span>{fq}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ) : (
                 messages.map((m, idx) => {
                   const rtl = isArabicText(m.text);
@@ -628,10 +666,10 @@ export default function AIAssistantPage() {
                         color: m.isError ? 'var(--danger-text)' : undefined
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px', fontSize: '11px', opacity: 0.78 }}>
-                        {isUser ? <UserIcon size={12} /> : <Bot size={13} />}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '7px', fontSize: '11.5px', opacity: 0.9 }}>
+                        {isUser ? <UserIcon size={13} /> : <OperixRobotAvatar size={22} />}
                         <span style={{ fontWeight: 700 }}>{isUser ? 'You' : 'Operix AI'}</span>
-                        {m.time && <span>· {m.time}</span>}
+                        {m.time && <span style={{ opacity: 0.7 }}>· {m.time}</span>}
                       </div>
 
                       <MarkdownContent content={m.text} />
@@ -783,7 +821,7 @@ export default function AIAssistantPage() {
 
               {isLoading && (
                 <div className="chat-bubble assistant message-appear" style={{ maxWidth: '68%', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Bot size={16} color="var(--accent-cyan)" />
+                  <OperixRobotAvatar size={24} />
                   <div className="ai-typing-indicator" aria-label="AI typing">
                     <span className="ai-typing-dot" />
                     <span className="ai-typing-dot" />
@@ -797,18 +835,18 @@ export default function AIAssistantPage() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Multiline Input */}
+            {/* Modern Glass Composer */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSend();
               }}
-              style={{ borderTop: '1px solid var(--border-color)', padding: '12px 16px', display: 'flex', gap: '10px', alignItems: 'flex-end' }}
+              className="assistant-composer"
             >
               <textarea
                 rows={2}
                 dir={inputQuery ? (inputIsArabic ? 'rtl' : 'ltr') : (isArabic ? 'rtl' : 'ltr')}
-                className="form-control"
+                className="form-control assistant-composer-input"
                 aria-label="Ask Operix AI Safety Assistant"
                 placeholder={t('assistant.inputPlaceholder')}
                 value={inputQuery}
@@ -820,13 +858,11 @@ export default function AIAssistantPage() {
                     handleSend();
                   }
                 }}
-                style={{ resize: 'none', flex: 1 }}
               />
               <button
                 type="submit"
                 disabled={isLoading || !inputQuery.trim()}
-                className="btn btn-primary"
-                style={{ height: '44px', padding: '0 1.25rem' }}
+                className="btn btn-primary assistant-composer-send"
               >
                 <Send size={15} />
                 <span>{t('assistant.sendBtn')}</span>
