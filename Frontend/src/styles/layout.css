@@ -425,10 +425,10 @@
   z-index: 1;
 }
 
-/* Floating Industrial Gears & Telemetry Rings (Non-intrusive Background Layer) */
+/* Floating Industrial Gears & Telemetry Rings (Strictly in Lower Plain Area, Never Over Hero Photos) */
 .floating-industrial-layer {
   position: fixed;
-  top: 0;
+  top: 56vh;
   bottom: 0;
   inset-inline-start: 256px;
   inset-inline-end: 0;
@@ -444,12 +444,14 @@
 }
 
 .floating-industrial-layer.variant-auth {
+  top: auto;
+  height: 36vh;
   inset-inline-start: 0;
-  color: rgba(56, 189, 248, 0.12);
+  color: rgba(56, 189, 248, 0.1);
 }
 
 [data-theme='light'] .floating-industrial-layer {
-  color: rgba(14, 116, 144, 0.075);
+  color: rgba(14, 116, 144, 0.085);
 }
 
 .floating-gear {
@@ -465,18 +467,18 @@
 }
 
 .gear-top-end {
-  width: 240px;
-  height: 240px;
-  top: 74px;
-  inset-inline-end: -68px;
+  width: 210px;
+  height: 210px;
+  bottom: 18px;
+  inset-inline-end: -48px;
   animation: operix-gear-drift 14s ease-in-out infinite;
 }
 
 .gear-mid-end {
-  width: 132px;
-  height: 132px;
-  top: 288px;
-  inset-inline-end: 42px;
+  width: 112px;
+  height: 112px;
+  bottom: 178px;
+  inset-inline-end: 58px;
   opacity: 0.72;
   animation: operix-gear-drift 18s ease-in-out infinite reverse;
 }
@@ -491,10 +493,10 @@
 }
 
 .gear-telemetry-ring {
-  width: 170px;
-  height: 170px;
-  bottom: 48px;
-  inset-inline-end: 18%;
+  width: 156px;
+  height: 156px;
+  bottom: 24px;
+  inset-inline-end: 22%;
   opacity: 0.52;
   animation: operix-gear-cw 48s linear infinite;
 }
