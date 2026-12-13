@@ -1,0 +1,11 @@
+# Candidates found by WEB SEARCH on 2026-11-25 (snippets only). EVERYTHING here is UNVERIFIED until inspected with scripts/discover_datasets.py.
+roboflow:
+  - {slug: "ying2001/ppe2-5",                  note: "snippet shows classes Helmet, Vest, NoHelmet, NoVest; same author as our PPE2286 -> likely overlapping images"}
+  - {slug: "vincentspace/ppe-detection-1-cniwr", note: "HF mirror data.yaml shows helmet,no-helmet,no-vest,person,vest; CC BY 4.0 (v2)"}
+  - {slug: "hassnae/merge_ppe",                note: "claims 7,444 images, 13 classes incl. No-Helmet/No-Vest/Undefined; a merge of Universe sets -> high overlap + mixed semantics risk"}
+huggingface:
+  datasets:
+    - "VincentGOURBIN/ppe-detection"
+  search_terms: ["ppe detection yolo", "helmet vest no_helmet", "construction safety ppe", "hard hat vest dataset"]
+# Seen and REJECTED on sight (no 'not worn' vest/helmet classes, or derived/ambiguous): jhboyo/ppe-dataset (helmet/head/vest),
+# Mr-Kamal/PPE_Detection (6 worn-only classes), melihuzunoglu/ppe-detection (a MODEL; no-vest derived from absence), ppedetection-d3zni/ppe-yolo-project (colour/'wrong_*' classes).

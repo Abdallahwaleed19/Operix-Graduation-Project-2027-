@@ -1,0 +1,15 @@
+# Fine-tuning from PRETRAINED Ultralytics weights (never from scratch).
+model: yolo11s.pt          # pretrained COCO checkpoint; detection head re-initialised for nc=4, matching backbone/neck weights transferred
+imgsz: 640
+epochs: 100
+batch: -1                  # -1 = Ultralytics AutoBatch (fits GPU memory)
+patience: 30
+seed: 42
+deterministic: true
+workers: 4
+save_period: 5             # extra checkpoints for Colab disconnects
+cache: false
+pretrained: true
+plots: true
+# compare mode (scripts/train.py --compare): candidates are ranked on VALIDATION mAP50-95 only
+compare_models: [yolo11n.pt, yolo11s.pt, yolo11m.pt]

@@ -1,0 +1,25 @@
+class,count,median_h/Person_h,median_w/Person_w,median_center_y_in_Person
+Excavator,166,n/a,n/a,n/a
+Gloves,296,0.09,0.21,0.53
+Hardhat,574,0.13,0.43,0.08
+Ladder,58,0.97,0.83,0.55
+Mask,202,0.21,0.34,0.35
+NO-Hardhat,402,0.15,0.39,0.08
+NO-Mask,491,0.07,0.21,0.19
+NO-Safety Vest,582,0.42,0.66,0.48
+SUV,16,n/a,n/a,n/a
+Safety Cone,600,0.31,0.37,0.45
+Safety Vest,424,0.39,0.76,0.37
+bus,1,n/a,n/a,n/a
+dump truck,157,n/a,n/a,n/a
+fire hydrant,6,n/a,n/a,n/a
+machinery,45,n/a,n/a,n/a
+mini-van,7,n/a,n/a,n/a
+sedan,54,n/a,n/a,n/a
+semi,7,n/a,n/a,n/a
+trailer,15,0.46,1.77,0.30
+truck and trailer,35,n/a,n/a,n/a
+truck,7,n/a,n/a,n/a
+van,28,0.18,0.74,0.43
+vehicle,122,0.37,0.60,0.69
+wheel loader,127,n/a,n/a,n/a

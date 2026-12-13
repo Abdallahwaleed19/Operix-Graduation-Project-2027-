@@ -1,0 +1,404 @@
+operation,source,file,reason,detail
+exclude_image,construction_ppe,source-2e27333e41769f0937c3111892af7957.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,construction_ppe,source-305deca284bbf639bcdcc00671e240aa.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+modify_box,construction_ppe,source-de031000ca69a5d000c5b9c021f86309.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-085.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+modify_box,construction_ppe,ultralytics-ppe-nov2026-095.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,construction_ppe,ultralytics-ppe-nov2026-103.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,construction_ppe,ultralytics-ppe-nov2026-226.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,construction_ppe,ultralytics-ppe-nov2026-226.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-285.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-335.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-385.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+modify_box,construction_ppe,ultralytics-ppe-nov2026-412.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,construction_ppe,ultralytics-ppe-nov2026-429.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-485.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-535.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-635.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+modify_box,construction_ppe,ultralytics-ppe-nov2026-644.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,construction_ppe,ultralytics-ppe-nov2026-662.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+exclude_image,construction_ppe,ultralytics-ppe-nov2026-685.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+modify_box,ppe2286_roboflow,00039_jpg.rf.dff195eb47662773147c550de96c85da.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00051_jpg.rf.6a97676e5a364321bfcd644ebd1c6a33.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00061_jpg.rf.f7d1fecd37f311a9c0d96fdba15d8d25.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00092_jpg.rf.6fb5d58eba46718e8026348f04662ba0.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00128_jpg.rf.00dd024a4689f904b529fdd764b015ce.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00134_jpg.rf.afd04358852bc2c5fa99deb7fa407e54.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00158_jpg.rf.0b19b6606d2caf1b249d839a47b5166a.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00195_jpg.rf.b19c406180e1daf91cdb2e99632e061e.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00226_jpg.rf.81b1e582d637dad8c5c4b7fdeb7a8865.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02577_jpg.rf.359e4832bbcd1d9b1603ba7278cf1946.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02610_jpg.rf.a85da5dd4d9ac2307bc8cf45df49171b.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02624_jpg.rf.0dcbd7e53aa59bba58e854b08b62b553.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02628_jpg.rf.ff7e5ef50b41503578784848e9ece5df.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02868_jpg.rf.692ee21cf771ca38fad384940d37301b.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02881_jpg.rf.9dcab5f0b499150ec9942eac26d704f9.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02889_jpg.rf.9dfa38a84dfc028e74c870bdbaf31496.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,03095_jpg.rf.c62f998141539e9b75c66665dab2e06f.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,03363_jpg.rf.173127f5877008b37f094f0232a60393.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,IMG_3024_jpg.rf.5abbeb481abfe9fac64cbf302334b876.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,final-image-17-_jpg.rf.0c7360cf3de3f44a3459009dcf58f5a1.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,final-image-4-_jpg.rf.2c2de768f1daf012a4b8f6627d354801.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00040_jpg.rf.3dd368a3a1deebc70fcc053035a0239c.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00188_jpg.rf.033a6610350ffb12c64862a2326faa86.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00694_jpg.rf.60b1514a127bdcd4436b4abe74da7ab0.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_01193_jpg.rf.b1bbc9d05638ccb4ab540b5fe15b8fe2.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_01384_jpg.rf.dee1dde71767938a397ffad948bcf242.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_01419_jpg.rf.74259b4d13ec98f85bab60539259c464.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_08763_jpg.rf.b0e21442311829f48bfef00684431949.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_08888_jpg.rf.f94b1dc9e8790532a32ba886122a61c8.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_09247_jpg.rf.ce718bb54531791d8e1660de36c65e92.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,reflectivevest1976_jpg.rf.c0b00f659347548e0ef45d7eb3b46768.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,reflectivevest1978_jpg.rf.7f59eecbbafbe04d91ea0f8f627f01c2.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,reflectivevest916_jpg.rf.a001e90881a28dd944e061efc03009dd.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00044_jpg.rf.3ff76c92c1562db53886f48f7c2bc837.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00059_jpg.rf.9632c60d168ca431f0529785de9e2de4.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00197_jpg.rf.2929692e49ef608b6b38dfb3f56f38bf.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00273_jpg.rf.ae794def3271ef46362c92083f8c0f40.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,00433_jpg.rf.bb74f6f62dbff32bc21037e856d14edf.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,0117_jpg.rf.81dcc1947bf60e22187f915d94f8c90b.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02772_jpg.rf.8e91b4660d1baba10a7856fdb996b288.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,02879_jpg.rf.9020bee8c3af0b3f7b25376cf34583d8.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,03077_jpg.rf.f614ac03a4c69fddd895eb00368f801d.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,03107_jpg.rf.07c6c9d89d3057d561f74c402840eaa8.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,03178_jpg.rf.9bdb04c9f06e1c85cb816e6e9b0e2172.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,IMG_4061_jpg.rf.4676b91fa115bb7657264ac93f34056f.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00065_jpg.rf.3c68bc3a7b189fc3d15c6b0b21f4b422.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00266_jpg.rf.ce6cac4b69f54cb734f44154684d880f.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_00316_jpg.rf.1bc928200e49ac44c554301735aa0321.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_08305_jpg.rf.adb6d9c82952ce635ae55ba3318e99ae.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,helmet_jacket_08328_jpg.rf.3b7accb9f5473be7e8f5d5f6c09caef4.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,reflectivevest1305_jpg.rf.7658d6712af8505da2ddef45ea5397ed.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+modify_box,ppe2286_roboflow,reflectivevest1727_jpg.rf.b36ad1d7e7e93facffc3f4a53e77e5b1.jpg,box_clipped,overshoot < 1e-4 clipped to image border
+exclude_image,roboflow_construction_site_safety_v30,2009_000496_jpg.rf.526efebe2671041fd29a3610fcc8fc5e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,3e7e40981ddd4cdb055c7ffe4c2af5d8_jpg.rf.b567109d2ee96ef70202417c57d54716.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Bookstore_More_Merchandise_jpg.rf.8e11c8031e6cb962d94630cf0051bd3c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Inside-merge_mov-58_jpg.rf.d04f7eb88be9e76af0186ea28f0a2dcb.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox3_mp4-187_jpg.rf.f6dbfa62978709b34eb0eff8566a95e6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox3_mp4-277_jpg.rf.7ac59b2be1a8dfb27585b0be147c2488.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox3_mp4-65_jpg.rf.26810af3536770a87b688d05b11371c1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox_mp4-44_jpg.rf.317f7a695014ece74d16ffe43006d6b3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,bookstore_44_08_flickr_jpg.rf.d8a84f735b617392112d3522df586dd8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1159-_jpg.rf.f9a51910ef9772d402665f109a955a27.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-192-_jpg.rf.71d09a9d5a1b4ff3e266176c4ecba2af.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-13_jpg.rf.36956cedb12777fcc7a4598371a735f3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-162_jpg.rf.edc08e7528429b4315f59637aaf65cf0.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-84_jpg.rf.33dc035ad31b50143a399f673d2ac5b9.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-275-_jpg.rf.493424daf6048b6dfdab021e36c8f88f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-597-_jpg.rf.9ddd911d5f3d52dbb9d39f53a586e727.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-639-_jpg.rf.fd330cae93414106cdd1b97a1657d11a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-651-_jpg.rf.83efd7c849c41cf9a0e0b5369eeefedf.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-675-_jpg.rf.b84f55bdd16f9e64e8933d093eedd012.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-800-_jpg.rf.512a681c007f270bddfc17f40904de9b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-843-_jpg.rf.fb01746c72b5356a4d9722b38f29fac6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,librairie_51_jpg.rf.8379541dc5031c3582290fba26a0cdcf.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-253_jpg.rf.32699439956a5d47612ab01d8a801b17.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-388_jpg.rf.f1544c1444d65fb071decd7a409976e9.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-496_jpg.rf.675ad32150b3de854a07818c4e006cdb.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-510_jpg.rf.212d9500713fdb7baf9535b5ef33d03a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-671_jpg.rf.02a0bd322997c573aeb435b1d5dad880.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,129_jpg.rf.dcb9bd6df2b64e3318f5b78137ba7f8e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,165_jpg.rf.d0825fce0d151a292d98b450abe5c481.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,2008_008753_jpg.rf.8d06fcf951f7e512797e9a30ad3f8747.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,277_jpg.rf.45ad5e2604c81e6e68f96d0f61d2ccf7.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,598_jpg.rf.38e96162415bc131608183c7dd17e4f3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,727_jpg.rf.201b048ecbd9778a29c1549803ea8291.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,931_jpg.rf.1e00249de1adb6cfad6edf078655b954.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Bookstore111_jpg.rf.cd8e8fd2533d3773727472e1072488ad.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Image_1025_jpg.rf.7432f4f3791c827de09d797ecf02bef5.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Image_1037_jpg.rf.acf09952db03b2c8dd5d26bf9125c6fd.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Inside-merge_mov-16_jpg.rf.3fa623866eb823f627a151a173be5100.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,Libreria_09_20_altavista_jpg.rf.87b86713ce385cd1ba50f21933cb720c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,MariusConePic60_png_jpg.rf.11a274a6e44783b74d738dd0657fc009.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0073_jpg.rf.7aa7b049da878f6bbb9fe02f718fe5ba.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0214_jpg.rf.d78e73180dd170e8b0b6a3700ba76d8e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0345_jpg.rf.2720542a543864dec8aaa0568e3d662a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0449_jpg.rf.a4d068805762de09028ea84983a0eb76.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0460_jpg.rf.4220a39a81cb42810a1c1055c4d21f38.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0550_jpg.rf.6c232e1670182668418742d9a676bbfc.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,amz_01638_png_jpg.rf.a105cb30b9eecd07a6202449eb313afe.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,amz_04178_png_jpg.rf.373d46f3c3bc2392c11357c8b8eb1f05.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox2_mp4-74_jpg.rf.f5b75e0280d384742aec68e91444e911.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox3_mp4-49_jpg.rf.4e6423d87131ffde751237b4dc2cbace.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox5_mp4-34_jpg.rf.8c18c362668ba8f0990280a4d60f5750.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox6_mp4-20_jpg.rf.4e9d03bec60d9626fce455ecae55eb68.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox6_mp4-80_jpg.rf.066c8b22d3ceae359ceda88625150dcb.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,bookstore_38_02_altavista_jpg.rf.3799bfaccd81759d3fced3949b84cc8a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-115_jpg.rf.559e16d85f6ca4db4ed5c8e5799ab510.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-46_jpg.rf.f97382d411175be6d24efbf9951fb227.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-51_jpg.rf.c392949aa3b32779f29887335ad3f377.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-60_jpg.rf.4867909837e6b71907970a3fafbd6f65.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-64_jpg.rf.1147b88b30bd6bd3e84ae1709c26bc82.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1015-_jpg.rf.1e562c90c1c5e247d1393d60060fdb19.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1029-_jpg.rf.0bd767592bbeeb9b0938c977f2ba083f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1050-_jpg.rf.0c82833b8d6cc0505f435195e996d306.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1062-_jpg.rf.81b319c42cd2dfd6e8b103d1aecd00ba.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1099-_jpg.rf.762fbe487235ff5665070339ee017afc.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1115-_jpg.rf.62c22859012f63be27c3bb70e7fb0ab2.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1116-_jpg.rf.c71cf4ad69e0ea40457b85ae4c1e45e7.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-112-_jpg.rf.187cf972012c660123aa3fe697f7e648.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-118-_jpg.rf.a6ae43ed8419c0d55c951a1e3ea53f36.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-135-_jpg.rf.491fa4087c243291f6abc8102987b389.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-142-_jpg.rf.6aa9a29e26d20d2ba0080bc66663790a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-113_jpg.rf.a0b64593e035d37e9619556a5a39e492.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-12_jpg.rf.f43f80b7a098e0ccd438bb5193d5b0bb.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-15_jpg.rf.11618ce304c110212e25c4c80128d640.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-178_jpg.rf.9bda568d806072e7ca04d7b50d1483c9.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-210_jpg.rf.bef16a153dae2290c2b50c8fea928cae.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-219_jpg.rf.af4db0c3872cad6e11e9f13d8ca8cc21.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-207-_jpg.rf.7e4c81081ab93869391b593fe256f1e0.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-212-_jpg.rf.0805fd300d44ec9364168c57060dccb8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-246-_jpg.rf.b56eb2666fa9fe8d4378d68f0f6ee446.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-253-_jpg.rf.0ef4b67a9195eb6b829455fc279e8542.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-260-_jpg.rf.d6727f6ee81350121e8f0edac766c321.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-267-_jpg.rf.7ce14cabd7273971e63575ff6d560060.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-268-_jpg.rf.4bb2abd93e9acb349163a576e9b278b2.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-347-_jpg.rf.a23ee36446eee0617a2b88bcb95dceb5.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-369-_jpg.rf.65860e48ad0a16ba98e3c3367f3479de.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-385-_jpg.rf.44c1f732b3c77aa08b2b97ad84093ae1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-165_jpg.rf.b9076f1e90372fda0269a5e3652da390.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-185_jpg.rf.dbb2382da9504be13f91d2a1efb7ac44.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-188_jpg.rf.036e7cb2040ef16a63e8f8966347fc15.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-27_jpg.rf.6988a89bbf7db9427d9b2c6df73bc724.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-38_jpg.rf.b24c991ba89a8fbb9a408ca2da04864e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-89_jpg.rf.aa73b5dade9ae2f9cb9739fbec613ef5.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-94_jpg.rf.e49901f566174a1b555be2602d479a09.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-434-_jpg.rf.fe26a3b45884bdebc84ed5ee1280a725.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-135_jpg.rf.fb62e2878590809350f138c1b5716597.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-137_jpg.rf.d86795dbc95fe2b9e8720f4a413ec82f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-161_jpg.rf.a024b3a5de821f45f55b045f5e2194cb.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-29_jpg.rf.d523b66556f145321ca3451a9bd72b98.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-30_jpg.rf.166351bab693950b999003e4235309d9.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-48_jpg.rf.4cd252f92946a4b02e63cf71f0626cb6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-69_jpg.rf.1f7b2cc1bb9ec376f0a819e815511098.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-96_jpg.rf.f2fdb9a79e36956d5554d6aac75c018f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-5-_mp4-98_jpg.rf.bc89653937e6322606de3d8d70a3873f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-507-_jpg.rf.62efe5204f9bb46708b6ba931070e684.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-523-_jpg.rf.b92cd60a6d18b9c8d25980db0ec20937.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-528-_jpg.rf.cf12ece8c4278060caf566ac6e8b6207.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-543-_jpg.rf.5bd20c3b0147dae9d6222a74b349b3ab.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-547-_jpg.rf.e4aee33bc426e5219a072c7a7d230dda.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-560-_jpg.rf.d0bedc9f7b5fb463aae5e8d946d566fa.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-572-_jpg.rf.c9c0fb0946fe292c29de0673d2293507.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-618-_jpg.rf.fe52ee98a9db54c64753523dbf6bd43b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-619-_jpg.rf.2e0daca41f915c31450b26eb251c4f2f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-649-_jpg.rf.f21248894c48378382aa495ca3770a62.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-682-_jpg.rf.7d275ae34cc2adbbe48228a952b29bce.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-684-_jpg.rf.621fabf7cbf73e11d5d00c4f371103c5.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-705-_jpg.rf.0a7efe4478ea56756e9ebb9962ed04c4.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-708-_jpg.rf.62371401b4bfaed889395e552731cd95.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-731-_jpg.rf.41aba0fa54794c93b6600dc290729f5a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-741-_jpg.rf.b77fa349594bc61fdbc7dd2fa9abd8a8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-753-_jpg.rf.f37b0c728db2488ea255bc9ea170a96d.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-763-_jpg.rf.89b67bc29a540c47287ec2aad9755c2b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-813-_jpg.rf.ad68269c877d6162c55c8ee57964ad2f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-816-_jpg.rf.ac95efb93af0c2a792fe5523a8e30a54.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-844-_jpg.rf.59a3c81b4f2d4a47c027cf583d93d6d1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-855-_jpg.rf.9fb5fc0d0c1a1b98b9b56b4b6362a6bf.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-897-_jpg.rf.c66d5d68a29c13c1cd09257c08f79148.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-976-_jpg.rf.14d4497f14e3d5775a2b5fb197c43d50.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-986-_jpg.rf.dea7ab13c119a3a7334961c53eec991c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-999-_jpg.rf.a25cc1ecadf116abd72b4a833592dc8a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,fnacc_corridor_jpg.rf.1c52dc06208805ec36fc8428ef270658.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_16_jpg.rf.05ddcbc7b1407ea4901eb1af8d694bfa.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_176_jpg.rf.5e9dc229c0327172b6c1069d1a11dd54.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_181_jpg.rf.2e187bae50855d98a1524904f523534a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_18_jpg.rf.a40d039803c60382e9d1377b70d4d3b5.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_191_jpg.rf.1e09820ebad2291c15c316d298b813e3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_255_jpg.rf.96b09cc53beea23e7563365decba950c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_257_jpg.rf.402c03ba3f14e089da673ec3d80a55ab.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_296_jpg.rf.3036028460ebb469d0bac6468215ff68.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_302_jpg.rf.95a09b0584e7dcd371facceb48191b71.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_321_jpg.rf.dfef98b561782c70a159fe420ab32a85.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_337_jpg.rf.8559bc0fb9a15562574a227ecd8bbf3c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_379_jpg.rf.256e67af1089bb8218415dbf02739ba0.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_498_jpg.rf.670acab2ea9a88d3146251b92fcc950f.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_527_jpg.rf.e97944907331bbf0bca3e253a75ab4d8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_55_jpg.rf.4da2d9e14a112d39e699c86efb5a814c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_566_jpg.rf.7624f1d5c6d797560a2f1f3b607123f3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_575_jpg.rf.3d72ba3363bf42a84819615b72405f96.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_61_jpg.rf.e94396180fd7ffa75bd7e69c177d90cf.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_622_jpg.rf.7c3c98c5e970a36f1c338de5e82ac1be.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_647_jpg.rf.1b6cfdf6f8af9eb034dd7250e781ce34.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_673_jpg.rf.8752bf47f72ac6ad3093b34df8448532.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_731_jpg.rf.933dd8dbf0a8eb0a78ceb2301796cbf9.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_732_jpg.rf.adef6a1dee0310e689382ede0bc0ecde.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_743_jpg.rf.1f55fce9845c239d99b028cc55d0d0a8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_796_jpg.rf.d47f52af61d09701e94ef34b63c64a8b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,image_941_jpg.rf.7e818b9e076cf90b43fa32219da6d360.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,ins27_jpg.rf.b2f5def45918f65483fd7a50fddce1e3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,ins30_jpg.rf.0d9ad840486c416ae6ca1cc390c66176.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,ka_00884_png_jpg.rf.352699368f16bfa2b3ad0bac938f8512.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,londres_023_jpg.rf.fc3e2e59dbd44b4ee345a7e9722710ab.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,mms_00691_jpg.rf.b6c1d56b087fa175653282f4a07df927.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,mms_00692_jpg.rf.7ff273c1ff2ade028887803f680f69fa.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,move_in_corridor_jpg.rf.028e2fb61af54c709cfcbffdcfd75341.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,n190039_jpg.rf.08821c20cc210f1d602ae59411f4d5c7.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,n457047_jpg.rf.e7c55354d1dc5c89b33ef245564da9c8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-10_jpg.rf.534130de2cfdd8e9e772bee60bea04ea.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-13_jpg.rf.0658aa0531674f0b2b213e148872278b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-229_jpg.rf.566f5f2eb270ecd904d790e5322e2aff.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-230_jpg.rf.acb02626199a76aa0298faf69d6c328b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-235_jpg.rf.e221bc427f4e6bff0cfccacdde75c69d.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-242_jpg.rf.a1ff38c1614b4ad9bed6fe6ea2792565.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-246_jpg.rf.5e299b387f6c1b1b00eba9cae2f4958e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-252_jpg.rf.f3cce55f513485ab84b7692d7a8be41a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-254_jpg.rf.260448d7fa878d653110619bd02501e6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-272_jpg.rf.cb5622bfb505ed17ff91f0ed45472cb1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-274_jpg.rf.e304ee5c2c7140968069bd694cd103ae.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-295_jpg.rf.eecfedcfb7a266ff0cdafc7b1754b14a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-303_jpg.rf.e5b1db3bbf4ae175ff4599d10b4467b8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-332_jpg.rf.d959443c97c1bc1175154475aa843052.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-376_jpg.rf.410aa202ea0493ab973eff84adc47af3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-376_jpg.rf.eb3689a5b573fe4b60b74f684599c307.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-384_jpg.rf.b7829136724754c12adc6011392a8b7c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-391_jpg.rf.31329fd91be63db7008baad5181e4d1c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-423_jpg.rf.692ff6e07d00aec2bf11050b8ab48bd1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-435_jpg.rf.8c7fe6bb35d132338c8badead9594695.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-448_jpg.rf.6ddd9851ff8edb89c913eacab2581b3a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-459_jpg.rf.fd5cf9cfce091511625a44fc5163f6ea.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-504_jpg.rf.3863027add74977c344c497870da770b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-534_jpg.rf.e52ee94086437aed0e816bb19edf7e41.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-550_jpg.rf.64b45532db62a03b8ad1b6ad96217ed6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-554_jpg.rf.a122254aadb650f1ebddb7dbb27a191b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-636_jpg.rf.e78f3b7a9d1a8ea60d27afe00760c226.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-645_jpg.rf.dc541b423db18b7fac646b69e00b9a35.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-646_jpg.rf.30acb2aedca40969985e2ececaf01f84.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-651_jpg.rf.279c49b0aebf8a7bf8f969e44c8933b1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-709_jpg.rf.e12113def6471ddb847c58be1d573893.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-726_jpg.rf.07714729700f56411425907ceac9172e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-730_jpg.rf.36e1dfccfc891da3c930637a7e03bbe1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-806_jpg.rf.3a41d322366833a98c6c7da4a73f3eea.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-809_jpg.rf.74cf85660de265d7141b0cc06be95571.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-812_jpg.rf.7ef91e532f0cef47539405bee4526a46.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-813_jpg.rf.db836cb26bdb53b1c1c823bbdcb317b2.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-815_jpg.rf.e01e897cfb2f6a6fd040babedc44d48b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-824_jpg.rf.5baf65abebe0647f6f8b6ccaa801d7ef.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-829_jpg.rf.66d152eed61344e0f7df6bcae6aa3265.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-832_jpg.rf.17ac38d0809289d028c11649da754ec8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-855_jpg.rf.667d93c65ff338e9667711c415dc4fbe.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,172_jpg.rf.bde9d38532c600dde6620985d9d73997.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,MariusConePic31_png_jpg.rf.d725d5485b7e28e235bca2c48a0fcb2a.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,airport_inside_0115_jpg.rf.25c7c20286e21b33653c848eaefd2910.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox3_mp4-78_jpg.rf.fedf8f233682096a0b3398924f9b3944.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,autox4_mp4-72_jpg.rf.9685aa18ce6530ae63513f55a2ee021c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,casino_0448_jpg.rf.82917aa9a19d22001f9d1774e3e32220.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1-_mp4-147_jpg.rf.6593d553fd4c445c810aedcc8f9bf5b0.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1023-_jpg.rf.0ce0963ab4d6ad04c5e7798e17ed38aa.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1027-_jpg.rf.bd8c749510cc886f6f2735fee2691b39.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1037-_jpg.rf.e8b16dd9cf3aa9d5b7e8f06e4aa90ed1.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-1114-_jpg.rf.50f73e6b9b147c904904d9dff8a81336.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-196-_jpg.rf.96341695372747431392150ae3ba2b62.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-149_jpg.rf.4063ac8c7b8f35277d8bb6a139c757a3.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-2-_mp4-38_jpg.rf.1da49759ed25e44fe20c74fc32e8af3b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-274-_jpg.rf.7bcf863d4700f5ad5e95321f0e569d80.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-277-_jpg.rf.786fd0eb5850d0dbba6675ee28769b7b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-4-_mp4-20_jpg.rf.8b3b9e107fdf02c01246518f001cc0a6.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-711-_jpg.rf.36f96b2dff257f73705861e4c3153d8c.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,construction-9-_jpg.rf.1c5e516a326db328af8e96570243fc88.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,hospital-corridor_jpg.rf.10e496d3f75e3fef48ee0656b8529d62.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,mms_00684_jpg.rf.b7b9185f3dbf7d15b7e9073a40d80357.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,shakespearebookshop_jpg.rf.ae5ebe6028269cf627709c33691538fe.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-226_jpg.rf.0ada36ea4b0c0bb257f4c15f4ef6ba23.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-232_jpg.rf.8c5223448a68ee121416ee2dd7465126.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-260_jpg.rf.e167e42df17d90f2a976724e60d4ce70.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-267_jpg.rf.bf382a2f0c5b0249cdae278ee1b63c70.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-399_jpg.rf.74162836a5dc16bbe6fec0cb15c81002.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-446_jpg.rf.592d0fa3e163c17c162c5465c47d4a4b.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-476_jpg.rf.57fa7f8f101d17a73a19f1ec05d02d92.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-51_jpg.rf.f6457e4a4f8ce4dda9747c0718df30e8.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-540_jpg.rf.5f2ad030323f58efcccff3b49952ef2e.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-727_jpg.rf.46d21066452c1e0dbb31b91f207653af.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,roboflow_construction_site_safety_v30,youtube-804_jpg.rf.788b2e547d94cdbe308d1aa74475b783.jpg,no_mapped_annotations,not used as negative: absence of labels != absence of PPE
+exclude_image,ppe2286_roboflow,00472_jpg.rf.d60afe6757fa20700be65d043ed72bfd.jpg,true_duplicate,kept ppe2286_roboflow/00087_jpg.rf.6367621f76b66bc6ebb4381eaddddaf7.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00503_jpg.rf.5d917555eca3e75dde69e88b9d07b6f0.jpg,true_duplicate,kept ppe2286_roboflow/00102_jpg.rf.25d580aef516cc8cf81535858062fdf8.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00144_jpg.rf.8cef24abae25b6668cc4b3b3f99018ef.jpg,true_duplicate,kept ppe2286_roboflow/00620_jpg.rf.cc54fc5076ece1e014e10ac0825a17f7.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00196_jpg.rf.8a2f5a3beb19458740c8a3e809e85c31.jpg,true_duplicate,kept ppe2286_roboflow/00524_jpg.rf.e73ac31c1f540a58662f63905f44e9c5.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00613_jpg.rf.b149779d148162713606d063e6cae546.jpg,true_duplicate,kept ppe2286_roboflow/00281_jpg.rf.3d3a266d7368c9bc804f3cfa2527904d.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00306_jpg.rf.53ff99cfd4e4af9d00321cd942506b9d.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/ppe_0738_jpg.rf.631d61e347713b921f68ac21ad3d2f33.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,ppe_0750_jpg.rf.bfad9230749516d28b4de9c6575e65a7.jpg,true_duplicate,kept ppe2286_roboflow/00313_jpg.rf.a7dcc70bea455cca4655afce3629e050.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00363_jpg.rf.128472334efc323fc26b4077a67ae785.jpg,true_duplicate,kept ppe2286_roboflow/00499_jpg.rf.b754c9afbe2719ba7cb139d68928b6d9.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00434_jpg.rf.f86e41395599d0a0d8ab75f5ab2d49ef.jpg,true_duplicate,kept ppe2286_roboflow/01016_jpg.rf.a5b98947dad0c8880bbe5257784a2b1f.jpg; dhash_dist=1; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02590_jpg.rf.5d6a9c5cf1d3d7d14bb32c9565b13a47.jpg,true_duplicate,kept ppe2286_roboflow/00493_jpg.rf.e08eca38239e11ca6e7f00d1e599b857.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,00596_jpg.rf.9b1d076f95d4f5d87363ccdf3dc8e7d6.jpg,true_duplicate,kept ppe2286_roboflow/00596_jpg.rf.e056867eae13eca16cc7cb8fe55be7df.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00639_jpg.rf.a3945b5bf299209d3d8d24eaa44c1899.jpg,true_duplicate,kept ppe2286_roboflow/00600_jpg.rf.6992a851b56cd038b8e358d60331363c.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,ppe_0665_jpg.rf.bdb0b1fa08f8079e7baaea6ffcd9388c.jpg,true_duplicate,kept ppe2286_roboflow/00624_jpg.rf.6d31c7a4e92fe52fa01a7537024167a4.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00721_jpg.rf.c55bede6add835754b3ae1758d9e4c21.jpg,true_duplicate,kept ppe2286_roboflow/00731_jpg.rf.cd81c2174f1797a8c292465b4a8f9298.jpg; dhash_dist=3; corr=0.98; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00733_jpg.rf.5cfea112a80ab6da763e8232d2fa00e7.jpg,true_duplicate,kept ppe2286_roboflow/00737_jpg.rf.62b2db27e8b92742cbac782f0e191988.jpg; dhash_dist=4; corr=0.97; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,01094_jpg.rf.e7f2729f4eb9bf4aa17d2fbc28e3aaf7.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/01094_jpg.rf.819e7badd4c14bd8fa9b3c016b011c2f.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07994_jpg.rf.01f4ed9bb14e9396eae397a96f7f7391.jpg,true_duplicate,kept ppe2286_roboflow/01109_jpg.rf.b0fb4a6ccba4b664d9bb7f1574de2fea.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02581_jpg.rf.5042fabfbfe185e472c8034be39c0cd4.jpg,true_duplicate,kept ppe2286_roboflow/02653_jpg.rf.93d6571cc8a1a0281b85b5a622056170.jpg; dhash_dist=2; corr=0.95; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02629_jpg.rf.6257485e8f0cea7fb6ff00294593c3f1.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/02629_jpg.rf.664b948ee635abc91ffdbf1fe3b2cd92.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,02646_jpg.rf.fb12666bba8c9fa33ed93c755335109f.jpg,true_duplicate,kept ppe2286_roboflow/02646_jpg.rf.4b5bddb3448f6298cb316b95d256f800.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02944_jpg.rf.66db8b6bd52e58d40eba6cdb8c621baa.jpg,true_duplicate,kept ppe2286_roboflow/02476_jpg.rf.b7bc819fdd857d5f8232dce3a4404846.jpg; dhash_dist=1; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02951_jpg.rf.cf4438800d97dc6ae06e489bb1970bf9.jpg,true_duplicate,kept ppe2286_roboflow/02956_jpg.rf.e5c12462f78428c57a4c4a7304227730.jpg; dhash_dist=3; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02955_jpg.rf.69cc0d44c0ff3b7d1629667e3d92f8bf.jpg,true_duplicate,kept ppe2286_roboflow/02956_jpg.rf.e5c12462f78428c57a4c4a7304227730.jpg; dhash_dist=3; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02958_jpg.rf.b8ab4aff05bae5d0ab4ed4d238fd8cfa.jpg,true_duplicate,kept ppe2286_roboflow/02956_jpg.rf.e5c12462f78428c57a4c4a7304227730.jpg; dhash_dist=3; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02968_jpg.rf.8c129993ba2ee87732ccd8017052ba74.jpg,true_duplicate,kept ppe2286_roboflow/02956_jpg.rf.e5c12462f78428c57a4c4a7304227730.jpg; dhash_dist=3; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02969_jpg.rf.5e7edd065aa71cb17281df847afcb219.jpg,true_duplicate,kept ppe2286_roboflow/02956_jpg.rf.e5c12462f78428c57a4c4a7304227730.jpg; dhash_dist=3; corr=0.98; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,03164_jpg.rf.a9d12bce78bbb9b18fbacf2f0b3f8d13.jpg,true_duplicate,kept ppe2286_roboflow/03427_jpg.rf.b0fd52dbd289ea5ff7eefc8d74a95441.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,ppe_1212_jpg.rf.498c9306ccb3b04d3d772266d4cf022f.jpg,true_duplicate,kept ppe2286_roboflow/03377_jpg.rf.5d12c87c08a117f72e5b7cac32484276.jpg; dhash_dist=1; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00120_jpg.rf.f0a29b548218400757abbdc0ca69c24f.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08108_jpg.rf.3b648d216f60c49b845e4206ad47eecf.jpg; dhash_dist=5; corr=0.97; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00312_jpg.rf.110fb3db4c85dade7782aadbe52cdff0.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08546_jpg.rf.76daf958f4020759879292116698b60e.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00335_jpg.rf.53cbc25c5321c5d2f5555b052ff95506.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00857_jpg.rf.0bf93cd6e72b1f390b8576187e9f53dc.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01978_jpg.rf.c9fd156d7007996cf0a915bd779f42ae.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00857_jpg.rf.0bf93cd6e72b1f390b8576187e9f53dc.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07435_jpg.rf.6e75c1972bd0d192ee7efa756c8fb6a5.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00857_jpg.rf.0bf93cd6e72b1f390b8576187e9f53dc.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00499_jpg.rf.78c00a7b67411c7b56da27e368447236.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01709_jpg.rf.a598fdd7cea7d5aec113e15f1f3ba6fe.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00510_jpg.rf.d353b84d833b7e8bacb786be8f0453a8.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00673_jpg.rf.757c101ea00d4bc4ab37d10a990eeabd.jpg; dhash_dist=2; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01275_jpg.rf.707a85989084d20b8e7d47128b6cbf5b.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00537_jpg.rf.cb91854f1a3a919750662cde1d27710d.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00600_jpg.rf.aa347c1cf8f0675123681b32329c541f.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01080_jpg.rf.7a2c9c63a5223fc3fc4f7c06992bcde3.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08023_jpg.rf.0b00f1cfd1d9d24e488646c759c57257.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00722_jpg.rf.8970a64422f2f7979053ba4d73f5640f.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_00498_jpg.rf.b95a0bb613923f615afd48434d716ce8.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00999_jpg.rf.d8d8b7e0a50cf90830ffa9f4ac730eaf.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01031_jpg.rf.09be0a17b9c35187d32da42904a81be3.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08603_jpg.rf.3a495b8099fbec7b10cf562dba0e5462.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01045_jpg.rf.1c9cc00cd42a3ec0324359ba9179d65f.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00831_jpg.rf.c6eb0b134e84d9ae9605e972d5b7a894.jpg; dhash_dist=1; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01191_jpg.rf.8fef44c2cc00509b847c268592a2e08d.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_07589_jpg.rf.53677c9f78aa4c26ebf586514e17a88d.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01829_jpg.rf.7daf818922c4e642e294ac58d551df61.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01370_jpg.rf.e0b3e15960d2317b4edc258a52e149b8.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08535_jpg.rf.51216e8cd9a44ea2788e2abbbcce6549.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01491_jpg.rf.5ab6c4a6f4250abbba41ae1538aa0362.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07999_jpg.rf.df45ce4ce3d73a5e7ac0f5b175dd6d4f.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01568_jpg.rf.7c3c7792b56e775d2d52329c3dff1802.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01605_jpg.rf.3cd75464c8c386eee7bd05c3d1dcddb1.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08330_jpg.rf.3a4c10e57e25759e1e36a52615320349.jpg; dhash_dist=4; corr=0.91; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07648_jpg.rf.ca635d0531351fc19e76ab36f596c388.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08330_jpg.rf.3a4c10e57e25759e1e36a52615320349.jpg; dhash_dist=4; corr=0.91; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01662_jpg.rf.ff6772d2b4b2a9cc438bcfa0a711932e.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_09134_jpg.rf.89638ea4c9421819f6ea5a592d8dd259.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07429_jpg.rf.263bc839bc85a25e751d81bdd77c8ca7.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_07754_jpg.rf.9cc5426b6b1e3c0b2bfa8a0821491fca.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_07868_jpg.rf.743fd2e46b8d2697ec924fb2b4f8ff5e.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_00353_jpg.rf.cec963d6cd23fbefac605582c712dd64.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08142_jpg.rf.db13c0c8dd42f01d42136a8f6838a844.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08528_jpg.rf.64b45c7b9917924a6808f42cee282808.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08579_jpg.rf.3e29ce6042590d48e75acff620cfe2d7.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_09164_jpg.rf.615b3bb53aab74b6016a1bcbfb2077d8.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08635_jpg.rf.f8bca8df6fb697ef23f6b373196097f8.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_01893_jpg.rf.f9ad81f66b7a8e6042f3be7579811868.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_09016_jpg.rf.0a03522eba46961daa457233f09300e4.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_08806_jpg.rf.58bc4e262cbef4327e574b5d6636a485.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,roboflow_construction_site_safety_v30,ppe_0629_jpg.rf.f5a6560a66d6bd316e72e161ac5db9a8.jpg,true_duplicate,kept ppe2286_roboflow/00622_jpg.rf.bdf541006c43566f6c0afc71dba20390.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,00838_jpg.rf.9df07396df1ffd66cfeb46e4cdc5a44a.jpg,true_duplicate,kept ppe2286_roboflow/01125_jpg.rf.40fd7af752034a7c58f10d779ffcdd3b.jpg; dhash_dist=4; corr=0.99; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_01011_jpg.rf.4c1d161d4de2ed1923bb59ff07ce2ef1.jpg,true_duplicate,kept ppe2286_roboflow/00907_jpg.rf.cd37ae1a7c2b3305afb2aca000ebd36f.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,01261_jpg.rf.d0e338497b163f7474c53463b5eaf91a.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/01261_jpg.rf.0b5e204406a5ab97806f3bdab521c211.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,02912_jpg.rf.d68699bf2aa81dc0c86ab630b024a50c.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/ppe_1228_jpg.rf.1a66d246c97f20a0810cc409ff85141a.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_09241_jpg.rf.dc141db3f5c1b0aad503773005fe7913.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_07572_jpg.rf.5bc9e184c7d97a2dc84c343dca6f0af7.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,ppe2286_roboflow,helmet_jacket_08285_jpg.rf.420466f5efb34134206ae7c54a8c6546.jpg,true_duplicate,kept ppe2286_roboflow/helmet_jacket_09510_jpg.rf.6ead8b6b442e3c3db3bd7beb54bdd799.jpg; dhash_dist=0; corr=1.00; removed copy is [mirror] of kept
+exclude_image,roboflow_construction_site_safety_v30,IMG_0871_mp4-10_jpg.rf.037c01f051a10c91a1a83784ee766e12.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/IMG_0871_mp4-11_jpg.rf.077108e2788da772f239603052c49ee1.jpg; dhash_dist=1; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,IMG_0871_mp4-9_jpg.rf.c0364e60cd923fe7413a216f435d5c9a.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/IMG_0871_mp4-11_jpg.rf.077108e2788da772f239603052c49ee1.jpg; dhash_dist=4; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,IMG_0871_mp4-23_jpg.rf.29e223be9ce24464a75d15cf808ed496.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/IMG_0871_mp4-23_jpg.rf.a5507e70e716b2c894c3bfa42c061112.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,Movie-on-10-31-22-at-10_08-AM_mov-24_jpg.rf.95ec6998880e7bb081f76b11a5e978e9.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/Movie-on-10-31-22-at-10_08-AM_mov-27_jpg.rf.7afac3cc961a98d7748041601aa9ec10.jpg; dhash_dist=3; corr=0.96; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,Movie-on-10-31-22-at-10_08-AM_mov-22_jpg.rf.548bb1e08669d67062b4b1aab277db31.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/Movie-on-10-31-22-at-10_08-AM_mov-27_jpg.rf.7afac3cc961a98d7748041601aa9ec10.jpg; dhash_dist=2; corr=0.97; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,518_jpg.rf.e64b45e3dad449aa09d01987fad46228.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/329_jpg.rf.9756f5181ec140d79439f5aa22216b31.jpg; dhash_dist=4; corr=0.97; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,627_jpg.rf.dcaebe5c7f46e4059f46eb018d571997.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/644_jpg.rf.7807631d41054ae9b52df33f1c29c85b.jpg; dhash_dist=1; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,972_jpg.rf.9eaa2d13ea23586a1d7c3c47d007b05f.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/644_jpg.rf.7807631d41054ae9b52df33f1c29c85b.jpg; dhash_dist=4; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,IMG_0871_MOV-30_jpg.rf.9dfc49e338e921c31fc6a46ff914fefc.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/IMG_0871_mp4-14_jpg.rf.d03f4e2ddea690cb480d8c186a49a134.jpg; dhash_dist=2; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,IMG_0871_mp4-0_jpg.rf.8a60a57f69c8a17810fd45aa891612a2.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/IMG_0871_mp4-1_jpg.rf.634afaf9876aeefa00addf622f678b7f.jpg; dhash_dist=1; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,Movie-on-10-31-22-at-10_08-AM_mov-13_jpg.rf.29b7ccf47b767bec8810af72c403f254.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/Movie-on-10-31-22-at-10_08-AM_mov-13_jpg.rf.8427fc366e96b4ecb1a5e2526d4b64cc.jpg; dhash_dist=0; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,Movie-on-10-31-22-at-10_08-AM_mov-6_jpg.rf.d6c12e2df8c51288bf878a23552cebf7.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/Movie-on-10-31-22-at-10_08-AM_mov-5_jpg.rf.cf48c1bf2079f3b65db66fb64d925a20.jpg; dhash_dist=4; corr=0.95; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-194_jpg.rf.f48462c623ac3ff6e235e03ea1f9267a.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-196_jpg.rf.bafe92276b19be5b47052e15243ef373.jpg; dhash_dist=3; corr=0.95; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-224_jpg.rf.abc528ab99d18b29bfdf783f985157cc.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-29_jpg.rf.b51c9d8e51c019c7aa016827710fd482.jpg; dhash_dist=2; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-276_jpg.rf.7266f6f2d89a611eca7c90acab9b9015.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-277_jpg.rf.7de843580b927e1b97aef1bf20310950.jpg; dhash_dist=2; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-360_jpg.rf.01f7e95855485f658d69ebb33fd4ecd9.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-362_jpg.rf.8d8a94a15e37ae8c0eb132c026a8d3c1.jpg; dhash_dist=5; corr=0.96; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-361_jpg.rf.c3f29b7cc35256e676550743e01675c5.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-362_jpg.rf.8d8a94a15e37ae8c0eb132c026a8d3c1.jpg; dhash_dist=3; corr=0.98; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-395_jpg.rf.7023fe0269732ed2c49c97c50cf9dd40.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-392_jpg.rf.7ae8ad40bc5ce3b8b6f4354898cb9455.jpg; dhash_dist=2; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-391_jpg.rf.941d2a1277953dea6f593a6f4a790a1f.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-392_jpg.rf.7ae8ad40bc5ce3b8b6f4354898cb9455.jpg; dhash_dist=1; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-487_jpg.rf.7507d89df3b1f7cdbb12d073835ccf15.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-486_jpg.rf.508460f72a7ec8c42d592136121df569.jpg; dhash_dist=3; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-504_jpg.rf.f9a147e51e9c8da3cf7a2f6192350774.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-502_jpg.rf.6020702ff6042f9bd0bb080e4565480b.jpg; dhash_dist=1; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-506_jpg.rf.91c2de7380708e2d92c444cbc72703f7.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-507_jpg.rf.8259463d335b62243195fde04e7726b4.jpg; dhash_dist=4; corr=0.94; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-579_jpg.rf.bfa736af1b6d4177b82ad29b450828b5.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-584_jpg.rf.f95e03ef7339db11bb74bcfd352d2a38.jpg; dhash_dist=3; corr=0.93; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-589_jpg.rf.a0bacd283639a5092f7779ea52b1c1b8.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-584_jpg.rf.f95e03ef7339db11bb74bcfd352d2a38.jpg; dhash_dist=3; corr=0.97; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-61_jpg.rf.b87e41cad3dfd282ddd870c7e3023d12.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-60_jpg.rf.d43be972b5b743ff9340c08eb59aa4b5.jpg; dhash_dist=2; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-617_jpg.rf.0f5ea7ba0ae177b6428e831987a50f8b.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-618_jpg.rf.5f31ec175483e893ef20d42a70a54dd1.jpg; dhash_dist=1; corr=0.99; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-619_jpg.rf.acaa28bf8879aa2ebc6330470d4eef72.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-618_jpg.rf.5f31ec175483e893ef20d42a70a54dd1.jpg; dhash_dist=3; corr=0.98; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-661_jpg.rf.247fbe8cfaa3b915195ad146fcc07a2f.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-668_jpg.rf.601bec40247f9445380b25489178cdce.jpg; dhash_dist=4; corr=0.98; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-667_jpg.rf.a5ea08e057c86b8adbbe9c541e94b59d.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-668_jpg.rf.601bec40247f9445380b25489178cdce.jpg; dhash_dist=2; corr=1.00; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-836_jpg.rf.c95929820a1458bb5693dfdff28d47ca.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-837_jpg.rf.f933cf9c5b394d514ebb2685011887fd.jpg; dhash_dist=4; corr=0.96; removed copy is [identity] of kept
+exclude_image,roboflow_construction_site_safety_v30,youtube-849_jpg.rf.58e99890e7585690835ff2d91e4df2e7.jpg,true_duplicate,kept roboflow_construction_site_safety_v30/youtube-848_jpg.rf.b9fe73daaf4f0572c20267cfc88a387a.jpg; dhash_dist=2; corr=0.96; removed copy is [identity] of kept

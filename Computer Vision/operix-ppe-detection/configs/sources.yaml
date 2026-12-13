@@ -1,0 +1,50 @@
+# Source registry. A source is used ONLY when status == accepted.
+# class_map: source class name (normalised: lowercase, spaces/hyphens -> underscore) -> target ID.
+# Source classes not listed are dropped (never relabelled). covers: target IDs the source annotates exhaustively.
+# Policy: a source that does not cover all four classes is rejected unless --allow-partial-sources is passed,
+# because an image with un-annotated vests would teach the model "no vest here" (false negatives).
+sources:
+  construction_ppe:
+    status: accepted
+    path: construction_ppe            # folder under data/raw/
+    publisher: Ultralytics
+    url: https://github.com/ultralytics/assets/releases/download/v0.0.0/construction-ppe.zip
+    license: "CC BY 4.0 (verified: LICENSE.txt + README.md inside the archive and docs.ultralytics.com/datasets/detect/construction-ppe). Attribution: Ultralytics Construction-PPE Dataset, Ultralytics team, November 2026, CC BY 4.0; indicate changes (class subset/re-split/resize)."
+    class_map: {helmet: 0, no_helmet: 1, vest: 2, no_vest: 3}
+    covers: [0, 1, 2, 3]
+    provenance: "Ultralytics docs/README: 1,000 images, human-collected AND generated, expert human annotation plus AI auto-annotation (Nov 2026). Per-image origin is NOT recorded in manifest.jsonl."
+    origin_prefixes: {"source-": "filename_family_A", "ultralytics-ppe-nov2026-": "filename_family_B"}   # hint only, unverified which family is generated
+    semantics_verified: "2026-11-24: geometry vs Person boxes + 32 visual crops. helmet/no_helmet = head-region boxes; vest/no_vest = torso boxes. See reports/semantic_audit_construction_ppe.md"
+    notes: "Original train/val splits are ignored; all images are re-split at group level together with other sources."
+
+  ppe2286_roboflow:
+    status: accepted
+    path: ppe2286
+    publisher: "Roboflow Universe user ying2001, project 20250731-ppe2286 (v1, 2025-07-26)"
+    url: https://universe.roboflow.com/ying2001/20250731-ppe2286-m0ega
+    obtained_via: "GitHub mirror Fanindhra3648/PPE-Safety-Detection (data/raw/ppe_dataset), downloaded 2026-11-24; the mirror's README.dataset.txt states CC BY 4.0 and the Roboflow URL"
+    license: "CC BY 4.0 (stated in README.dataset.txt of the export; the mirror repo itself has no license file - verify at the Roboflow URL when internet is available)"
+    class_map: {helmet: 0, nohelmet: 1, vest: 2, novest: 3}     # raw ids are Helmet0 NoHelmet1 NoVest2 Vest3 -> mapped BY NAME
+    covers: [0, 1, 2, 3]
+    semantics_verified: "2026-11-24: 40 visual crops (reports/probe_ppe2286). Helmet/NoHelmet = head-region boxes, Vest/NoVest = torso boxes; same convention as construction_ppe. No Person class in this set, so no geometric check."
+    notes: "Native 4-class set, 2,286 images, no augmentation per export README. Many posed/close-up images; likely derived from other public sets -> cross-source near-duplicate removal is essential."
+
+  roboflow_construction_site_safety_v30:
+    status: accepted        # SUPPLEMENTARY: the previous 717-image dataset (counts verified identical: 521/114/82; 574/402/424/582)
+    path: roboflow_css_v30
+    publisher: "Roboflow Universe, roboflow-universe-projects/construction-site-safety v30"
+    url: https://universe.roboflow.com/roboflow-universe-projects/construction-site-safety/dataset/30
+    obtained_via: "GitHub mirror JoyKarmoker/Construction-Site-Safety-PPE-Detection (Train/Construction_Site_Safety), downloaded 2026-11-24"
+    license: "CC BY 4.0 (stated in README.dataset.txt and data.yaml of the export)"
+    class_map: {hardhat: 0, no_hardhat: 1, safety_vest: 2, no_safety_vest: 3}
+    covers: [0, 1, 2, 3]
+    semantics_verified: "2026-11-24: geometry vs Person + 40 crops (reports/probe_roboflow_v30). Head-region / torso-region convention. Caveat: negatives include many non-construction people (selfies, masked faces, casual clothing); a few boxes are only a few pixels."
+    notes: "Other classes (machinery, vehicles, Person, Mask, Gloves...) dropped, never relabelled."
+
+  # ---- Template for new sources (SH17, Construction Hazard Detection, Roboflow sets...) ----
+  # my_source:
+  #   status: pending_semantic_check   # set to accepted only AFTER scripts/semantic_probe.py + reading the crops
+  #   path: my_source
+  #   class_map: {...}
+  #   covers: [...]
+  #   group_regex: "^(?P<g>.+?)_frame\\d+"   # optional: part of the filename identifying the video/scene

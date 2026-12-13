@@ -1,0 +1,28 @@
+{
+  "boxes_per_source": {
+    "construction_ppe": 4772,
+    "ppe2286_roboflow": 5901,
+    "roboflow_construction_site_safety_v30": 1855
+  },
+  "flag_counts": {
+    "tiny": 378,
+    "odd_aspect": 87,
+    "huge": 13
+  },
+  "flags_per_source": {
+    "construction_ppe": {
+      "tiny": 172,
+      "odd_aspect": 28
+    },
+    "ppe2286_roboflow": {
+      "odd_aspect": 3,
+      "huge": 13
+    },
+    "roboflow_construction_site_safety_v30": {
+      "odd_aspect": 56,
+      "tiny": 206
+    }
+  },
+  "flagged_boxes": 472,
+  "note": "heuristic review candidates only; no annotation was changed"
+}

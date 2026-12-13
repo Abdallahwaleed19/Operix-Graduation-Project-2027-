@@ -1,0 +1,5 @@
+class,count,median_h/Person_h,median_w/Person_w,median_center_y_in_Person
+Helmet,2421,n/a,n/a,n/a
+NoHelmet,1174,n/a,n/a,n/a
+NoVest,1058,n/a,n/a,n/a
+Vest,1385,n/a,n/a,n/a

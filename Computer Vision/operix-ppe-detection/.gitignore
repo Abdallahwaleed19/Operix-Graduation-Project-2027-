@@ -1,0 +1,19 @@
+# data (never commit dataset images)
+data/raw/
+data/processed/
+runs/
+*.cache
+__pycache__/
+.ipynb_checkpoints/
+*.zip
+# last.pt is optional and large; best.pt is tracked on purpose (about 19 MB)
+models/last.pt
+# secrets
+.env
+*api_key*
+
+# image galleries / crops cut from third-party dataset images (licensing): regenerate locally with scripts/generate_visual_gallery.py, audit_labels.py, semantic_probe.py
+data/dataset_audit/galleries/
+data/dataset_audit/*.jpg
+reports/probe_*/*.jpg
+reports/semantic_crops_*.jpg

@@ -1,0 +1,11 @@
+ultralytics>=8.3
+torch
+torchvision
+pillow
+pyyaml
+numpy
+pandas
+opencv-python-headless
+jsonschema
+roboflow   # optional: only for Roboflow downloads
+huggingface_hub   # optional: scripts/discover_datasets.py --huggingface

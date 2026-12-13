@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operix.ppe.v1",
+  "title": "OPERIX PPE detection result (one frame)",
+  "type": "object",
+  "required": ["contract_version", "camera_id", "frame_id", "timestamp", "model", "run_on", "status", "error", "workers", "unassigned_detections", "warnings", "inference_ms"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"const": "operix.ppe.v1"},
+    "camera_id": {"type": "string"},
+    "frame_id": {"type": ["integer", "null"]},
+    "timestamp": {"type": ["string", "null"], "description": "ISO-8601, supplied by Video Ingestion"},
+    "model": {"type": "object", "required": ["name", "classes"], "properties": {"name": {"type": "string"}, "classes": {"type": "array", "items": {"enum": ["Hardhat_Worn", "Hardhat_Not_Worn", "Safety_Vest_Worn", "Safety_Vest_Not_Worn"]}, "maxItems": 4}}},
+    "run_on": {"enum": ["frame", "worker_crops"]},
+    "status": {"enum": ["ok", "error"], "description": "error => CV service should record a data gap / processing error; workers are all 'unknown'"},
+    "error": {"type": ["string", "null"]},
+    "inference_ms": {"type": ["number", "null"]},
+    "workers": {"type": "array", "items": {"$ref": "#/$defs/worker"}},
+    "unassigned_detections": {"type": "array", "items": {"$ref": "#/$defs/detection"}},
+    "warnings": {"type": "array", "items": {"type": "object", "required": ["code", "detail", "worker_index"], "properties": {"code": {"enum": ["CONFLICT_HELMET", "CONFLICT_VEST"]}, "detail": {"type": "string"}, "worker_index": {"type": "integer"}}}}
+  },
+  "$defs": {
+    "bbox": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "x1,y1,x2,y2 in frame pixels"},
+    "slot": {"type": "object", "required": ["status", "confidence", "bbox"], "additionalProperties": false,
+      "properties": {"status": {"enum": ["worn", "not_worn", "unknown"], "description": "unknown = no detection for this worker; NOT equivalent to not_worn"},
+                     "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1}, "bbox": {"oneOf": [{"$ref": "#/$defs/bbox"}, {"type": "null"}]}}},
+    "worker": {"type": "object", "required": ["worker_index", "track_id", "bbox", "person_confidence", "helmet", "vest", "violations", "ppe_compliant"], "additionalProperties": false,
+      "properties": {"worker_index": {"type": "integer", "minimum": 0, "description": "index in the Person Detection list for this frame"},
+                     "track_id": {"type": ["integer", "null"], "description": "null at this stage; ByteTrack runs after PPE (sequence step 6)"},
+                     "bbox": {"$ref": "#/$defs/bbox"}, "person_confidence": {"type": ["number", "null"]},
+                     "helmet": {"$ref": "#/$defs/slot"}, "vest": {"$ref": "#/$defs/slot"},
+                     "violations": {"type": "array", "items": {"enum": ["HELMET_NOT_WORN", "VEST_NOT_WORN"]}},
+                     "ppe_compliant": {"type": ["boolean", "null"], "description": "false: explicit not_worn; true: both worn; null: not enough evidence"}}},
+    "detection": {"type": "object", "required": ["class_id", "class_name", "confidence", "bbox"], "properties": {"class_id": {"enum": [0, 1, 2, 3]}, "class_name": {"type": "string"}, "confidence": {"type": "number"}, "bbox": {"$ref": "#/$defs/bbox"}}}
+  }
+}

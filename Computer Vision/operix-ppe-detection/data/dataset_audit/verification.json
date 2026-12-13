@@ -1,0 +1,184 @@
+{
+  "splits": {},
+  "structural_ok": true,
+  "errors": {},
+  "error_examples": {},
+  "images": 3661,
+  "split_images": {
+    "train": 2571,
+    "valid": 733,
+    "test": 357
+  },
+  "annotations": 12528,
+  "annotations_per_class": {
+    "Hardhat_Worn": 4472,
+    "Hardhat_Not_Worn": 2347,
+    "Safety_Vest_Worn": 3554,
+    "Safety_Vest_Not_Worn": 2155
+  },
+  "images_per_class": {
+    "Hardhat_Worn": 2326,
+    "Hardhat_Not_Worn": 1253,
+    "Safety_Vest_Worn": 1750,
+    "Safety_Vest_Not_Worn": 1319
+  },
+  "per_split_annotations": {
+    "train": {
+      "Hardhat_Worn": 3121,
+      "Hardhat_Not_Worn": 1638,
+      "Safety_Vest_Worn": 2481,
+      "Safety_Vest_Not_Worn": 1505
+    },
+    "valid": {
+      "Hardhat_Worn": 893,
+      "Hardhat_Not_Worn": 469,
+      "Safety_Vest_Worn": 710,
+      "Safety_Vest_Not_Worn": 430
+    },
+    "test": {
+      "Hardhat_Worn": 458,
+      "Hardhat_Not_Worn": 240,
+      "Safety_Vest_Worn": 363,
+      "Safety_Vest_Not_Worn": 220
+    }
+  },
+  "per_split_images_with_class": {
+    "train": {
+      "Hardhat_Worn": 1694,
+      "Hardhat_Not_Worn": 888,
+      "Safety_Vest_Worn": 1255,
+      "Safety_Vest_Not_Worn": 936
+    },
+    "valid": {
+      "Hardhat_Worn": 468,
+      "Hardhat_Not_Worn": 283,
+      "Safety_Vest_Worn": 369,
+      "Safety_Vest_Not_Worn": 291
+    },
+    "test": {
+      "Hardhat_Worn": 164,
+      "Hardhat_Not_Worn": 82,
+      "Safety_Vest_Worn": 126,
+      "Safety_Vest_Not_Worn": 92
+    }
+  },
+  "empty_label_images": {},
+  "multi_class_images": {
+    "train": 1809,
+    "valid": 491,
+    "test": 79
+  },
+  "small_box_counts_lt32px": {
+    "Hardhat_Worn": 1118,
+    "Hardhat_Not_Worn": 745,
+    "Safety_Vest_Worn": 406,
+    "Safety_Vest_Not_Worn": 253
+  },
+  "imbalance_ratio_max_over_min": 2.0751740139211137,
+  "near_identical_same_class_boxes_iou_gt_0_9": 0,
+  "source_contributions": {
+    "construction_ppe": 990,
+    "ppe2286_roboflow": 2231,
+    "roboflow_construction_site_safety_v30": 440
+  },
+  "duplicates_leakage": {
+    "images": 3661,
+    "hamming_threshold": 4,
+    "exact_duplicate_groups": 0,
+    "exact_duplicate_extra_images": 0,
+    "near_duplicate_pairs_le_hamming": 3,
+    "same_scene_pairs_le_scene_hamming": 147,
+    "scene_hamming_threshold": 10,
+    "flip_aware": false,
+    "near_duplicate_clusters": 61,
+    "cross_split_exact_leaks": 0,
+    "cross_split_near_dup_pairs": 14,
+    "cross_split_near_dup_clusters": 12,
+    "group_id_split_leaks": 0,
+    "examples_cross_split": [
+      [
+        "construction_ppe_a902cf9ce595",
+        "ppe2286_roboflow_c1cfd07e8a14",
+        10
+      ],
+      [
+        "construction_ppe_b7acd18a3319",
+        "ppe2286_roboflow_8d71b96a0f37",
+        8
+      ],
+      [
+        "construction_ppe_1bd3daaca67f",
+        "construction_ppe_2194883c9d72",
+        9
+      ],
+      [
+        "construction_ppe_324477536e9e",
+        "construction_ppe_0f84df583cff",
+        9
+      ],
+      [
+        "construction_ppe_b5353b401d5d",
+        "construction_ppe_d883dcb60201",
+        9
+      ],
+      [
+        "construction_ppe_aac5d8e865e7",
+        "construction_ppe_e61827cb1225",
+        8
+      ],
+      [
+        "construction_ppe_aac5d8e865e7",
+        "ppe2286_roboflow_55e182d0f01a",
+        10
+      ],
+      [
+        "construction_ppe_546be5d4581c",
+        "construction_ppe_2194883c9d72",
+        10
+      ],
+      [
+        "construction_ppe_db033777a939",
+        "roboflow_construction_site_safety_v30_98c7f2925e5d",
+        10
+      ],
+      [
+        "ppe2286_roboflow_052fc8772417",
+        "ppe2286_roboflow_f710fc708e04",
+        10
+      ]
+    ],
+    "passed": true,
+    "informational_unconfirmed_dhash_cross_split_pairs": 14
+  },
+  "global_uniqueness": {
+    "images": 3661,
+    "sources": {
+      "construction_ppe": 990,
+      "ppe2286_roboflow": 2231,
+      "roboflow_construction_site_safety_v30": 440
+    },
+    "exact_duplicate_extra_images": 0,
+    "true_duplicate_pairs_incl_flip_rotate": 0,
+    "same_scene_pairs": 135,
+    "same_scene_pairs_cross_source": 13,
+    "pairs_crossing_splits": 0,
+    "groups_spanning_splits": 0,
+    "dup_hamming": 2,
+    "scene_hamming": 10,
+    "scene_corr": 0.65,
+    "leak_free": true,
+    "verdict": "GLOBALLY UNIQUE and LEAK-FREE (dihedral dHash)"
+  },
+  "longest_side_histogram": {
+    "0": 100,
+    "320": 773,
+    "640": 830,
+    "960": 449,
+    "1280": 1509
+  },
+  "previous_dataset_images": 717,
+  "size_gate": "BELOW_MINIMUM",
+  "min_images": 5000,
+  "target_images": 10000,
+  "improvement_factor_vs_previous": 5.11
+}

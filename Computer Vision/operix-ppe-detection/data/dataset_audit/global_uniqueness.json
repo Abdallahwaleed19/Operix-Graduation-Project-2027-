@@ -1,0 +1,18 @@
+{
+  "images": 3221,
+  "sources": {
+    "construction_ppe": 990,
+    "ppe2286_roboflow": 2231
+  },
+  "exact_duplicate_extra_images": 0,
+  "true_duplicate_pairs_incl_flip_rotate": 0,
+  "same_scene_pairs": 66,
+  "same_scene_pairs_cross_source": 6,
+  "pairs_crossing_splits": 0,
+  "groups_spanning_splits": 0,
+  "dup_hamming": 2,
+  "scene_hamming": 10,
+  "scene_corr": 0.65,
+  "leak_free": true,
+  "verdict": "GLOBALLY UNIQUE and LEAK-FREE (dihedral dHash)"
+}

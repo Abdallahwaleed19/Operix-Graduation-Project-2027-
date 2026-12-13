@@ -1,0 +1,114 @@
+{
+  "sources": {
+    "construction_ppe": {
+      "status": "accepted",
+      "downloaded_images": 1000,
+      "accepted_candidates": 990,
+      "class_map_resolved": {
+        "helmet": 0,
+        "vest": 2,
+        "no_helmet": 1,
+        "no_vest": 3
+      },
+      "dropped_source_classes": [
+        "gloves",
+        "boots",
+        "goggles",
+        "Person",
+        "no_goggle",
+        "no_gloves",
+        "no_boots",
+        "forklift"
+      ]
+    },
+    "ppe2286_roboflow": {
+      "status": "accepted",
+      "downloaded_images": 2286,
+      "accepted_candidates": 2286,
+      "class_map_resolved": {
+        "Helmet": 0,
+        "NoHelmet": 1,
+        "NoVest": 3,
+        "Vest": 2
+      },
+      "dropped_source_classes": []
+    },
+    "roboflow_construction_site_safety_v30": {
+      "status": "accepted",
+      "downloaded_images": 717,
+      "accepted_candidates": 477,
+      "class_map_resolved": {
+        "Hardhat": 0,
+        "NO-Hardhat": 1,
+        "NO-Safety Vest": 3,
+        "Safety Vest": 2
+      },
+      "dropped_source_classes": [
+        "Excavator",
+        "Gloves",
+        "Ladder",
+        "Mask",
+        "NO-Mask",
+        "Person",
+        "SUV",
+        "Safety Cone",
+        "bus",
+        "dump truck",
+        "fire hydrant",
+        "machinery",
+        "mini-van",
+        "sedan",
+        "semi",
+        "trailer",
+        "truck and trailer",
+        "truck",
+        "van",
+        "vehicle",
+        "wheel loader"
+      ]
+    }
+  },
+  "clipped_boxes": 61,
+  "duplicate_boxes_removed": 0,
+  "scene_pairs_grouped": 265,
+  "candidates_after_validation": 3753,
+  "exact_duplicates_removed": 0,
+  "true_duplicates_removed": 92,
+  "final_images": 3661,
+  "scene_groups": 3478,
+  "multi_image_scene_groups": 81,
+  "images_in_multi_image_scenes": 264,
+  "cleaning_ops": {
+    "exclude_image:no_mapped_annotations": 250,
+    "modify_box:box_clipped": 61,
+    "exclude_image:true_duplicate": 92
+  },
+  "split_images": {
+    "train": 2571,
+    "valid": 733,
+    "test": 357
+  },
+  "per_source_final": {
+    "construction_ppe": 990,
+    "ppe2286_roboflow": 2231,
+    "roboflow_construction_site_safety_v30": 440
+  },
+  "params": {
+    "raw": "data/raw",
+    "out": "data/processed/PPE_Dataset",
+    "sources": "configs/sources.yaml",
+    "ratios": [
+      0.7,
+      0.2,
+      0.1
+    ],
+    "max_side": 1280,
+    "dup_hamming": 4,
+    "scene_hamming": 12,
+    "dup_corr": 0.9,
+    "scene_corr": 0.65,
+    "seed": 42,
+    "allow_partial_sources": false,
+    "max_images_per_source": 0
+  }
+}

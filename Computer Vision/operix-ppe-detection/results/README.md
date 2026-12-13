@@ -1,0 +1,1 @@
+Filled by `scripts/import_handover.py`: `preliminary/training_run/` (curves, confusion matrices, results.csv, run info), `preliminary/valid/` (validation metrics and plots), `preliminary/test_NOT_FINAL/` (a one-off preliminary test run, NOT a final result).
