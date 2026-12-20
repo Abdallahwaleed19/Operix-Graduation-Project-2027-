@@ -4,6 +4,7 @@ SQLAlchemy 2.x engine, session factory, RLS tenant isolation, and health checkin
 """
 import os
 from typing import Any, Dict, Generator, Optional
+from urllib.parse import urlparse
 from uuid import UUID
 import time
 
@@ -15,6 +16,41 @@ from .config import settings
 from .db_target import reject_operix_db
 from .logging import logger
 
+
+def normalize_database_url(url: str) -> str:
+    """Normalize PostgreSQL/SQLite URLs to the project's sync drivers (psycopg v3)."""
+    normalized = (url or "").strip()
+    if normalized.startswith("postgresql+asyncpg://"):
+        normalized = normalized.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+    elif normalized.startswith("postgresql+psycopg2://"):
+        normalized = normalized.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+    elif normalized.startswith("postgresql://"):
+        normalized = normalized.replace("postgresql://", "postgresql+psycopg://", 1)
+    elif normalized.startswith("postgres://"):
+        normalized = normalized.replace("postgres://", "postgresql+psycopg://", 1)
+    elif normalized.startswith("sqlite+aiosqlite://"):
+        normalized = normalized.replace("sqlite+aiosqlite://", "sqlite://", 1)
+    return normalized
+
+
+def _build_postgres_connect_args(url: str) -> Dict[str, Any]:
+    """Configure SSL, timeouts, and pooler compatibility (e.g., Supabase Supavisor/PgBouncer)."""
+    args: Dict[str, Any] = {"connect_timeout": 10}
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    query = (parsed.query or "").lower()
+
+    # Ensure SSL is required for Supabase hosts if not explicitly provided in the URI.
+    if (host.endswith(".supabase.co") or host.endswith(".supabase.com")) and "sslmode=" not in query:
+        args["sslmode"] = "require"
+
+    # Disable psycopg3 server-side prepared statements on transaction pooler port 6543.
+    if parsed.port == 6543 or "pgbouncer=true" in query:
+        args["prepare_threshold"] = None
+
+    return args
+
+
 # Tests set OPERIX_REJECT_PRODUCTION_DB=1 before this module is imported.
 # The production process does not set it, so the running application can use
 # its own database. When the flag is set, operix_db is rejected before
@@ -22,9 +58,11 @@ from .logging import logger
 # Both the process environment and the Settings object are checked: a stale
 # Settings value must not be the URL that reaches create_engine.
 # The string passed to create_engine is the one that was just parsed.
-_database_url = settings.DATABASE_URL
+_raw_database_url = settings.DATABASE_URL
+_database_url = normalize_database_url(_raw_database_url)
 if os.environ.get("OPERIX_REJECT_PRODUCTION_DB") == "1":
     reject_operix_db(os.environ.get("DATABASE_URL", ""))
+    reject_operix_db(_raw_database_url)
     reject_operix_db(_database_url)
 
 # ── Engine factory — supports PostgreSQL (production) and SQLite (testing) ────
@@ -39,14 +77,15 @@ if _is_sqlite:
         echo=settings.DB_ECHO,
     )
 else:
-    # PostgreSQL: full connection pool + connect_timeout guard (10s for cloud SSL)
+    # PostgreSQL: pool + timeout + SSL/pooler compatibility (Supabase/Neon/RDS)
     engine = create_engine(
         _database_url,
         pool_size=settings.DB_POOL_SIZE,
         max_overflow=settings.DB_MAX_OVERFLOW,
         pool_pre_ping=settings.DB_POOL_PRE_PING,
+        pool_recycle=300,
         echo=settings.DB_ECHO,
-        connect_args={"connect_timeout": 10},
+        connect_args=_build_postgres_connect_args(_database_url),
     )
 
 SessionLocal = sessionmaker(

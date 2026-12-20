@@ -21,6 +21,8 @@ primary_region = "fra"
   LLM_PROVIDER = "openai"
   EMBEDDING_PROVIDER = "openai"
   VECTOR_STORE_TYPE = "numpy_local"
+  DB_POOL_SIZE = "5"
+  DB_MAX_OVERFLOW = "5"
 
 [http_service]
   internal_port = 8080
@@ -35,7 +37,7 @@ primary_region = "fra"
     timeout = "5s"
     grace_period = "20s"
     method = "GET"
-    path = "/health"
+    path = "/health/live"
 
 [mounts]
   source = "operix_storage"
