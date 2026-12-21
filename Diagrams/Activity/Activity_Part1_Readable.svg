@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2320 1360" width="2320" height="1360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#1e3a5f"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,1 L10,5 L0,9" fill="none" stroke="#1e3a5f" stroke-width="2.0"/></marker>
+</defs>
+<rect width="2320" height="1360" fill="#ffffff"/>
+<text x="28" y="34" font-size="19" font-weight="700" fill="#0f766e">Operix</text>
+<text x="28" y="72" font-size="30" font-weight="700" fill="#0f172a">UML Swimlane Activity Diagram (Part 1) – Configuration, Ingestion &amp; Parallel AI</text>
+<text x="2292" y="34" font-size="16" fill="#475569" text-anchor="end">AI-Powered Industrial Vision &amp; Safety Intelligence Platform · Graduation Project</text>
+<line x1="28" y1="90" x2="2292" y2="90" stroke="#0f766e" stroke-width="3"/>
+<rect x="20" y="108" width="2280" height="240" fill="#f1f5f9" stroke="#8ea3c4" stroke-width="2.2"/>
+<rect x="20" y="108" width="165" height="240" fill="#1e3a5f" stroke="#8ea3c4" stroke-width="2.2"/>
+<text x="102.5" y="223.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">System</text>
+<text x="102.5" y="245.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Administrator</text>
+<rect x="20" y="348" width="2280" height="256" fill="#f8faf9" stroke="#0f766e" stroke-width="2.2"/>
+<rect x="20" y="348" width="165" height="256" fill="#115e59" stroke="#0f766e" stroke-width="2.2"/>
+<text x="102.5" y="471.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">External Data</text>
+<text x="102.5" y="493.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Sources</text>
+<rect x="20" y="604" width="2280" height="734" fill="#eef6f4" stroke="#0f766e" stroke-width="2.2"/>
+<rect x="20" y="604" width="165" height="734" fill="#0f766e" stroke="#0f766e" stroke-width="2.2"/>
+<text x="102.5" y="966.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Operix</text>
+<text x="102.5" y="988.0" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Platform</text>
+<circle cx="222" cy="182" r="14" fill="#0f172a"/>
+<rect x="264" y="140" width="210" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="369.0" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Open Operix &amp;</text>
+<text x="369.0" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Authenticate Admin</text>
+<rect x="512" y="140" width="210" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="617.0" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Users</text>
+<text x="617.0" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Permissions</text>
+<rect x="760" y="140" width="215" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="867.5" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Register &amp; Configure</text>
+<text x="867.5" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">CCTV Cameras</text>
+<rect x="1014" y="140" width="225" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1126.5" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Register Thermal &amp;</text>
+<text x="1126.5" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Temp. Sensors</text>
+<rect x="1278" y="140" width="225" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1390.5" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Define Zones &amp; Rules</text>
+<text x="1390.5" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">(No-Code Builder)</text>
+<rect x="1542" y="140" width="225" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1654.5" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Work Hours</text>
+<text x="1654.5" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Break Schedules</text>
+<rect x="1806" y="140" width="225" height="82" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1918.5" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Alert Prefs</text>
+<text x="1918.5" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; System Settings</text>
+<path d="M236,182 L264,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="264.0,182.0 253.1,187.1 253.1,176.9" fill="#1e3a5f"/>
+<path d="M474,182 L512,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="512.0,182.0 501.1,187.1 501.1,176.9" fill="#1e3a5f"/>
+<path d="M722,182 L760,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="760.0,182.0 749.1,187.1 749.1,176.9" fill="#1e3a5f"/>
+<path d="M975,182 L1014,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1014.0,182.0 1003.1,187.1 1003.1,176.9" fill="#1e3a5f"/>
+<path d="M1239,182 L1278,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1278.0,182.0 1267.1,187.1 1267.1,176.9" fill="#1e3a5f"/>
+<path d="M1503,182 L1542,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1542.0,182.0 1531.1,187.1 1531.1,176.9" fill="#1e3a5f"/>
+<path d="M1767,182 L1806,182" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1806.0,182.0 1795.1,187.1 1795.1,176.9" fill="#1e3a5f"/>
+<rect x="2074" y="140" width="206" height="82" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+<text x="2177.0" y="176.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Display Config.</text>
+<text x="2177.0" y="197.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Errors</text>
+<path d="M2177,140 L2177,120 L617,120 L617,140" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="617.0,140.0 611.9,129.1 622.1,129.1" fill="#b91c1c"/>
+<rect x="1282.2" y="102.5" width="215.6" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1390.0" y="117.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">return to configuration</text>
+<path d="M1918,222 L1918,272 L236,272 L236,640" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="236.0,640.0 230.9,629.1 241.1,629.1" fill="#1e3a5f"/>
+<rect x="218" y="640" width="200" height="74" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="318.0" y="672.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Validate</text>
+<text x="318.0" y="693.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Configuration</text>
+<polygon points="516,635 578,677 516,719 454,677" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="516" y="673.0" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Config</text>
+<text x="516" y="691.5" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">valid?</text>
+<path d="M418,677 L454,677" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="454.0,677.0 443.1,682.1 443.1,671.9" fill="#1e3a5f"/>
+<path d="M516,635 L516,308 L2177,308 L2177,222" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2177.0,222.0 2182.1,232.9 2171.9,232.9" fill="#b91c1c"/>
+<rect x="1292.9" y="287.5" width="94.1" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1340.0" y="302.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">[Invalid]</text>
+<rect x="646" y="640" width="186" height="74" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="739.0" y="672.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Activate</text>
+<text x="739.0" y="693.3" font-size="17.0" font-weight="700" fill="#0f172a" text-anchor="middle">Monitoring</text>
+<path d="M578,677 L646,677" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="646.0,677.0 635.1,682.1 635.1,671.9" fill="#0f766e"/>
+<rect x="573.6" y="650.5" width="76.8" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="612.0" y="665.0" font-size="15.5" font-weight="700" fill="#0f766e" text-anchor="middle">[Valid]</text>
+<polygon points="330,452 354,476 330,500 306,476" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="330" y="481.3" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle"></text>
+<path d="M739,640 L739,582 L330,582 L330,500" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="330.0,500.0 335.1,510.9 324.9,510.9" fill="#1e3a5f"/>
+<path d="M2260,372 L330,372 L330,452" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="330.0,452.0 324.9,441.1 335.1,441.1" fill="#0f766e"/>
+<rect x="1312.4" y="351.5" width="415.3" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1520.0" y="366.0" font-size="15.5" font-weight="700" fill="#0f766e" text-anchor="middle">[Yes] continuous monitoring loop (from Part 2)</text>
+<rect x="416" y="392" width="10" height="168" rx="3" fill="#0f172a"/>
+<path d="M354,476 L416,476" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="416.0,476.0 405.1,481.1 405.1,470.9" fill="#1e3a5f"/>
+<rect x="482" y="384" width="280" height="54" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="622.0" y="416.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">CCTV Cameras: Capture Video</text>
+<path d="M426,411 L482,411" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="482.0,411.0 471.1,416.1 471.1,405.9" fill="#1e3a5f"/>
+<path d="M762,411 L816,411" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="816.0,411.0 805.1,416.1 805.1,405.9" fill="#1e3a5f"/>
+<rect x="482" y="449" width="280" height="54" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="622.0" y="481.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Thermal: Capture Thermal Data</text>
+<path d="M426,476 L482,476" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="482.0,476.0 471.1,481.1 471.1,470.9" fill="#1e3a5f"/>
+<path d="M762,476 L816,476" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="816.0,476.0 805.1,481.1 805.1,470.9" fill="#1e3a5f"/>
+<rect x="482" y="514" width="280" height="54" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="622.0" y="546.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Temp. Sensors: Collect Readings</text>
+<path d="M426,541 L482,541" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="482.0,541.0 471.1,546.1 471.1,535.9" fill="#1e3a5f"/>
+<path d="M762,541 L816,541" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="816.0,541.0 805.1,546.1 805.1,535.9" fill="#1e3a5f"/>
+<rect x="816" y="392" width="10" height="168" rx="3" fill="#0f172a"/>
+<path d="M826,476 L960,476 L960,640" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="960.0,640.0 954.9,629.1 965.1,629.1" fill="#1e3a5f"/>
+<rect x="856" y="640" width="212" height="80" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="962.0" y="675.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Receive Streams &amp;</text>
+<text x="962.0" y="695.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Readings; Timestamps</text>
+<rect x="856" y="762" width="212" height="76" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="962.0" y="795.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Check Data Avail.</text>
+<text x="962.0" y="815.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Quality</text>
+<path d="M962,720 L962,762" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="962.0,762.0 956.9,751.1 967.1,751.1" fill="#1e3a5f"/>
+<polygon points="962,868 1028,912 962,956 896,912" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="962" y="908.0" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Data</text>
+<text x="962" y="926.5" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">usable?</text>
+<path d="M962,838 L962,868" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="962.0,868.0 956.9,857.1 967.1,857.1" fill="#1e3a5f"/>
+<rect x="556" y="872" width="266" height="80" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+<text x="689.0" y="907.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Identify Unavailable Source;</text>
+<text x="689.0" y="927.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Record Unobserved Gap</text>
+<path d="M896,912 L822,912" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="822.0,912.0 832.9,906.9 832.9,917.1" fill="#b91c1c"/>
+<rect x="834.6" y="885.5" width="50.7" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="860.0" y="900.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">[No]</text>
+<rect x="224" y="872" width="262" height="80" rx="12" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="355.0" y="907.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Update Source Status;</text>
+<text x="355.0" y="927.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Retry Acquisition</text>
+<path d="M556,912 L486,912" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="486.0,912.0 496.9,906.9 496.9,917.1" fill="#1e3a5f"/>
+<path d="M262,872 L262,476 L306,476" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="306.0,476.0 295.1,481.1 295.1,470.9" fill="#1e3a5f"/>
+<rect x="180.2" y="753.5" width="163.6" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="262.0" y="768.0" font-size="15.5" font-weight="700" fill="#1e3a5f" text-anchor="middle">retry acquisition</text>
+<rect x="846" y="1006" width="232" height="84" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="962.0" y="1043.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Process Frames;</text>
+<text x="962.0" y="1063.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Detect Workers &amp; Objects</text>
+<path d="M962,956 L962,1006" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="962.0,1006.0 956.9,995.1 967.1,995.1" fill="#0f766e"/>
+<rect x="964.3" y="971.5" width="59.4" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="994.0" y="986.0" font-size="15.5" font-weight="700" fill="#0f766e" text-anchor="middle">[Yes]</text>
+<rect x="1132" y="640" width="12" height="656" rx="4" fill="#0f172a"/>
+<path d="M1078,1048 L1132,1048" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1132.0,1048.0 1121.1,1053.1 1121.1,1042.9" fill="#1e3a5f"/>
+<text x="1675" y="1322" font-size="16" font-weight="700" font-style="italic" fill="#0f766e" text-anchor="middle">Parallel AI Perception &amp; Analytics Branches (Fork / Join)</text>
+<rect x="1184" y="642" width="286" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1327.0" y="673.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Assign Track IDs; Track</text>
+<text x="1327.0" y="693.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Workers (Re-ID if supported)</text>
+<rect x="1532" y="642" width="280" height="72" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1672.0" y="673.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Generate Movement</text>
+<text x="1672.0" y="693.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Heatmap Data</text>
+<path d="M1144,678 L1184,678" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1184.0,678.0 1173.1,683.1 1173.1,672.9" fill="#1e3a5f"/>
+<path d="M1470,678 L1532,678" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1532.0,678.0 1521.1,683.1 1521.1,672.9" fill="#1e3a5f"/>
+<path d="M1812,678 L2212,678" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,678.0 2201.1,683.1 2201.1,672.9" fill="#1e3a5f"/>
+<rect x="1184" y="778" width="236" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1302.0" y="809.5" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Analyze PPE</text>
+<text x="1302.0" y="829.0" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">(Helmet &amp; Vest)</text>
+<rect x="1462" y="778" width="246" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1585.0" y="809.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Detect Falls &amp;</text>
+<text x="1585.0" y="829.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Restricted-Zone Entry</text>
+<polygon points="1804,774 1870,814 1804,854 1738,814" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="1804" y="810.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">Safety</text>
+<text x="1804" y="828.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">event?</text>
+<rect x="1940" y="780" width="212" height="68" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+<text x="2046.0" y="809.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Flag Safety</text>
+<text x="2046.0" y="829.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Event</text>
+<path d="M1144,814 L1184,814" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1184.0,814.0 1173.1,819.1 1173.1,808.9" fill="#1e3a5f"/>
+<path d="M1420,814 L1462,814" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1462.0,814.0 1451.1,819.1 1451.1,808.9" fill="#1e3a5f"/>
+<path d="M1708,814 L1738,814" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1738.0,814.0 1727.1,819.1 1727.1,808.9" fill="#1e3a5f"/>
+<path d="M1870,814 L1940,814" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1940.0,814.0 1929.1,819.1 1929.1,808.9" fill="#b91c1c"/>
+<rect x="1874.3" y="789.5" width="59.4" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1904.0" y="804.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">[Yes]</text>
+<path d="M2152,814 L2212,814" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,814.0 2201.1,819.1 2201.1,808.9" fill="#1e3a5f"/>
+<path d="M1804,774 L1804,756 L2182,756 L2182,798 L2212,798" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,798.0 2201.1,803.1 2201.1,792.9" fill="#334155"/>
+<rect x="1969.6" y="735.5" width="50.7" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1995.0" y="750.0" font-size="15.5" font-weight="700" fill="#334155" text-anchor="middle">[No]</text>
+<rect x="1184" y="918" width="236" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1302.0" y="949.5" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Analyze Eye Closure,</text>
+<text x="1302.0" y="969.0" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Yawning &amp; Head Pose</text>
+<rect x="1462" y="918" width="246" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1585.0" y="949.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Identify Potential</text>
+<text x="1585.0" y="969.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Fatigue Signs</text>
+<polygon points="1804,914 1870,954 1804,994 1738,954" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="1804" y="950.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">Fatigue</text>
+<text x="1804" y="968.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">signs?</text>
+<rect x="1940" y="920" width="212" height="68" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+<text x="2046.0" y="949.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Flag Fatigue</text>
+<text x="2046.0" y="969.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Event</text>
+<path d="M1144,954 L1184,954" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1184.0,954.0 1173.1,959.1 1173.1,948.9" fill="#1e3a5f"/>
+<path d="M1420,954 L1462,954" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1462.0,954.0 1451.1,959.1 1451.1,948.9" fill="#1e3a5f"/>
+<path d="M1708,954 L1738,954" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1738.0,954.0 1727.1,959.1 1727.1,948.9" fill="#1e3a5f"/>
+<path d="M1870,954 L1940,954" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1940.0,954.0 1929.1,959.1 1929.1,948.9" fill="#b91c1c"/>
+<rect x="1874.3" y="929.5" width="59.4" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1904.0" y="944.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">[Yes]</text>
+<path d="M2152,954 L2212,954" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,954.0 2201.1,959.1 2201.1,948.9" fill="#1e3a5f"/>
+<path d="M1804,914 L1804,896 L2182,896 L2182,938 L2212,938" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,938.0 2201.1,943.1 2201.1,932.9" fill="#334155"/>
+<rect x="1969.6" y="875.5" width="50.7" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1995.0" y="890.0" font-size="15.5" font-weight="700" fill="#334155" text-anchor="middle">[No]</text>
+<rect x="1184" y="1058" width="236" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1302.0" y="1089.5" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Analyze Thermal &amp;</text>
+<text x="1302.0" y="1109.0" font-size="15.5" font-weight="700" fill="#0f172a" text-anchor="middle">Sensor Readings</text>
+<rect x="1462" y="1058" width="246" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1585.0" y="1089.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Detect Fire, Smoke</text>
+<text x="1585.0" y="1109.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Abnormal Temp.</text>
+<polygon points="1804,1054 1870,1094 1804,1134 1738,1094" fill="#ffffff" stroke="#1e3a5f" stroke-width="2.4"/>
+<text x="1804" y="1090.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">Thermal</text>
+<text x="1804" y="1108.1" font-size="15.0" font-weight="700" fill="#0f172a" text-anchor="middle">risk?</text>
+<rect x="1940" y="1060" width="212" height="68" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+<text x="2046.0" y="1089.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Flag Thermal</text>
+<text x="2046.0" y="1109.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Event</text>
+<path d="M1144,1094 L1184,1094" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1184.0,1094.0 1173.1,1099.1 1173.1,1088.9" fill="#1e3a5f"/>
+<path d="M1420,1094 L1462,1094" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1462.0,1094.0 1451.1,1099.1 1451.1,1088.9" fill="#1e3a5f"/>
+<path d="M1708,1094 L1738,1094" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1738.0,1094.0 1727.1,1099.1 1727.1,1088.9" fill="#1e3a5f"/>
+<path d="M1870,1094 L1940,1094" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1940.0,1094.0 1929.1,1099.1 1929.1,1088.9" fill="#b91c1c"/>
+<rect x="1874.3" y="1069.5" width="59.4" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1904.0" y="1084.0" font-size="15.5" font-weight="700" fill="#b91c1c" text-anchor="middle">[Yes]</text>
+<path d="M2152,1094 L2212,1094" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,1094.0 2201.1,1099.1 2201.1,1088.9" fill="#1e3a5f"/>
+<path d="M1804,1054 L1804,1036 L2182,1036 L2182,1078 L2212,1078" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,1078.0 2201.1,1083.1 2201.1,1072.9" fill="#334155"/>
+<rect x="1969.6" y="1015.5" width="50.7" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1995.0" y="1030.0" font-size="15.5" font-weight="700" fill="#334155" text-anchor="middle">[No]</text>
+<rect x="1184" y="1196" width="286" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1327.0" y="1227.4" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Analyze Worker</text>
+<text x="1327.0" y="1247.9" font-size="16.5" font-weight="700" fill="#0f172a" text-anchor="middle">Presence</text>
+<rect x="1532" y="1196" width="330" height="72" rx="12" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.4"/>
+<text x="1697.0" y="1227.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">Estimate Net Hours, Idle Time</text>
+<text x="1697.0" y="1247.4" font-size="16.0" font-weight="700" fill="#0f172a" text-anchor="middle">&amp; Breaks (account for gaps)</text>
+<path d="M1144,1232 L1184,1232" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1184.0,1232.0 1173.1,1237.1 1173.1,1226.9" fill="#1e3a5f"/>
+<path d="M1470,1232 L1532,1232" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1532.0,1232.0 1521.1,1237.1 1521.1,1226.9" fill="#1e3a5f"/>
+<path d="M1862,1232 L2212,1232" fill="none" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2212.0,1232.0 2201.1,1237.1 2201.1,1226.9" fill="#1e3a5f"/>
+<rect x="2212" y="640" width="12" height="656" rx="4" fill="#0f172a"/>
+<path d="M2224,954 L2294,954" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="2294.0,954.0 2283.1,959.1 2283.1,948.9" fill="#0f766e"/>
+<rect x="2214.9" y="925.5" width="94.1" height="23.5" rx="5" fill="#ffffff" fill-opacity="0.94"/>
+<text x="2262.0" y="940.0" font-size="15.5" font-weight="700" fill="#0f766e" text-anchor="middle">To Part 2</text>
+</svg>

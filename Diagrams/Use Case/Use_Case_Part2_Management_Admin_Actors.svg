@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2280 1420" width="2280" height="1420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#1e3a5f"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,1 L10,5 L0,9" fill="none" stroke="#1e3a5f" stroke-width="2.0"/></marker>
+</defs>
+<rect width="2280" height="1420" fill="#ffffff"/>
+<text x="28" y="34" font-size="19" font-weight="700" fill="#0f766e">Operix</text>
+<text x="28" y="72" font-size="30" font-weight="700" fill="#0f172a">Use Case Diagram (Part 2) – Management, AI Assistant &amp; Administration Actors</text>
+<text x="2252" y="34" font-size="16" fill="#475569" text-anchor="end">AI-Powered Industrial Vision &amp; Safety Intelligence Platform · Graduation Project</text>
+<line x1="28" y1="90" x2="2252" y2="90" stroke="#0f766e" stroke-width="3"/>
+<rect x="380" y="108" width="1856" height="1236" rx="18" fill="#f8faf9" stroke="#8ea3c4" stroke-width="2.4"/>
+<text x="404" y="142" font-size="20" font-weight="700" fill="#334155">Operix Platform — Workforce Analytics, AI Intelligence &amp; No-Code Configuration</text>
+<text x="404" y="178" font-size="16.5" font-weight="700" letter-spacing="0.6" fill="#0f766e">6. WORKFORCE ANALYTICS &amp; MOVEMENT HEATMAPS</text>
+<line x1="402" y1="474" x2="2214" y2="474" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="404" y="502" font-size="16.5" font-weight="700" letter-spacing="0.6" fill="#0f766e">8. DASHBOARD &amp; BILINGUAL AI ASSISTANT</text>
+<line x1="402" y1="788" x2="2214" y2="788" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="404" y="816" font-size="16.5" font-weight="700" letter-spacing="0.6" fill="#0f766e">5. NO-CODE RULE BUILDER &amp; SYSTEM ADMINISTRATION</text>
+<line x1="207" y1="454" x2="538" y2="240" stroke="#1e3a5f" stroke-width="2.6"/>
+<line x1="207" y1="454" x2="538" y2="368" stroke="#1e3a5f" stroke-width="2.6"/>
+<line x1="207" y1="454" x2="538" y2="566" stroke="#1e3a5f" stroke-width="2.6"/>
+<line x1="207" y1="454" x2="538" y2="648" stroke="#1e3a5f" stroke-width="2.6"/>
+<line x1="207" y1="454" x2="538" y2="730" stroke="#1e3a5f" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="884" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="968" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="1052" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="1136" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="1220" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="207" y1="1054" x2="538" y2="1296" stroke="#0f766e" stroke-width="2.6"/>
+<line x1="1062.0" y1="368.0" x2="1478.0" y2="248.0" stroke="#1e3a5f" stroke-width="2.3" stroke-dasharray="8 5"/>
+<polyline points="1469.0,255.9 1478.0,248.0 1466.2,246.1" fill="none" stroke="#1e3a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1214.3" y="281.5" width="111.5" height="23.5" rx="5" fill="#f8faf9" fill-opacity="0.94"/>
+<text x="1270.0" y="296.0" font-size="15.5" font-weight="700" fill="#1e3a5f" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line x1="1062.0" y1="368.0" x2="1478.0" y2="344.0" stroke="#1e3a5f" stroke-width="2.3" stroke-dasharray="8 5"/>
+<polyline points="1467.5,349.7 1478.0,344.0 1466.9,339.5" fill="none" stroke="#1e3a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1214.3" y="333.5" width="111.5" height="23.5" rx="5" fill="#f8faf9" fill-opacity="0.94"/>
+<text x="1270.0" y="348.0" font-size="15.5" font-weight="700" fill="#1e3a5f" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line x1="1062.0" y1="368.0" x2="1478.0" y2="434.0" stroke="#1e3a5f" stroke-width="2.3" stroke-dasharray="8 5"/>
+<polyline points="1466.5,437.3 1478.0,434.0 1468.1,427.3" fill="none" stroke="#1e3a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1214.3" y="397.5" width="111.5" height="23.5" rx="5" fill="#f8faf9" fill-opacity="0.94"/>
+<text x="1270.0" y="412.0" font-size="15.5" font-weight="700" fill="#1e3a5f" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line x1="1062.0" y1="730.0" x2="1478.0" y2="730.0" stroke="#1e3a5f" stroke-width="2.3" stroke-dasharray="8 5"/>
+<polyline points="1467.1,735.1 1478.0,730.0 1467.1,724.9" fill="none" stroke="#1e3a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1214.3" y="703.5" width="111.5" height="23.5" rx="5" fill="#f8faf9" fill-opacity="0.94"/>
+<text x="1270.0" y="718.0" font-size="15.5" font-weight="700" fill="#1e3a5f" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<ellipse cx="800" cy="240" rx="262" ry="34" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="246.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">View Movement Heatmaps</text>
+<ellipse cx="800" cy="368" rx="262" ry="34" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="374.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">View Workforce Analytics</text>
+<ellipse cx="1740" cy="248" rx="262" ry="34" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="1740" y="254.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Monitor Worker Presence</text>
+<ellipse cx="1740" cy="344" rx="262" ry="34" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="1740" y="350.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Estimate Net Working Hours</text>
+<ellipse cx="1740" cy="434" rx="262" ry="34" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="1740" y="440.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Monitor Idle Time and Breaks</text>
+<ellipse cx="800" cy="566" rx="262" ry="34" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="572.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">View Dashboard</text>
+<ellipse cx="800" cy="648" rx="262" ry="34" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="654.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Generate Operational Reports</text>
+<ellipse cx="800" cy="730" rx="262" ry="34" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="736.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Ask AI Assistant</text>
+<ellipse cx="1740" cy="730" rx="262" ry="34" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="1740" y="736.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Retrieve Operational Data</text>
+<ellipse cx="800" cy="884" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="890.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Manage Monitoring Zones</text>
+<ellipse cx="800" cy="968" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="974.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Safety Rules</text>
+<ellipse cx="800" cy="1052" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="1058.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Department Policies</text>
+<ellipse cx="800" cy="1136" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="1142.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Working Hours &amp; Breaks</text>
+<ellipse cx="800" cy="1220" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="1226.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Manage Users and Permissions</text>
+<ellipse cx="800" cy="1296" rx="276" ry="33" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.6"/>
+<text x="800" y="1302.5" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Configure Cameras and Sensors</text>
+<rect x="1220" y="858" width="970" height="456" rx="16" fill="#ffffff" stroke="#8ea3c4" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="1254" y="904" font-size="20" font-weight="700" fill="#0f766e">Part 2 Actor Responsibilities &amp; RBAC Boundaries</text>
+<text x="1254" y="948" font-size="17.5" font-weight="700" fill="#0f172a">Factory Manager (Read + Analytics + AI):</text>
+<text x="1254" y="983" font-size="16.5" font-weight="500" fill="#334155">  • Views command dashboard KPIs, movement heatmaps, and workforce net hours.</text>
+<text x="1254" y="1018" font-size="16.5" font-weight="500" fill="#334155">  • Exports tenant-isolated PDF &amp; Excel safety and productivity reports.</text>
+<text x="1254" y="1053" font-size="16.5" font-weight="500" fill="#334155">  • Queries the bilingual (EN/AR) Hybrid RAG AI Assistant over authorized data.</text>
+<text x="1254" y="1123" font-size="17.5" font-weight="700" fill="#0f172a">System Administrator (Full Configuration + Governance):</text>
+<text x="1254" y="1158" font-size="16.5" font-weight="500" fill="#334155">  • Draws polygon geofence zones and binds deterministic safety rules (No-Code).</text>
+<text x="1254" y="1193" font-size="16.5" font-weight="500" fill="#334155">  • Configures department policies, shift schedules, breaks, and notification rules.</text>
+<text x="1254" y="1228" font-size="16.5" font-weight="500" fill="#334155">  • Approves user registrations, assigns RBAC roles, and onboards Edge cameras.</text>
+<text x="1254" y="1263" font-size="16.5" font-weight="500" fill="#334155">  • All writes execute under PostgreSQL FORCE RLS and are logged in audit_logs.</text>
+<g stroke="#1e3a5f" stroke-width="2.8" fill="none" stroke-linecap="round">
+<circle cx="175" cy="420" r="16" fill="#ffffff"/>
+<line x1="175" y1="436" x2="175" y2="480"/>
+<line x1="149" y1="452" x2="201" y2="452"/>
+<line x1="175" y1="480" x2="155" y2="508"/>
+<line x1="175" y1="480" x2="195" y2="508"/>
+</g>
+<text x="175" y="534" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Factory</text>
+<text x="175" y="557" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Manager</text>
+<g stroke="#0f766e" stroke-width="2.8" fill="none" stroke-linecap="round">
+<circle cx="175" cy="1020" r="16" fill="#ffffff"/>
+<line x1="175" y1="1036" x2="175" y2="1080"/>
+<line x1="149" y1="1052" x2="201" y2="1052"/>
+<line x1="175" y1="1080" x2="155" y2="1108"/>
+<line x1="175" y1="1080" x2="195" y2="1108"/>
+</g>
+<text x="175" y="1134" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">System</text>
+<text x="175" y="1157" font-size="19.5" font-weight="700" fill="#0f172a" text-anchor="middle">Administrator</text>
+<ellipse cx="320" cy="1384" rx="48" ry="18" fill="#e3f3ee" stroke="#0f766e" stroke-width="2.5"/>
+<text x="382" y="1390" font-size="17.5" font-weight="600" fill="#1e293b">Primary use case</text>
+<ellipse cx="660" cy="1384" rx="48" ry="18" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="722" y="1390" font-size="17.5" font-weight="600" fill="#1e293b">Supporting / included / extending use case</text>
+<line x1="1180" y1="1384" x2="1270" y2="1384" stroke="#1e3a5f" stroke-width="2.3" stroke-dasharray="8 5"/>
+<polyline points="1259.6,1388.9 1270.0,1384.0 1259.6,1379.1" fill="none" stroke="#1e3a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1286" y="1390" font-size="17.5" font-weight="600" fill="#1e293b">&lt;&lt;include&gt;&gt; / &lt;&lt;extend&gt;&gt; relationship</text>
+</svg>

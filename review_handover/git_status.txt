@@ -1,0 +1,63 @@
+## main...origin/main
+ M backend/ai-services/incident_evidence/config.py
+ M backend/ai-services/incident_evidence/services/evidence_service.py
+ M backend/ai-services/incident_evidence/services/evidence_upload_service.py
+ M backend/ai-services/incident_evidence/storage/local_storage.py
+ M backend/ai-services/llm_rag_assistant/config/settings.py
+ M backend/ai-services/llm_rag_assistant/llm/context_manager.py
+ M backend/ai-services/llm_rag_assistant/services/action_service.py
+ M backend/ai-services/llm_rag_assistant/services/assistant_service.py
+ M backend/ai-services/llm_rag_assistant/tests/test_agentic_actions.py
+ M backend/ai-services/llm_rag_assistant/tests/test_assistant.py
+ M backend/ai-services/reports_generation/config.py
+ M backend/ai-services/reports_generation/repositories.py
+ M backend/ai-services/reports_generation/services/report_data_service.py
+ M backend/ai-services/reports_generation/services/report_export_service.py
+ M backend/ai-services/reports_generation/services/report_service.py
+ M backend/ai-services/workforce_analytics/analytics.py
+ M backend/ai-services/workforce_analytics/config.py
+ M backend/ai-services/workforce_analytics/database.py
+ M backend/ai-services/workforce_analytics/models.py
+ M backend/ai-services/workforce_analytics/services/analytics_service.py
+ M backend/ai-services/workforce_analytics/tests/test_service.py
+?? backend/ai-services/incident_evidence/tests/test_evidence_security.py
+?? backend/ai-services/llm_rag_assistant/tests/test_phase3_4_security.py
+?? backend/ai-services/reports_generation/tests/test_reports_security.py
+?? backend/ai-services/workforce_analytics/tests/test_phase2_integration.py
+
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   backend/ai-services/incident_evidence/config.py
+	modified:   backend/ai-services/incident_evidence/services/evidence_service.py
+	modified:   backend/ai-services/incident_evidence/services/evidence_upload_service.py
+	modified:   backend/ai-services/incident_evidence/storage/local_storage.py
+	modified:   backend/ai-services/llm_rag_assistant/config/settings.py
+	modified:   backend/ai-services/llm_rag_assistant/llm/context_manager.py
+	modified:   backend/ai-services/llm_rag_assistant/services/action_service.py
+	modified:   backend/ai-services/llm_rag_assistant/services/assistant_service.py
+	modified:   backend/ai-services/llm_rag_assistant/tests/test_agentic_actions.py
+	modified:   backend/ai-services/llm_rag_assistant/tests/test_assistant.py
+	modified:   backend/ai-services/reports_generation/config.py
+	modified:   backend/ai-services/reports_generation/repositories.py
+	modified:   backend/ai-services/reports_generation/services/report_data_service.py
+	modified:   backend/ai-services/reports_generation/services/report_export_service.py
+	modified:   backend/ai-services/reports_generation/services/report_service.py
+	modified:   backend/ai-services/workforce_analytics/analytics.py
+	modified:   backend/ai-services/workforce_analytics/config.py
+	modified:   backend/ai-services/workforce_analytics/database.py
+	modified:   backend/ai-services/workforce_analytics/models.py
+	modified:   backend/ai-services/workforce_analytics/services/analytics_service.py
+	modified:   backend/ai-services/workforce_analytics/tests/test_service.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	backend/ai-services/incident_evidence/tests/test_evidence_security.py
+	backend/ai-services/llm_rag_assistant/tests/test_phase3_4_security.py
+	backend/ai-services/reports_generation/tests/test_reports_security.py
+	backend/ai-services/workforce_analytics/tests/test_phase2_integration.py
+
+no changes added to commit (use "git add" and/or "git commit -a")
