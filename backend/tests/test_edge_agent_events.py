@@ -572,3 +572,76 @@ def test_database_rollback_on_service_error(edge_event_env, monkeypatch):
         assert db.query(Event).count() == 0
     finally:
         db.close()
+
+
+def test_edge_agent_live_detections_broadcast_non_persistent(edge_event_env, monkeypatch):
+    client = edge_event_env["client"]
+    h1 = _agent_headers(edge_event_env["agent1_id"], edge_event_env["agent1_key"])
+    edge_agents_ep._EDGE_OVERLAY_TIMESTAMPS.clear()
+    edge_agents_ep._EDGE_OVERLAY_CAM_CACHE.clear()
+
+    broadcasts = []
+
+    async def _fake_broadcast(factory_id, message):
+        broadcasts.append((factory_id, message))
+        return 1
+
+    monkeypatch.setattr(edge_agents_ep.ws_manager, "broadcast_to_factory", _fake_broadcast)
+
+    payload = {
+        "camera_id": str(edge_event_env["cam1_id"]),
+        "frame_size": [640, 360],
+        "latency_ms": 64.5,
+        "detections": [
+            {
+                "id": "p1",
+                "kind": "person",
+                "status": "ok",
+                "label": "PPE OK · Helmet · Vest",
+                "confidence": 0.92,
+                "bbox_x": 0.25,
+                "bbox_y": 0.1,
+                "bbox_w": 0.3,
+                "bbox_h": 0.8,
+            }
+        ],
+        "summary": {"persons": 1, "compliant": 1, "violations": 0, "falls": 0},
+    }
+
+    r = client.post("/api/v1/edge/agent/detections", json=payload, headers=h1)
+    assert r.status_code == 200
+    assert r.json()["data"]["detections_count"] == 1
+    assert r.json()["data"]["clients_notified"] == 1
+    assert len(broadcasts) == 1
+    assert broadcasts[0][0] == edge_event_env["f1_id"]
+    assert broadcasts[0][1]["type"] == "live_detections"
+    assert broadcasts[0][1]["data"]["detections"][0]["status"] == "ok"
+
+    # Non-persistent: no Event/Incident/Alert rows created
+    db = edge_event_env["Session"]()
+    try:
+        assert db.query(Event).count() == 0
+        assert db.query(Incident).count() == 0
+        assert db.query(Alert).count() == 0
+    finally:
+        db.close()
+
+    # Cross-factory camera denied
+    r_other = client.post(
+        "/api/v1/edge/agent/detections",
+        json={**payload, "camera_id": str(edge_event_env["cam2_id"])},
+        headers=h1,
+    )
+    assert r_other.status_code == 403
+
+    # Disabled camera denied
+    r_disabled = client.post(
+        "/api/v1/edge/agent/detections",
+        json={**payload, "camera_id": str(edge_event_env["cam1_disabled_id"])},
+        headers=h1,
+    )
+    assert r_disabled.status_code == 403
+
+    # Unauthenticated denied
+    r_unauth = client.post("/api/v1/edge/agent/detections", json=payload)
+    assert r_unauth.status_code == 401

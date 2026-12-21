@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Navbar from '../../components/common/Navbar';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
-import { buildCameraDetections } from '../../utils/detectionGeometry';
+import { buildLiveOverlayDetections } from '../../utils/detectionGeometry';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator, IndustrialSectionHeader } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
@@ -11,13 +11,21 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Camera, RefreshCw, AlertCircle, Video } from 'lucide-react';
 
 export default function LiveMonitoringPage() {
-  const { cameras, sensors, events, isLoading, syncError, refreshData } = useData();
+  const { cameras, sensors, events, liveDetectionsByCamera, isLoading, syncError, refreshData } = useData();
   const { hasPermission } = useAuth();
   const { t, tStatus } = useLanguage();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedCameraId = searchParams.get('camera');
   const [activeFilter, setActiveFilter] = useState('All');
+  const [overlayNowMs, setOverlayNowMs] = useState(() => Date.now());
+
+  const hasActiveOverlays = Object.keys(liveDetectionsByCamera || {}).length > 0;
+  useEffect(() => {
+    if (!hasActiveOverlays) return undefined;
+    const id = setInterval(() => setOverlayNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [hasActiveOverlays]);
 
   const filteredCameras = useMemo(() => {
     return (cameras || []).filter((cam) => {
@@ -160,7 +168,8 @@ export default function LiveMonitoringPage() {
           <div className="responsive-grid-3">
             {filteredCameras.map((cam) => {
               const camEvents = eventsByCamera.get(cam.id) || [];
-              const detections = buildCameraDetections(camEvents);
+              const liveFrame = liveDetectionsByCamera?.[String(cam.id)] || null;
+              const detections = buildLiveOverlayDetections(liveFrame, camEvents, Math.max(overlayNowMs, liveFrame?.receivedAtMs || 0));
 
               return (
                 <CameraFeedCard

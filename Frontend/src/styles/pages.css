@@ -295,33 +295,85 @@
 /* AI Detection Bounding Boxes */
 .detection-box {
   position: absolute;
-  border-width: 2px;
+  border-width: 2.5px;
   border-style: solid;
-  border-radius: 2px;
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
-  transition: all 0.2s ease;
+  pointer-events: none;
+  transition: left 0.08s linear, top 0.08s linear, width 0.08s linear, height 0.08s linear, border-color 0.1s ease, background-color 0.1s ease;
 }
 
-.detection-box.danger { border-color: #EF4444; }
-.detection-box.success { border-color: #10B981; }
-.detection-box.warning { border-color: #F59E0B; }
+.detection-box.danger {
+  border-color: #EF4444;
+  background-color: rgba(239, 68, 68, 0.14);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+}
+.detection-box.success {
+  border-color: #22C55E;
+  background-color: rgba(34, 197, 94, 0.12);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+}
+.detection-box.warning {
+  border-color: #F59E0B;
+  background-color: rgba(245, 158, 11, 0.12);
+}
+.detection-box.neutral {
+  border-color: rgba(56, 189, 248, 0.85);
+  background-color: rgba(56, 189, 248, 0.06);
+}
+.detection-box.sub-box {
+  border-width: 1.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+.detection-box.fall-alert {
+  border-width: 3px;
+  animation: operix-fall-pulse 0.65s ease-in-out infinite;
+}
+
+@keyframes operix-fall-pulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+    background-color: rgba(239, 68, 68, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.95);
+    background-color: rgba(239, 68, 68, 0.30);
+  }
+}
 
 .detection-tag {
   position: absolute;
-  top: -18px;
+  top: -20px;
   inset-inline-start: -2px;
-  padding: 1px 6px;
+  padding: 2px 6px;
   font-size: 10px;
+  line-height: 1.2;
   font-weight: 700;
   white-space: nowrap;
-  border-radius: 2px;
+  border-radius: 3px;
   color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-.detection-tag.danger { background-color: #EF4444; }
-.detection-tag.success { background-color: #10B981; }
-.detection-tag.warning { background-color: #F59E0B; }
+.detection-tag.inside {
+  top: 2px;
+  inset-inline-start: 2px;
+}
+
+.detection-tag.sub-tag {
+  top: auto;
+  bottom: -16px;
+  font-size: 9px;
+  padding: 1px 4px;
+  opacity: 0.92;
+}
+
+.detection-tag.danger { background-color: #DC2626; }
+.detection-tag.success { background-color: #16A34A; }
+.detection-tag.warning { background-color: #D97706; }
+.detection-tag.neutral { background-color: rgba(14, 116, 144, 0.9); }
 
 .camera-feed-footer {
   padding: 8px 14px;

@@ -3,9 +3,10 @@ app/api/v1/endpoints/edge_agents.py
 REST API endpoints for OptiWork Edge Agents and Smart Camera Discovery.
 """
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 import threading
 import time
-from typing import Deque, Dict, Optional
+from typing import Deque, Dict, Optional, Tuple
 from urllib.parse import parse_qs
 import uuid
 
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ....core.database import get_db, set_tenant_context
 from ....core.security import AuthorizationException
+from ....core.websocket import ws_manager
 from ....models.edge import EdgeAgent
 from ....models.operational import Camera
 from ....schemas.common import APIResponse, APIResponseMeta
@@ -44,6 +46,7 @@ from ....schemas.edge import (
     EdgePairingPollResponse,
     EdgePairingRequestCreate,
     EdgePairingRequestResponse,
+    LiveOverlayFrameRequest,
     MediaMTXAuthRequest,
 )
 from ....services.discovery_service import DiscoveryService
@@ -480,6 +483,62 @@ _EDGE_EVENT_TIMESTAMPS: Dict[uuid.UUID, Deque[float]] = defaultdict(deque)
 EDGE_EVENT_RATE_LIMIT = 120
 EDGE_EVENT_RATE_WINDOW_S = 60.0
 
+_EDGE_OVERLAY_RATE_LOCK = threading.Lock()
+_EDGE_OVERLAY_TIMESTAMPS: Dict[uuid.UUID, Deque[float]] = defaultdict(deque)
+EDGE_OVERLAY_RATE_LIMIT = 900
+EDGE_OVERLAY_RATE_WINDOW_S = 60.0
+
+_EDGE_OVERLAY_CAM_CACHE_LOCK = threading.Lock()
+_EDGE_OVERLAY_CAM_CACHE: Dict[Tuple[uuid.UUID, uuid.UUID], float] = {}
+_EDGE_OVERLAY_CAM_CACHE_TTL_S = 10.0
+
+
+def _check_edge_overlay_rate_limit(agent_id: uuid.UUID) -> None:
+    now = time.monotonic()
+    with _EDGE_OVERLAY_RATE_LOCK:
+        q = _EDGE_OVERLAY_TIMESTAMPS[agent_id]
+        while q and (now - q[0]) > EDGE_OVERLAY_RATE_WINDOW_S:
+            q.popleft()
+        if len(q) >= EDGE_OVERLAY_RATE_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Edge agent live detection overlay rate limit exceeded.",
+                headers={"Retry-After": "2"},
+            )
+        q.append(now)
+
+
+def _ensure_overlay_camera_authorized(
+    db: Session,
+    factory_id: uuid.UUID,
+    camera_id: uuid.UUID,
+) -> None:
+    now = time.monotonic()
+    cache_key = (factory_id, camera_id)
+    with _EDGE_OVERLAY_CAM_CACHE_LOCK:
+        expires_at = _EDGE_OVERLAY_CAM_CACHE.get(cache_key)
+        if expires_at is not None and now < expires_at:
+            return
+
+    camera = db.execute(
+        select(Camera).where(
+            Camera.id == camera_id,
+            Camera.factory_id == factory_id,
+        )
+    ).scalar_one_or_none()
+    if camera is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Camera is not authorized for this Edge Agent's factory.",
+        )
+    if not camera.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Camera is disabled.",
+        )
+    with _EDGE_OVERLAY_CAM_CACHE_LOCK:
+        _EDGE_OVERLAY_CAM_CACHE[cache_key] = now + _EDGE_OVERLAY_CAM_CACHE_TTL_S
+
 
 def _check_edge_event_rate_limit(agent_id: uuid.UUID) -> None:
     now = time.monotonic()
@@ -546,6 +605,55 @@ async def ingest_edge_agent_event(
     return APIResponse[EventIngestResponse](
         status="success",
         data=result,
+        meta=APIResponseMeta(factory_id=agent_factory_id, api_version="v1"),
+    )
+
+
+@router.post(
+    "/agent/detections",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Broadcast Real-Time AI Overlay Detections (Non-Persistent)",
+)
+async def broadcast_edge_agent_detections(
+    req: LiveOverlayFrameRequest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[dict]:
+    """
+    Lightweight, non-persistent real-time AI detection overlay broadcast.
+    Used for instant green (PPE compliant) and red (PPE violation / fall) boxes
+    on Live Monitoring without creating false incidents or DB write bloat.
+    """
+    _check_edge_overlay_rate_limit(agent.id)
+    agent_factory_id = agent.factory_id
+    _ensure_overlay_camera_authorized(db, agent_factory_id, req.camera_id)
+
+    ws_packet = {
+        "type": "live_detections",
+        "factory_id": str(agent_factory_id),
+        "data": {
+            "camera_id": str(req.camera_id),
+            "frame_size": req.frame_size,
+            "captured_at": (
+                req.captured_at.isoformat()
+                if req.captured_at is not None
+                else datetime.now(timezone.utc).isoformat()
+            ),
+            "latency_ms": req.latency_ms,
+            "detections": [d.model_dump(exclude_none=True) for d in req.detections],
+            "summary": req.summary,
+        },
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+    }
+    clients_notified = await ws_manager.broadcast_to_factory(agent_factory_id, ws_packet)
+    return APIResponse[dict](
+        status="success",
+        data={
+            "camera_id": str(req.camera_id),
+            "detections_count": len(req.detections),
+            "clients_notified": clients_notified,
+        },
         meta=APIResponseMeta(factory_id=agent_factory_id, api_version="v1"),
     )
 

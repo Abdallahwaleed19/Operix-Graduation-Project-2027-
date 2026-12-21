@@ -61,6 +61,7 @@ export function DataProvider({ children }) {
   const [metrics, setMetrics] = useState(useMock ? initialMetrics : EMPTY_METRICS);
   const [incidents, setIncidents] = useState(useMock ? initialIncidents : []);
   const [events, setEvents] = useState([]);
+  const [liveDetectionsByCamera, setLiveDetectionsByCamera] = useState({});
   const [alerts, setAlerts] = useState([]);
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
   const [cameras, setCameras] = useState(useMock ? initialCameras : []);
@@ -144,6 +145,7 @@ export function DataProvider({ children }) {
       setMetrics(EMPTY_METRICS);
       setIncidents([]);
       setEvents([]);
+      setLiveDetectionsByCamera({});
       setAlerts([]);
       setUnreadAlertsCount(0);
       setCameras([]);
@@ -164,6 +166,23 @@ export function DataProvider({ children }) {
     if (!isAuthenticated) return;
     const unsubscribe = websocketService.on('*', (msg) => {
       if (!msg || !msg.type || msg.type === 'pong' || msg.type === 'connection_established') return;
+      if (msg.type === 'live_detections') {
+        const camId = msg.data?.camera_id ? String(msg.data.camera_id) : null;
+        if (camId) {
+          setLiveDetectionsByCamera((prev) => ({
+            ...prev,
+            [camId]: {
+              camera_id: camId,
+              detections: Array.isArray(msg.data?.detections) ? msg.data.detections : [],
+              summary: msg.data?.summary || {},
+              captured_at: msg.data?.captured_at || msg.sent_at || null,
+              latency_ms: msg.data?.latency_ms ?? null,
+              receivedAtMs: Date.now(),
+            },
+          }));
+        }
+        return;
+      }
       setLastSyncedAt(new Date());
       if (msg.type === 'safety_event') {
         setEvents((prev) => mergeRealtimeEvent(prev, msg));
@@ -460,6 +479,7 @@ export function DataProvider({ children }) {
         metrics,
         incidents,
         events,
+        liveDetectionsByCamera,
         alerts,
         unreadAlertsCount,
         refreshUnreadAlerts,

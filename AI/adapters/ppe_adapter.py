@@ -31,7 +31,7 @@ class PPEAdapter(BaseSafetyAdapter):
     ) -> List[NormalizedDetection]:
         detections: List[NormalizedDetection] = []
         for pred in raw_predictions:
-            label = str(pred.get("label", "")).strip().lower()
+            label = str(pred.get("label", "")).strip().lower().replace("-", "_").replace(" ", "_")
             conf = float(pred.get("confidence", 0.0))
             if label not in _PPE_VIOLATION_LABELS or conf < self.min_confidence:
                 continue

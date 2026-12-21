@@ -38,6 +38,10 @@ class EdgeAgentConfig:
     ai_fall_weights: str = _resolve_repo_path("Computer Vision/member_2_fall_detection/yolo26n-pose.pt")
     ai_ppe_fps: float = 2.0
     ai_fall_fps: float = 12.0
+    ai_ppe_imgsz: int = 512
+    ai_fall_imgsz: int = 416
+    ai_live_overlay: bool = True
+    ai_event_cooldown_s: float = 8.0
 
     @classmethod
     def from_env(cls) -> "EdgeAgentConfig":
@@ -81,4 +85,8 @@ class EdgeAgentConfig:
             ),
             ai_ppe_fps=float(os.getenv("EDGE_AI_PPE_FPS", "2.0")),
             ai_fall_fps=float(os.getenv("EDGE_AI_FALL_FPS", "12.0")),
+            ai_ppe_imgsz=int(os.getenv("EDGE_AI_PPE_IMGSZ", "512")),
+            ai_fall_imgsz=int(os.getenv("EDGE_AI_FALL_IMGSZ", "416")),
+            ai_live_overlay=os.getenv("EDGE_AI_LIVE_OVERLAY", "true").lower() not in ("0", "false", "no"),
+            ai_event_cooldown_s=float(os.getenv("EDGE_AI_EVENT_COOLDOWN_S", "8.0")),
         )

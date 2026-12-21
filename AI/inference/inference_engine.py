@@ -27,6 +27,7 @@ class InferenceEngine:
         t0 = time.monotonic() if now_monotonic is None else now_monotonic
         any_mock = False
         model_names: List[str] = []
+        raw_by_model: Dict[str, Dict[str, Any]] = {}
 
         for model_id, (cfg, provider, adapter) in self.model_manager.get_loaded().items():
             if enabled_models is not None and model_id not in enabled_models:
@@ -71,6 +72,11 @@ class InferenceEngine:
                         elif frame_size is not None:
                             ref["frame_size"] = frame_size
                         det.frame_reference = ref
+                raw_by_model[model_id] = {
+                    "task": getattr(cfg, "task", None),
+                    "predictions": list(raw or []),
+                    "frame_size": frame_size,
+                }
                 all_detections.extend(adapted)
                 if provider.is_mock:
                     any_mock = True
@@ -88,4 +94,5 @@ class InferenceEngine:
             latency_ms=round(total_ms, 2),
             model_name=",".join(model_names) if model_names else "none",
             is_mock=any_mock,
+            raw_by_model=raw_by_model,
         )

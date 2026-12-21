@@ -143,3 +143,6 @@ class InferenceBatchResult:
     latency_ms: float = 0.0
     model_name: str = "unknown"
     is_mock: bool = False
+    # Raw (pre-adapter) provider output per model_id: {"task", "predictions", "frame_size"}.
+    # Used for real-time overlays (compliant PPE, live pose posture) that never become events.
+    raw_by_model: Dict[str, Dict[str, Any]] = field(default_factory=dict)

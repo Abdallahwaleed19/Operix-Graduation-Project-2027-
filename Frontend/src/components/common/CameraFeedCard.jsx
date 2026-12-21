@@ -128,19 +128,22 @@ export default function CameraFeedCard({
                     ? { left: d.left, top: d.top, width: d.width, height: d.height }
                     : null;
               if (!coords) return null;
+              const topNum = parseFloat(coords.top);
+              const tagInside = Number.isFinite(topNum) && (String(coords.top).endsWith('px') ? topNum < 22 : topNum < 12);
+              const tone = d.type || 'danger';
               return (
                 <div
                   key={d.id || i}
-                  className={`detection-box ${d.type || 'danger'}`}
+                  className={`detection-box ${tone}${d.isSubBox ? ' sub-box' : ''}`}
                   style={{
                     left: coords.left,
                     top: coords.top,
                     width: coords.width,
                     height: coords.height,
-                    zIndex: 2
+                    zIndex: d.isSubBox ? 3 : 2
                   }}
                 >
-                  <span className={`detection-tag ${d.type || 'danger'}`}>
+                  <span className={`detection-tag ${tone}${tagInside ? ' inside' : ''}${d.isSubBox ? ' sub-tag' : ''}`}>
                     {d.label}
                   </span>
                 </div>

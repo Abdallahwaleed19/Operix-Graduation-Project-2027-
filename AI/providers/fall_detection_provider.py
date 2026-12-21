@@ -108,6 +108,23 @@ class FallDetectionProvider(BaseModelProvider):
                     "metadata": meta,
                 }
             )
+        # Per-person live pose observations (NOT events). FallAdapter ignores the
+        # "person_pose" label, so these never become incidents; they only feed the
+        # real-time overlay so a person lying / mid-fall turns red instantly instead
+        # of waiting for the temporal confirmation window.
+        for det in getattr(frame_result, "detections", None) or []:
+            bbox = getattr(det, "bbox", None)
+            if not bbox or len(bbox) < 4:
+                continue
+            outputs.append(
+                {
+                    "label": "person_pose",
+                    "confidence": float(getattr(det, "confidence", 0.0) or 0.0),
+                    "bbox": [float(v) for v in bbox[:4]],
+                    "track_id": getattr(det, "track_id", None),
+                    "metadata": dict(getattr(det, "attributes", None) or {}),
+                }
+            )
         return outputs
 
     def reset_camera(self, camera_id: str) -> None:

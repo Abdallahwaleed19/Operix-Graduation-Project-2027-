@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from '../../components/common/Navbar';
 import MetricCard from '../../components/common/MetricCard';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
@@ -7,17 +7,25 @@ import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
 import Factory3DIcon from '../../components/common/Factory3DIcon';
 import { useData } from '../../context/DataContext';
-import { buildCameraDetections } from '../../utils/detectionGeometry';
+import { buildLiveOverlayDetections } from '../../utils/detectionGeometry';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
-  const { factory, metrics, incidents, cameras, sensors, events, isLoading, syncError, refreshData } = useData();
+  const { factory, metrics, incidents, cameras, sensors, events, liveDetectionsByCamera, isLoading, syncError, refreshData } = useData();
   const { hasPermission } = useAuth();
   const { t, tStatus, isArabic } = useLanguage();
   const navigate = useNavigate();
+  const [overlayNowMs, setOverlayNowMs] = useState(() => Date.now());
+
+  const hasActiveOverlays = Object.keys(liveDetectionsByCamera || {}).length > 0;
+  useEffect(() => {
+    if (!hasActiveOverlays) return undefined;
+    const id = setInterval(() => setOverlayNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [hasActiveOverlays]);
 
   const totalSources = (cameras?.length || 0) + (sensors?.length || 0);
   const onlineSources =
@@ -252,6 +260,7 @@ export default function FactoryOverviewPage() {
             <div className="responsive-grid-3">
               {featuredCameras.map((cam) => {
                 const camEvents = (events || []).filter((ev) => ev.camera_id === cam.id);
+                const liveFrame = liveDetectionsByCamera?.[String(cam.id)] || null;
                 return (
                   <CameraFeedCard
                     key={cam.id}
@@ -262,7 +271,7 @@ export default function FactoryOverviewPage() {
                     isLive={cam.status === 'Online'}
                     isThermal={cam.type === 'Thermal'}
                     timestamp={`${cam.location || t('common.factoryFloor')} · ${tStatus(cam.status)}`}
-                    detections={buildCameraDetections(camEvents)}
+                    detections={buildLiveOverlayDetections(liveFrame, camEvents, Math.max(overlayNowMs, liveFrame?.receivedAtMs || 0))}
                   />
                 );
               })}

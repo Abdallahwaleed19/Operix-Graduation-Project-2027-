@@ -143,6 +143,7 @@ def main() -> None:
     )
     ai_worker = None
     event_dispatcher = None
+    overlay_publisher = None
     if cfg.ai_enabled:
         from AI.inference.model_config import ModelConfig
         from EdgeAgent.communication.event_dispatcher import AsyncEventDispatcher
@@ -160,7 +161,7 @@ def main() -> None:
                 confidence_threshold=0.35,
                 device=cfg.ai_device,
                 target_fps=cfg.ai_ppe_fps,
-                extra={"conf": 0.25, "iou": 0.5, "imgsz": 640},
+                extra={"conf": 0.25, "iou": 0.5, "imgsz": cfg.ai_ppe_imgsz},
             ),
             ModelConfig(
                 model_id="fall_v1",
@@ -170,7 +171,7 @@ def main() -> None:
                 confidence_threshold=0.5,
                 device=cfg.ai_device,
                 target_fps=cfg.ai_fall_fps,
-                extra={"conf": 0.25, "imgsz": 640},
+                extra={"conf": 0.25, "imgsz": cfg.ai_fall_imgsz},
             ),
         ]
         def _deliver_ai_events(cam_id: str, evs: list) -> None:
@@ -182,9 +183,24 @@ def main() -> None:
             )
             event_dispatcher.enqueue_events(evs)
 
+        if cfg.ai_live_overlay:
+            from EdgeAgent.communication.live_overlay_publisher import LiveOverlayPublisher
+
+            overlay_publisher = LiveOverlayPublisher(
+                backend_url=cfg.backend_url,
+                agent_id=cfg.agent_id,
+                agent_key=cfg.agent_key,
+                verify_tls=cfg.verify_tls,
+            )
+            overlay_publisher.start()
+
         ai_worker = EdgeAIWorker(
             model_configs=ai_configs,
+            # Latest-frame-only queue: never run inference on stale frames.
+            max_queue_size=1,
+            cooldown_seconds=cfg.ai_event_cooldown_s,
             on_events=_deliver_ai_events,
+            on_overlay=overlay_publisher.publish if overlay_publisher is not None else None,
         )
         ai_worker.start()
 
@@ -205,6 +221,8 @@ def main() -> None:
         stream_manager.stop_all()
         if ai_worker is not None:
             ai_worker.stop()
+        if overlay_publisher is not None:
+            overlay_publisher.stop()
         if event_dispatcher is not None:
             event_dispatcher.stop()
         else:

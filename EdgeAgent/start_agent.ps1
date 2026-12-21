@@ -13,8 +13,14 @@ if (Test-Path $EnvFile) {
     }
 }
 $env:PYTHONPATH = $RepoRoot
+$edgeVenvPython = Join-Path $EdgeAgentDir ".venv\Scripts\python.exe"
+$venvPython = Join-Path $RepoRoot "backend\.venv\Scripts\python.exe"
 $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-if ($pythonCmd) {
+if (Test-Path $edgeVenvPython) {
+    $pythonExe = $edgeVenvPython
+} elseif (Test-Path $venvPython) {
+    $pythonExe = $venvPython
+} elseif ($pythonCmd) {
     $pythonExe = $pythonCmd.Source
 } else {
     $pythonExe = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe" -ErrorAction SilentlyContinue |
@@ -22,6 +28,6 @@ if ($pythonCmd) {
         Select-Object -First 1 -ExpandProperty FullName
 }
 if (-not $pythonExe) {
-    throw "Python executable not found in PATH or $env:LOCALAPPDATA\Programs\Python."
+    throw "Python executable not found in EdgeAgent\.venv, backend\.venv, PATH, or $env:LOCALAPPDATA\Programs\Python."
 }
 & $pythonExe -m EdgeAgent.app.main

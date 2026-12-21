@@ -147,3 +147,73 @@ export function buildCameraDetections(camEvents = [], nowMs = Date.now(), maxAge
 
   return detections;
 }
+
+const LIVE_OVERLAY_MAX_AGE_MS = 3_000;
+
+/**
+ * Convert real-time `live_detections` WS frames into instant green (compliant PPE),
+ * red (PPE violation / fall), or neutral bounding boxes.
+ * Falls back to persisted `safety_event` boxes when no fresh live frame is available.
+ */
+export function buildLiveOverlayDetections(
+  liveFrame = null,
+  fallbackEvents = [],
+  nowMs = Date.now(),
+  liveMaxAgeMs = LIVE_OVERLAY_MAX_AGE_MS
+) {
+  const hasFreshLive =
+    liveFrame &&
+    Number.isFinite(liveFrame.receivedAtMs) &&
+    nowMs - liveFrame.receivedAtMs <= liveMaxAgeMs;
+
+  if (!hasFreshLive) {
+    return buildCameraDetections(fallbackEvents, nowMs);
+  }
+
+  const rawList = Array.isArray(liveFrame.detections) ? liveFrame.detections : [];
+  const boxes = [];
+
+  for (let i = 0; i < rawList.length; i += 1) {
+    const item = rawList[i];
+    if (!isValidNormalizedBbox(item)) continue;
+
+    const status = String(item.status || 'neutral').toLowerCase();
+    const kind = String(item.kind || 'object').toLowerCase();
+    const conf = item.confidence != null ? `${Math.round(Number(item.confidence) * 100)}%` : null;
+    const rawLabel = String(item.label || kind);
+
+    let type = 'neutral';
+    let label = rawLabel;
+    if (status === 'fall') {
+      type = 'danger fall-alert';
+      label = `⚠ ${rawLabel}${conf ? ` ${conf}` : ''}`;
+    } else if (status === 'violation') {
+      type = 'danger';
+      label = `✕ ${rawLabel}${conf ? ` ${conf}` : ''}`;
+    } else if (status === 'ok') {
+      type = 'success';
+      label = `✓ ${rawLabel}${conf ? ` ${conf}` : ''}`;
+    } else if (status === 'warning') {
+      type = 'warning';
+      label = `${rawLabel}${conf ? ` ${conf}` : ''}`;
+    } else {
+      type = 'neutral';
+      label = `${rawLabel}${conf ? ` ${conf}` : ''}`;
+    }
+
+    boxes.push({
+      id: item.id || `live-${i}`,
+      bbox_x: Number(item.bbox_x),
+      bbox_y: Number(item.bbox_y),
+      bbox_w: Number(item.bbox_w),
+      bbox_h: Number(item.bbox_h),
+      kind,
+      status,
+      isSubBox: kind === 'ppe' && Boolean(item.attached),
+      label,
+      type,
+    });
+  }
+
+  return boxes;
+}

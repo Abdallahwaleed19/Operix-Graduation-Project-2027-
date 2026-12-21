@@ -28,6 +28,7 @@ class AggregatedInferenceResult:
     latency_ms: float = 0.0
     is_mock: bool = False
     frame_reference: Dict[str, Any] = field(default_factory=dict)
+    raw_by_model: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def to_cv_events(self, frame_size: Optional[List[int]] = None) -> List[Dict[str, Any]]:
         return [d.to_cv_event_ingest(frame_size=frame_size) for d in self.detections]
@@ -94,6 +95,7 @@ class ResultAggregator:
             latency_ms=batch.latency_ms,
             is_mock=batch.is_mock,
             frame_reference=ref,
+            raw_by_model=dict(getattr(batch, "raw_by_model", None) or {}),
         )
 
 

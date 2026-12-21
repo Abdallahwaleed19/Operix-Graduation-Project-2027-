@@ -3,7 +3,7 @@ app/schemas/edge.py
 Pydantic schemas for OptiWork Edge Agents and Smart Camera Discovery.
 """
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -233,3 +233,25 @@ class MediaMTXAuthRequest(BaseModel):
     protocol: Optional[str] = None
     id: Optional[str] = None
     query: Optional[str] = None
+
+
+class LiveOverlayDetectionItem(BaseModel):
+    id: str = Field(..., min_length=1, max_length=64)
+    kind: Literal["person", "ppe", "fall", "object"] = "object"
+    status: Literal["ok", "violation", "fall", "warning", "neutral"] = "neutral"
+    label: str = Field(..., min_length=1, max_length=120)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    bbox_x: float = Field(..., ge=0.0, le=1.0)
+    bbox_y: float = Field(..., ge=0.0, le=1.0)
+    bbox_w: float = Field(..., ge=0.0, le=1.0)
+    bbox_h: float = Field(..., ge=0.0, le=1.0)
+    attached: Optional[bool] = None
+
+
+class LiveOverlayFrameRequest(BaseModel):
+    camera_id: uuid.UUID
+    frame_size: Optional[List[int]] = Field(default=None, min_length=2, max_length=2)
+    captured_at: Optional[datetime] = None
+    latency_ms: Optional[float] = Field(default=None, ge=0.0)
+    detections: List[LiveOverlayDetectionItem] = Field(default_factory=list, max_length=60)
+    summary: Dict[str, Any] = Field(default_factory=dict)

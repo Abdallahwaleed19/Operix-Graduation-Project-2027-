@@ -20,6 +20,7 @@ from AI.inference.model_manager import ModelManager
 from AI.inference.orchestrator import InferenceOrchestrator
 from AI.pipeline.event_processor import SafetyEventProcessor
 from EdgeAgent.app.logging.logger import get_logger
+from EdgeAgent.cv.live_overlay import LiveOverlayComposer
 
 logger = get_logger("optiwork.edge_agent.ai")
 
@@ -43,6 +44,7 @@ class EdgeAIWorker:
         max_queue_size: int = 4,
         cooldown_seconds: float = 10.0,
         on_events: Optional[Callable[[str, List[Dict[str, Any]]], None]] = None,
+        on_overlay: Optional[Callable[[str, Dict[str, Any]], None]] = None,
     ) -> None:
         self.model_manager = model_manager or ModelManager()
         self._model_configs = list(model_configs or [])
@@ -51,6 +53,9 @@ class EdgeAIWorker:
         self.event_processor = SafetyEventProcessor(cooldown_seconds=cooldown_seconds)
         self.max_queue_size = max(1, int(max_queue_size))
         self.on_events = on_events
+        self.on_overlay = on_overlay
+        self.overlay = LiveOverlayComposer()
+        self.last_latency_ms: float = 0.0
 
         self._lock = threading.Lock()
         self._queues: Dict[str, Queue[CameraFrameEnvelope]] = {}
@@ -126,6 +131,7 @@ class EdgeAIWorker:
             if q is not None:
                 self._clear_queue(q)
         self.engine.reset_camera(cam)
+        self.overlay.reset_camera(cam)
 
     def remove_camera(self, camera_id: str) -> None:
         cam = str(camera_id)
@@ -134,6 +140,7 @@ class EdgeAIWorker:
             if q is not None:
                 self._clear_queue(q)
         self.engine.reset_camera(cam)
+        self.overlay.reset_camera(cam)
 
     def queue_size(self, camera_id: str) -> int:
         with self._lock:
@@ -163,6 +170,9 @@ class EdgeAIWorker:
             agg = self.orchestrator.process_frame(env.camera_id, env.frame)
             self.frames_processed += 1
             processed += 1
+            self.last_latency_ms = float(getattr(agg, "latency_ms", 0.0) or 0.0)
+            if self.on_overlay is not None:
+                self._publish_overlay(env, agg)
             if agg.detections:
                 events = self._filter_events(agg.detections, [env.width, env.height])
                 if events and self.on_events is not None:
@@ -171,6 +181,20 @@ class EdgeAIWorker:
                     except Exception as exc:
                         logger.warning("AI event callback failed for camera=%s: %s", env.camera_id, exc)
         return processed
+
+    def _publish_overlay(self, env: CameraFrameEnvelope, agg: Any) -> None:
+        """Real-time visual overlay (never persisted). Failures must not affect inference."""
+        try:
+            raw = getattr(agg, "raw_by_model", None) or {}
+            if not raw:
+                return
+            self.overlay.ingest(env.camera_id, raw, [env.width, env.height])
+            payload = self.overlay.compose(env.camera_id)
+            if payload is not None:
+                payload["latency_ms"] = round(self.last_latency_ms, 1)
+                self.on_overlay(env.camera_id, payload)
+        except Exception as exc:  # pragma: no cover - defensive guard
+            logger.debug("Live overlay publish failed for camera=%s: %s", env.camera_id, exc)
 
     def _run_loop(self) -> None:
         while not self._stop_event.is_set():
