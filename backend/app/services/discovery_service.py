@@ -8,6 +8,7 @@ import hmac
 import re
 import secrets
 from typing import List, Optional, Tuple
+from urllib.parse import urlsplit, urlunsplit
 import uuid
 
 from sqlalchemy import func, select
@@ -470,6 +471,27 @@ class DiscoveryService:
         }
 
     @staticmethod
+    def _replace_rtsp_host(rtsp_url: str, new_ip: str) -> str:
+        """Replace only the hostname/IP in an RTSP URL, preserving credentials, port, and path."""
+        if not rtsp_url or not new_ip:
+            return rtsp_url
+        try:
+            parts = urlsplit(rtsp_url)
+            if not parts.scheme or not parts.hostname:
+                return rtsp_url
+            userinfo = ""
+            if parts.username is not None:
+                userinfo = parts.username
+                if parts.password is not None:
+                    userinfo = f"{userinfo}:{parts.password}"
+                userinfo = f"{userinfo}@"
+            host = f"[{new_ip}]" if ":" in new_ip and not new_ip.startswith("[") else new_ip
+            port = f":{parts.port}" if parts.port is not None else ""
+            return urlunsplit((parts.scheme, f"{userinfo}{host}{port}", parts.path, parts.query, parts.fragment))
+        except ValueError:
+            return rtsp_url
+
+    @staticmethod
     def update_camera_statuses_from_agent(
         db: Session,
         agent: EdgeAgent,
@@ -489,10 +511,19 @@ class DiscoveryService:
             if cam.status != item.status:
                 cam.status = item.status
                 cam.status_since = now
+            if item.mac_address:
+                norm_mac = item.mac_address.strip().replace("-", ":").upper()
+                if not cam.mac_address and len(norm_mac) == 17:
+                    cam.mac_address = norm_mac
             if item.current_ip:
-                if cam.current_ip and cam.current_ip != item.current_ip:
+                new_ip = item.current_ip.strip()
+                if cam.current_ip and cam.current_ip != new_ip:
                     cam.previous_ip = cam.current_ip
-                cam.current_ip = item.current_ip
+                cam.current_ip = new_ip
+                if cam.stream_url_ref and cam.stream_url_ref.lower().startswith("rtsp://"):
+                    rebound_url = DiscoveryService._replace_rtsp_host(cam.stream_url_ref, new_ip)
+                    if rebound_url != cam.stream_url_ref:
+                        cam.stream_url_ref = rebound_url
             if item.status == SourceStatus.AVAILABLE:
                 cam.last_seen_at = now
             updated += 1

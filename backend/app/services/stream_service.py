@@ -111,6 +111,8 @@ class StreamService:
                     "whip_url": f"{whip_base}/{path}/whip",
                     "publish_token": token,
                     "expires_at": expires_at,
+                    "mac_address": cam.mac_address,
+                    "current_ip": cam.current_ip,
                 }
             )
         return items

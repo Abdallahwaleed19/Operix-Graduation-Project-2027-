@@ -162,6 +162,7 @@ class AgentCameraStatusItem(BaseModel):
     camera_id: uuid.UUID
     status: SourceStatus
     current_ip: Optional[str] = Field(default=None, max_length=45)
+    mac_address: Optional[str] = Field(default=None, max_length=17)
     latency_ms: Optional[int] = Field(default=None, ge=0)
 
 
@@ -206,6 +207,8 @@ class DesiredStreamItem(BaseModel):
     whip_url: str
     publish_token: str
     expires_at: datetime
+    mac_address: Optional[str] = None
+    current_ip: Optional[str] = None
 
 
 class DesiredStreamsResponse(BaseModel):

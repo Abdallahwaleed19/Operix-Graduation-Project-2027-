@@ -645,3 +645,34 @@ def test_edge_agent_live_detections_broadcast_non_persistent(edge_event_env, mon
     # Unauthenticated denied
     r_unauth = client.post("/api/v1/edge/agent/detections", json=payload)
     assert r_unauth.status_code == 401
+
+
+def test_camera_status_report_auto_rebinds_rtsp_and_mac_in_desired_streams(edge_event_env):
+    client = edge_event_env["client"]
+    h1 = _agent_headers(edge_event_env["agent1_id"], edge_event_env["agent1_key"])
+    cam1_id = edge_event_env["cam1_id"]
+
+    r = client.post(
+        "/api/v1/edge/agent/cameras/status",
+        json={
+            "items": [
+                {
+                    "camera_id": str(cam1_id),
+                    "status": "available",
+                    "current_ip": "10.148.159.150",
+                    "mac_address": "44-87-63-26-4b-f7",
+                }
+            ]
+        },
+        headers=h1,
+    )
+    assert r.status_code == 200
+    assert r.json()["data"]["updated_count"] == 1
+
+    r_desired = client.get("/api/v1/edge/agent/streams/desired", headers=h1)
+    assert r_desired.status_code == 200
+    items = r_desired.json()["data"]["items"]
+    cam_item = next(i for i in items if i["camera_id"] == str(cam1_id))
+    assert cam_item["current_ip"] == "10.148.159.150"
+    assert cam_item["mac_address"] == "44:87:63:26:4B:F7"
+    assert cam_item["rtsp_url"] == "rtsp://10.148.159.150:554/stream1"
