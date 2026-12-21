@@ -125,6 +125,7 @@ class WHIPCameraPublisher:
         self._proc: Optional[subprocess.Popen] = None
         self._thread: Optional[threading.Thread] = None
         self._reconnect = ReconnectManager(base_delay_s=2.0, max_delay_s=30.0)
+        self._force_transcode: bool = False
         self.frames_emitted: int = 0
         self.is_streaming: bool = False
         self.last_exit_code: Optional[int] = None
@@ -216,12 +217,17 @@ class WHIPCameraPublisher:
         enable_ai = self.on_frame is not None
         safe_rtsp = redact_url(self.rtsp_url)
         while not self._stop_event.is_set():
+            effective_probe = (
+                StreamProbeResult(codec_name="non_h264", is_h264_passthrough_compatible=False)
+                if self._force_transcode
+                else self.probe
+            )
             cmd = build_ffmpeg_whip_command(
                 rtsp_url=self.rtsp_url,
                 whip_url=self.whip_url,
                 bearer_token=self.bearer_token,
                 basic_auth_header=self.basic_auth_header,
-                probe=self.probe,
+                probe=effective_probe,
                 ffmpeg_bin=self.ffmpeg_bin,
                 enable_ai_frames=enable_ai,
                 ai_fps=self.ai_fps,
@@ -302,6 +308,9 @@ class WHIPCameraPublisher:
                     break
                 if stderr:
                     logger.warning("WHIP publisher stderr (camera=%s): %s", self.camera_id, redact_url(stderr.strip()))
+                    if "supports only codec h264" in stderr.lower() and not self._force_transcode:
+                        logger.info("Switching camera=%s to libx264 transcode after non-H.264 WHIP rejection", self.camera_id)
+                        self._force_transcode = True
             except OSError as exc:
                 self.is_streaming = False
                 self._notify_stream_reset()

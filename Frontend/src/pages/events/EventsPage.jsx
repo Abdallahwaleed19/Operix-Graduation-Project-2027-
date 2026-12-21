@@ -118,7 +118,7 @@ export default function EventsPage() {
         <div className="operix-card" style={{ padding: '1rem', marginBottom: '1rem', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <select
             aria-label="Filter by camera"
-            className="form-input"
+            className="form-control form-select"
             style={{ maxWidth: '240px' }}
             value={cameraFilter}
             onChange={(e) => {
@@ -134,7 +134,7 @@ export default function EventsPage() {
 
           <select
             aria-label="Filter by event type"
-            className="form-input"
+            className="form-control form-select"
             style={{ maxWidth: '240px' }}
             value={typeFilter}
             onChange={(e) => {

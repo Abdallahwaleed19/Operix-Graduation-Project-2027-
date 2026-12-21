@@ -16,10 +16,10 @@ import {
   AlertCircle,
   KeyRound,
   ArrowRight,
-  RefreshCw,
   Info
 } from 'lucide-react';
 import Logo from '../../components/common/Logo';
+import OperixGearLoader from '../../components/common/OperixGearLoader';
 import { authService } from '../../services/authService';
 import { API_CONFIG } from '../../services/apiClient';
 import { useLanguage } from '../../context/LanguageContext';
@@ -638,12 +638,12 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="btn btn-primary"
+                className={`btn btn-primary operix-auth-submit ${isLoading ? 'is-loading' : ''}`}
                 style={{ width: '100%', padding: '0.78rem', fontSize: '14px', borderRadius: 'var(--radius-md)' }}
               >
                 {isLoading ? (
                   <>
-                    <RefreshCw size={15} className="spin-anim" />
+                    <OperixGearLoader size={24} />
                     <span>{t('auth.register.submitting')}</span>
                   </>
                 ) : (

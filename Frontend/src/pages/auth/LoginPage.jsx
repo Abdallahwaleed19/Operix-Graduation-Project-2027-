@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useFeedback } from '../../context/FeedbackContext';
 import Logo from '../../components/common/Logo';
+import OperixGearLoader from '../../components/common/OperixGearLoader';
 import { API_CONFIG } from '../../services/apiClient';
 
 export default function LoginPage() {
@@ -187,12 +188,12 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn btn-primary"
+              className={`btn btn-primary operix-auth-submit ${isLoading ? 'is-loading' : ''}`}
               style={{ width: '100%', padding: '0.78rem', fontSize: '14px', borderRadius: 'var(--radius-md)' }}
             >
               {isLoading ? (
                 <>
-                  <RefreshCw size={15} className="spin-anim" />
+                  <OperixGearLoader size={24} />
                   <span>{t('auth.signingIn')}</span>
                 </>
               ) : (

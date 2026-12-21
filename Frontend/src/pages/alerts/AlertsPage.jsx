@@ -258,8 +258,8 @@ export default function AlertsPage() {
         <div className="operix-card" style={{ padding: '1rem', marginBottom: '1rem', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <select
             aria-label="Filter by severity"
-            className="form-input"
-            style={{ maxWidth: '170px' }}
+            className="form-control form-select"
+            style={{ maxWidth: '175px' }}
             value={severityFilter}
             onChange={(e) => { setPage(1); setSeverityFilter(e.target.value); }}
           >
@@ -272,8 +272,8 @@ export default function AlertsPage() {
 
           <select
             aria-label="Filter by status"
-            className="form-input"
-            style={{ maxWidth: '175px' }}
+            className="form-control form-select"
+            style={{ maxWidth: '190px' }}
             value={statusFilter}
             onChange={(e) => { setPage(1); setStatusFilter(e.target.value); }}
           >
@@ -285,8 +285,8 @@ export default function AlertsPage() {
 
           <select
             aria-label="Filter by alert lifecycle"
-            className="form-input"
-            style={{ maxWidth: '175px' }}
+            className="form-control form-select"
+            style={{ maxWidth: '180px' }}
             value={lifecycleFilter}
             onChange={(e) => { setPage(1); setLifecycleFilter(e.target.value); }}
           >
@@ -298,8 +298,8 @@ export default function AlertsPage() {
 
           <select
             aria-label="Filter by read state"
-            className="form-input"
-            style={{ maxWidth: '150px' }}
+            className="form-control form-select"
+            style={{ maxWidth: '165px' }}
             value={readFilter}
             onChange={(e) => { setPage(1); setReadFilter(e.target.value); }}
           >
@@ -310,8 +310,8 @@ export default function AlertsPage() {
 
           <select
             aria-label="Filter by camera"
-            className="form-input"
-            style={{ maxWidth: '210px' }}
+            className="form-control form-select"
+            style={{ maxWidth: '215px' }}
             value={cameraFilter}
             onChange={(e) => { setPage(1); setCameraFilter(e.target.value); }}
           >
@@ -459,7 +459,7 @@ export default function AlertsPage() {
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <input
                           type="text"
-                          className="form-input"
+                          className="form-control"
                           placeholder="Optional resolution note..."
                           value={resolutionNote}
                           onChange={(e) => setResolutionNote(e.target.value)}
