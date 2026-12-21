@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ....core.errors import TenantAccessDeniedException
+from ....core.security import AuthorizationException
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....services.ai_action_service import AIActionService, get_ai_action_service
 from ....services.ai_security_service import AISecurityService
@@ -51,6 +52,14 @@ class ActionExecutionIn(BaseModel):
     parameters: Dict[str, Any] = Field(default_factory=dict, description="Action parameters")
     confirmed_by: Optional[str] = Field(default=None, description="Username or ID confirming action")
     idempotency_key: Optional[str] = Field(default=None, description="Idempotency key to prevent double execution")
+
+
+class DocumentIngestIn(BaseModel):
+    title: str = Field(..., min_length=2, max_length=200)
+    content: str = Field(..., min_length=10, max_length=200000)
+    source_type: str = Field(default="safety_manual", max_length=60)
+    classification: Literal["ordinary", "sensitive"] = Field(default="ordinary")
+    source_ref: Optional[str] = Field(default=None, max_length=200)
 
 
 def _is_real_assistant_service(assistant_svc: Any) -> bool:
@@ -337,6 +346,46 @@ def get_sources(
     return APIResponse(
         status="success",
         data=chunks,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/documents",
+    response_model=APIResponse[Dict[str, Any]],
+    status_code=status.HTTP_201_CREATED,
+    summary="Ingest Safety Document for RAG",
+    description="Chunks and indexes a factory safety manual or SOP into tenant-scoped PostgreSQL RAG tables.",
+)
+def ingest_document(
+    body: DocumentIngestIn,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_tenant_db),
+) -> APIResponse[Dict[str, Any]]:
+    norm_role = (user.role or "").strip().lower()
+    if norm_role not in ("safety_supervisor", "factory_manager", "factory_admin", "platform_admin"):
+        raise AuthorizationException(
+            "Insufficient permissions to index RAG safety documents.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
+    if body.classification == "sensitive" and not AISecurityService.has_sensitive_read_permission(db, user.role):
+        raise AuthorizationException(
+            "Administrator privileges required to index sensitive RAG documents.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
+
+    res = HybridRAGService.ingest_document(
+        db,
+        factory_id=user.factory_id,
+        title=body.title,
+        content=body.content,
+        source_type=body.source_type,
+        classification=body.classification,
+        source_ref=body.source_ref,
+    )
+    return APIResponse(
+        status="success",
+        data=res,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

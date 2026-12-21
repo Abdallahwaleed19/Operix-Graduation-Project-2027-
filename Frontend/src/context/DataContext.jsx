@@ -10,8 +10,10 @@ import {
   initialNotificationTargets,
   initialReports
 } from '../data/mockData';
+import { mergeRealtimeAlert, mergeRealtimeEvent } from '../utils/realtimeMerge';
 import {
   incidentService,
+  alertService,
   eventService,
   cameraService,
   sensorService,
@@ -59,6 +61,8 @@ export function DataProvider({ children }) {
   const [metrics, setMetrics] = useState(useMock ? initialMetrics : EMPTY_METRICS);
   const [incidents, setIncidents] = useState(useMock ? initialIncidents : []);
   const [events, setEvents] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
   const [cameras, setCameras] = useState(useMock ? initialCameras : []);
   const [sensors, setSensors] = useState(useMock ? initialSensors : []);
   const [rules, setRules] = useState(useMock ? initialRules : []);
@@ -92,10 +96,11 @@ export function DataProvider({ children }) {
         canReadUsers ? userService.getUsers() : Promise.resolve([]),
         factoryService.getNotificationTargets(),
         reportService.getReports(),
-        eventService.getEvents({ limit: 30 })
+        eventService.getEvents({ limit: 30 }),
+        alertService.getAlerts({ limit: 50 })
       ]);
 
-      const [factRes, metRes, incRes, camRes, senRes, rulRes, usrRes, notRes, repRes, evtRes] = results;
+      const [factRes, metRes, incRes, camRes, senRes, rulRes, usrRes, notRes, repRes, evtRes, altRes] = results;
 
       if (factRes.status === 'fulfilled' && factRes.value) setFactory(factRes.value);
       if (metRes.status === 'fulfilled' && metRes.value) setMetrics(metRes.value);
@@ -107,6 +112,15 @@ export function DataProvider({ children }) {
       if (notRes.status === 'fulfilled' && notRes.value) setNotificationTargets(unwrapList(notRes.value));
       if (repRes.status === 'fulfilled' && repRes.value) setReports(unwrapList(repRes.value));
       if (evtRes.status === 'fulfilled' && evtRes.value) setEvents(unwrapList(evtRes.value));
+      if (altRes.status === 'fulfilled' && altRes.value) {
+        const alertItems = unwrapList(altRes.value);
+        setAlerts(alertItems);
+        if (typeof altRes.value?.unread_count === 'number') {
+          setUnreadAlertsCount(altRes.value.unread_count);
+        } else {
+          setUnreadAlertsCount(alertItems.filter((a) => !a.is_read).length);
+        }
+      }
 
       const networkFailures = results.filter(
         (r) => r.status === 'rejected' && (r.reason?.isNetworkError || r.reason?.status >= 500)
@@ -130,6 +144,8 @@ export function DataProvider({ children }) {
       setMetrics(EMPTY_METRICS);
       setIncidents([]);
       setEvents([]);
+      setAlerts([]);
+      setUnreadAlertsCount(0);
       setCameras([]);
       setSensors([]);
       setRules([]);
@@ -143,19 +159,55 @@ export function DataProvider({ children }) {
     syncServices();
   }, [useMock, isAuthenticated, currentUser?.user_id, currentUser?.factory_id, syncServices]);
 
-  // Live WebSocket updates for incidents, events, and telemetry
+  // Live WebSocket updates for incidents, events, alerts, and telemetry
   useEffect(() => {
     if (!isAuthenticated) return;
     const unsubscribe = websocketService.on('*', (msg) => {
       if (!msg || !msg.type || msg.type === 'pong' || msg.type === 'connection_established') return;
       setLastSyncedAt(new Date());
+      if (msg.type === 'safety_event') {
+        setEvents((prev) => mergeRealtimeEvent(prev, msg));
+        return;
+      }
+      if (msg.type === 'alert_created') {
+        setAlerts((prev) => mergeRealtimeAlert(prev, msg));
+        alertService.getUnreadCount()
+          .then((res) => {
+            if (typeof res?.unread_count === 'number') setUnreadAlertsCount(res.unread_count);
+          })
+          .catch(() => {
+            setUnreadAlertsCount((c) => c + 1);
+          });
+        return;
+      }
+      if (msg.type === 'alert_updated') {
+        if (msg.data?.alert_id) {
+          setAlerts((prev) => mergeRealtimeAlert(prev, msg));
+        }
+        if (typeof msg.data?.unread_count === 'number') {
+          setUnreadAlertsCount(msg.data.unread_count);
+        } else {
+          alertService.getUnreadCount()
+            .then((res) => {
+              if (typeof res?.unread_count === 'number') setUnreadAlertsCount(res.unread_count);
+            })
+            .catch(() => {});
+        }
+        return;
+      }
       if (
-        msg.type.includes('incident') ||
-        msg.type.includes('event') ||
-        msg.type.includes('alert') ||
-        msg.type.includes('sensor') ||
-        msg.type.includes('camera')
+        msg.type === 'incident_created' ||
+        msg.type === 'incident_updated' ||
+        msg.type.includes('incident')
       ) {
+        incidentService.getIncidents()
+          .then((incRes) => {
+            if (incRes) setIncidents(unwrapList(incRes));
+          })
+          .catch(() => {});
+        return;
+      }
+      if (msg.type.includes('sensor') || msg.type.includes('camera')) {
         syncServices();
       }
     });
@@ -349,12 +401,30 @@ export function DataProvider({ children }) {
     setUsers(prev => prev.filter(u => u.id !== id));
   };
 
+  const refreshUnreadAlerts = useCallback(async () => {
+    if (useMock) {
+      setUnreadAlertsCount(0);
+      return 0;
+    }
+    try {
+      const res = await alertService.getUnreadCount();
+      const count = Number(res?.unread_count ?? 0);
+      setUnreadAlertsCount(count);
+      return count;
+    } catch {
+      return unreadAlertsCount;
+    }
+  }, [useMock, unreadAlertsCount]);
+
   // Notification target methods
   const toggleNotificationTarget = async (id) => {
-    const res = await factoryService.toggleNotificationTarget(id);
+    const existing = notificationTargets.find((t) => t.id === id);
+    const currentEnabled = existing ? Boolean(existing.is_enabled ?? existing.enabled) : true;
+    const res = await factoryService.toggleNotificationTarget(id, currentEnabled);
     if (res?.success) {
+      const nextEnabled = res.is_enabled !== undefined ? Boolean(res.is_enabled) : !currentEnabled;
       setNotificationTargets(prev =>
-        prev.map(t => (t.id === id ? { ...t, enabled: !t.enabled } : t))
+        prev.map(t => (t.id === id ? { ...t, ...res, is_enabled: nextEnabled, enabled: nextEnabled } : t))
       );
     }
     return res;
@@ -390,6 +460,9 @@ export function DataProvider({ children }) {
         metrics,
         incidents,
         events,
+        alerts,
+        unreadAlertsCount,
+        refreshUnreadAlerts,
         createIncident,
         acknowledgeIncident,
         resolveIncident,

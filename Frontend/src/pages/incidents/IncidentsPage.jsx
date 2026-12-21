@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/common/Navbar';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
@@ -20,11 +21,13 @@ function formatShortId(id) {
 }
 
 export default function IncidentsPage() {
-  const { incidents, acknowledgeIncident, resolveIncident, isLoading, refreshData } = useData();
+  const { incidents, events, alerts, acknowledgeIncident, resolveIncident, isLoading, refreshData } = useData();
   const { hasPermission } = useAuth();
   const { t, tStatus, tSeverity, isArabic } = useLanguage();
+  const [searchParams] = useSearchParams();
+  const requestedIncidentId = searchParams.get('incident');
 
-  const [selectedIncidentId, setSelectedIncidentId] = useState(null);
+  const [selectedIncidentId, setSelectedIncidentId] = useState(requestedIncidentId || null);
   const [statusFilter, setStatusFilter] = useState('All');
   const [severityFilter, setSeverityFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,10 +77,14 @@ export default function IncidentsPage() {
   const pagedIncidents = filteredIncidents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   useEffect(() => {
+    if (requestedIncidentId && (incidents || []).some((i) => String(i.id) === String(requestedIncidentId))) {
+      setSelectedIncidentId(requestedIncidentId);
+      return;
+    }
     if (!selectedIncidentId && filteredIncidents.length > 0) {
       setSelectedIncidentId(filteredIncidents[0].id);
     }
-  }, [filteredIncidents, selectedIncidentId]);
+  }, [requestedIncidentId, incidents, filteredIncidents, selectedIncidentId]);
 
   const selectedIncident =
     (incidents || []).find((i) => i.id === selectedIncidentId) || filteredIncidents[0] || null;
@@ -456,11 +463,37 @@ export default function IncidentsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '12px', backgroundColor: 'var(--bg-card-subtle)', borderRadius: '8px', border: '1px solid var(--border-subtle)', marginBottom: '1.25rem', fontSize: '12.5px' }}>
                 <div>
                   <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'وقت الفتح' : 'Opened'}</span>
-                  <strong>{selectedIncident.time || selectedIncident.timestamp || '—'}</strong>
+                  <strong>{selectedIncident.time || (selectedIncident.opened_at ? new Date(selectedIncident.opened_at).toLocaleString() : '—')}</strong>
                 </div>
+                {selectedIncident.resolved_at && (
+                  <div>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'وقت الحل' : 'Resolved'}</span>
+                    <strong>{new Date(selectedIncident.resolved_at).toLocaleString()}</strong>
+                  </div>
+                )}
                 <div>
                   <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'المصدر' : 'Source'}</span>
                   <strong>{selectedIncident.camera || selectedIncident.zone || 'Factory Vision'}</strong>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'المدة' : 'Duration'}</span>
+                  <strong>
+                    {(() => {
+                      const startMs = selectedIncident.opened_at ? new Date(selectedIncident.opened_at).getTime() : NaN;
+                      const endIso = selectedIncident.resolved_at || selectedIncident.last_event_at;
+                      const endMs = endIso ? new Date(endIso).getTime() : NaN;
+                      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return '—';
+                      const sec = Math.round((endMs - startMs) / 1000);
+                      return sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`;
+                    })()}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '11px' }}>{isArabic ? 'الأحداث والتنبيهات المرتبطة' : 'Linked Events / Alerts'}</span>
+                  <strong>
+                    {(events || []).filter((e) => e.incident_id === selectedIncident.id).length} events ·{' '}
+                    {(alerts || []).filter((a) => a.incident_id === selectedIncident.id).length} alerts
+                  </strong>
                 </div>
               </div>
 

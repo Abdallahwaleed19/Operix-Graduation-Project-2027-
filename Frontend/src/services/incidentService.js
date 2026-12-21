@@ -52,6 +52,8 @@ export function mapBackendIncident(inc) {
     state: inc.state,
     status,
     opened_at: inc.opened_at,
+    reviewed_at: inc.reviewed_at || null,
+    resolved_at: inc.resolved_at || null,
     last_event_at: inc.last_event_at,
     time: inc.opened_at ? new Date(inc.opened_at).toLocaleString() : '—',
     zone: 'Monitored Zone',

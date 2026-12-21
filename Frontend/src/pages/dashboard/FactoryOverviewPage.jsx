@@ -7,13 +7,14 @@ import IncidentsShiftChart from '../../components/charts/IncidentsShiftChart';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
 import Factory3DIcon from '../../components/common/Factory3DIcon';
 import { useData } from '../../context/DataContext';
+import { buildCameraDetections } from '../../utils/detectionGeometry';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
-  const { factory, metrics, incidents, cameras, sensors, isLoading, syncError, refreshData } = useData();
+  const { factory, metrics, incidents, cameras, sensors, events, isLoading, syncError, refreshData } = useData();
   const { hasPermission } = useAuth();
   const { t, tStatus, isArabic } = useLanguage();
   const navigate = useNavigate();
@@ -249,19 +250,22 @@ export default function FactoryOverviewPage() {
             </div>
           ) : (
             <div className="responsive-grid-3">
-              {featuredCameras.map((cam) => (
-                <CameraFeedCard
-                  key={cam.id}
-                  cameraUuid={cam.id}
-                  isActive={Boolean(cam.is_active)}
-                  camId={cam.type || 'CCTV'}
-                  title={cam.name}
-                  isLive={cam.status === 'Online'}
-                  isThermal={cam.type === 'Thermal'}
-                  timestamp={`${cam.location || t('common.factoryFloor')} · ${tStatus(cam.status)}`}
-                  detections={[]}
-                />
-              ))}
+              {featuredCameras.map((cam) => {
+                const camEvents = (events || []).filter((ev) => ev.camera_id === cam.id);
+                return (
+                  <CameraFeedCard
+                    key={cam.id}
+                    cameraUuid={cam.id}
+                    isActive={Boolean(cam.is_active)}
+                    camId={cam.type || 'CCTV'}
+                    title={cam.name}
+                    isLive={cam.status === 'Online'}
+                    isThermal={cam.type === 'Thermal'}
+                    timestamp={`${cam.location || t('common.factoryFloor')} · ${tStatus(cam.status)}`}
+                    detections={buildCameraDetections(camEvents)}
+                  />
+                );
+              })}
             </div>
           )}
         </div>

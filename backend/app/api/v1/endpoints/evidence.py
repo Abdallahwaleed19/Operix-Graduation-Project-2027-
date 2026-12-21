@@ -10,17 +10,31 @@ from typing import Any, Dict, List, Optional
 import uuid
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ....core.errors import OperixException
+from ....core.security import AuthorizationException
 from ....models.enums import EvidenceKind
 from ....schemas.common import APIResponse, APIResponseMeta
 from ...ai_deps import get_evidence_service_dep
-from ...deps import AuthenticatedUser, get_current_factory_id, get_current_user_context, get_tenant_db
+from ...deps import AuthenticatedUser, get_authenticated_tenant_db, get_current_user_context
 
 router = APIRouter(prefix="/evidence", tags=["Incident Evidence"])
+
+_EVIDENCE_WRITE_ROLES = frozenset({"safety_supervisor", "factory_manager", "factory_admin", "platform_admin"})
+
+
+def _raise_mapped_evidence_error(exc: Exception) -> None:
+    if isinstance(exc, (OperixException, HTTPException)):
+        raise exc
+    from integration.phase1_adapter import adapt_ai_exception_to_operix_error
+
+    mapped = adapt_ai_exception_to_operix_error(exc)
+    if mapped is not exc and isinstance(mapped, Exception):
+        raise mapped from exc
+    raise exc
 
 
 # ---------------------------------------------------------------------------
@@ -50,13 +64,25 @@ class EvidenceUploadJsonIn(BaseModel):
 async def upload_evidence(
     payload: EvidenceUploadJsonIn,
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     evidence_svc: Any = Depends(get_evidence_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Upload new evidence file with SHA-256 hash calculation."""
+    if (user.role or "").strip().lower() not in _EVIDENCE_WRITE_ROLES:
+        raise AuthorizationException(
+            "Insufficient permissions to upload incident evidence.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
     from incident_evidence.schemas import EvidenceKind as Ek, EvidenceUploadRequest
 
-    norm_kind = Ek(payload.kind.lower())
+    try:
+        norm_kind = Ek(payload.kind.lower())
+    except ValueError as kind_err:
+        raise OperixException(
+            message=f"Invalid evidence kind '{payload.kind}': {kind_err}",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_code="INVALID_EVIDENCE_KIND",
+        ) from kind_err
     cap_time = payload.captured_at or datetime.now(timezone.utc)
 
     try:
@@ -76,12 +102,15 @@ async def upload_evidence(
         captured_at=cap_time,
     )
 
-    record = evidence_svc.upload(
-        conn=db,
-        request=upload_req,
-        file_bytes=file_bytes,
-        content_type=payload.content_type,
-    )
+    try:
+        record = evidence_svc.upload(
+            conn=db,
+            request=upload_req,
+            file_bytes=file_bytes,
+            content_type=payload.content_type,
+        )
+    except Exception as exc:
+        _raise_mapped_evidence_error(exc)
 
     rec_dict = record.model_dump(mode="json") if hasattr(record, "model_dump") else dict(record)
     return APIResponse(
@@ -105,24 +134,34 @@ def list_evidence(
     page: int = Query(default=1, ge=1, description="Page number"),
     page_size: int = Query(default=20, ge=1, le=100, description="Items per page"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     evidence_svc: Any = Depends(get_evidence_service_dep),
 ) -> APIResponse[Any]:
     """List evidence files with tenant isolation."""
     from incident_evidence.schemas import EvidenceKind as Ek
-    ek = Ek(kind.lower()) if kind else None
+    try:
+        ek = Ek(kind.lower()) if kind else None
+    except ValueError as kind_err:
+        raise OperixException(
+            message=f"Invalid evidence kind '{kind}': {kind_err}",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_code="INVALID_EVIDENCE_KIND",
+        ) from kind_err
 
-    if event_id is not None:
-        records = evidence_svc.list_by_event(conn=db, event_id=event_id, factory_id=user.factory_id, kind=ek)
-        serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r) for r in records]
-        data = serialized
-    elif incident_id is not None:
-        records = evidence_svc.list_by_incident(conn=db, incident_id=incident_id, factory_id=user.factory_id, kind=ek)
-        serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r) for r in records]
-        data = serialized
-    else:
-        page_res = evidence_svc.list_by_factory(conn=db, factory_id=user.factory_id, kind=ek, page=page, page_size=page_size)
-        data = page_res.model_dump(mode="json") if hasattr(page_res, "model_dump") else dict(page_res)
+    try:
+        if event_id is not None:
+            records = evidence_svc.list_by_event(conn=db, event_id=event_id, factory_id=user.factory_id, kind=ek)
+            serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r) for r in records]
+            data = serialized
+        elif incident_id is not None:
+            records = evidence_svc.list_by_incident(conn=db, incident_id=incident_id, factory_id=user.factory_id, kind=ek)
+            serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r) for r in records]
+            data = serialized
+        else:
+            page_res = evidence_svc.list_by_factory(conn=db, factory_id=user.factory_id, kind=ek, page=page, page_size=page_size)
+            data = page_res.model_dump(mode="json") if hasattr(page_res, "model_dump") else dict(page_res)
+    except Exception as exc:
+        _raise_mapped_evidence_error(exc)
 
     return APIResponse(
         status="success",
@@ -141,11 +180,14 @@ def list_evidence(
 def get_evidence_metadata(
     evidence_id: UUID,
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     evidence_svc: Any = Depends(get_evidence_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get metadata for an evidence record."""
-    meta = evidence_svc.get_metadata(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    try:
+        meta = evidence_svc.get_metadata(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_evidence_error(exc)
     meta_dict = meta.model_dump(mode="json") if hasattr(meta, "model_dump") else dict(meta)
     return APIResponse(
         status="success",
@@ -163,11 +205,14 @@ def get_evidence_metadata(
 def download_evidence(
     evidence_id: UUID,
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     evidence_svc: Any = Depends(get_evidence_service_dep),
 ):
     """Download evidence binary payload with factory verification."""
-    file_bytes, record = evidence_svc.download(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    try:
+        file_bytes, record = evidence_svc.download(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_evidence_error(exc)
     storage_key = getattr(record, "storage_key", f"evidence_{evidence_id}")
     filename = storage_key.split("/")[-1]
     content_type = getattr(record, "content_type", "application/octet-stream")
@@ -189,11 +234,14 @@ def download_evidence(
 def verify_evidence_integrity(
     evidence_id: UUID,
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     evidence_svc: Any = Depends(get_evidence_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Cryptographically verify evidence file on disk."""
-    res = evidence_svc.verify_integrity(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    try:
+        res = evidence_svc.verify_integrity(conn=db, evidence_id=evidence_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_evidence_error(exc)
     res_dict = res.model_dump(mode="json") if hasattr(res, "model_dump") else dict(res)
     return APIResponse(
         status="success",

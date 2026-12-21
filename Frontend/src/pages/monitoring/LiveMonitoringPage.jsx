@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import Navbar from '../../components/common/Navbar';
 import CameraFeedCard from '../../components/common/CameraFeedCard';
+import { buildCameraDetections } from '../../utils/detectionGeometry';
 import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { LiveStatusIndicator, IndustrialSectionHeader } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Camera, RefreshCw, AlertCircle, Video } from 'lucide-react';
 
 export default function LiveMonitoringPage() {
@@ -14,17 +15,20 @@ export default function LiveMonitoringPage() {
   const { hasPermission } = useAuth();
   const { t, tStatus } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedCameraId = searchParams.get('camera');
   const [activeFilter, setActiveFilter] = useState('All');
 
   const filteredCameras = useMemo(() => {
     return (cameras || []).filter((cam) => {
+      if (requestedCameraId && String(cam.id) !== String(requestedCameraId)) return false;
       if (activeFilter === 'All') return true;
       if (activeFilter === 'Online') return cam.status === 'Online';
       if (activeFilter === 'CCTV') return cam.type === 'CCTV';
       if (activeFilter === 'Thermal') return cam.type === 'Thermal';
       return true;
     });
-  }, [cameras, activeFilter]);
+  }, [cameras, activeFilter, requestedCameraId]);
 
   const cctvList = (cameras || []).filter((c) => c.type !== 'Thermal');
   const thermalList = (cameras || []).filter((c) => c.type === 'Thermal');
@@ -111,6 +115,23 @@ export default function LiveMonitoringPage() {
           </div>
         )}
 
+        {requestedCameraId && (
+          <div className="inline-feedback-banner" style={{ marginBottom: '1rem', justifyContent: 'space-between' }}>
+            <span>Filtering live feeds for camera {String(requestedCameraId).slice(0, 8)}…</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('camera');
+                setSearchParams(next);
+              }}
+            >
+              Show All Cameras
+            </button>
+          </div>
+        )}
+
         {/* Camera Grid */}
         {filteredCameras.length === 0 ? (
           <div className="operix-card empty-state-box" style={{ padding: '3rem 1.5rem' }}>
@@ -139,19 +160,7 @@ export default function LiveMonitoringPage() {
           <div className="responsive-grid-3">
             {filteredCameras.map((cam) => {
               const camEvents = eventsByCamera.get(cam.id) || [];
-              const latestEvent = camEvents[0];
-              const detections = latestEvent
-                ? [
-                    {
-                      label: `${String(latestEvent.event_type || 'event').replace(/_/g, ' ')} (${Math.round((latestEvent.confidence || 0.9) * 100)}%)`,
-                      type: latestEvent.severity === 'high' || latestEvent.severity === 'critical' ? 'danger' : 'warning',
-                      left: '22%',
-                      top: '28%',
-                      width: '120px',
-                      height: '95px'
-                    }
-                  ]
-                : [];
+              const detections = buildCameraDetections(camEvents);
 
               return (
                 <CameraFeedCard

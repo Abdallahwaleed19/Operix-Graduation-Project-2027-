@@ -1,9 +1,12 @@
-# Operix Workforce Analytics — Python Dependencies
+# Operix AI Services (Workforce Analytics, Reports, Evidence) — Python Dependencies
 # Install: pip install -r requirements.txt
 
 sqlalchemy>=2.0.36
 psycopg[binary]>=3.2.3
 pydantic>=2.9.2
 python-dotenv>=1.0.0
+numpy>=2.0.0
+openpyxl>=3.1.5
+reportlab>=4.2.5
 pytest>=8.3.3
 pytest-asyncio>=0.24.0

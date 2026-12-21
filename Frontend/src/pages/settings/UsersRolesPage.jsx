@@ -12,7 +12,7 @@ import { Plus, UserPlus, Trash2, Check, XCircle, AlertCircle, CheckCircle2, User
 
 export default function UsersRolesPage() {
   const { users, factory, toggleUserAccess, inviteUser, updateUserRole, deleteUser } = useData();
-  const { hasPermission, isAdmin, isManager, currentUser } = useAuth();
+  const { hasPermission, isAdmin, isManager, isViewer, currentUser } = useAuth();
   const { t, tStatus, tRole, isArabic } = useLanguage();
 
   const canManageUsers = hasPermission('user.manage');
@@ -27,13 +27,14 @@ export default function UsersRolesPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (isViewer) return;
     userService
       .getRoles()
       .then((list) => {
         if (Array.isArray(list) && list.length > 0) setBackendRoles(list);
       })
       .catch(() => {});
-  }, []);
+  }, [isViewer]);
 
   const assignableRoles = isAdmin
     ? ['Administrator', 'Factory Manager', 'Safety Supervisor', 'Viewer']
@@ -197,7 +198,24 @@ export default function UsersRolesPage() {
                             </div>
                           </td>
                           <td>
-                            <span className="status-pill neutral">{u.role}</span>
+                            {canManageUsers && !isSelf && !targetIsHigherOrEqualForManager ? (
+                              <select
+                                aria-label={`Change role for ${u.email}`}
+                                className="form-control form-select"
+                                style={{ padding: '0.25rem 0.55rem', fontSize: '12px', minWidth: '140px' }}
+                                value={assignableRoles.includes(u.role) ? u.role : (u.role || 'Viewer')}
+                                onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                              >
+                                {!assignableRoles.includes(u.role) && u.role && (
+                                  <option value={u.role}>{u.role}</option>
+                                )}
+                                {assignableRoles.map((r) => (
+                                  <option key={r} value={r}>{r}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="status-pill neutral">{u.role}</span>
+                            )}
                           </td>
                           <td>
                             <span className={`status-pill ${u.status === 'Active' ? 'online' : 'warning'}`} style={{ whiteSpace: 'nowrap' }}>

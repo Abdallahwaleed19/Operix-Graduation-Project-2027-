@@ -17,20 +17,24 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
 
+import ErrorBoundary from './components/common/ErrorBoundary.jsx';
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <ThemeProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <DataProvider>
-              <FeedbackProvider>
-                <App />
-              </FeedbackProvider>
-            </DataProvider>
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ThemeProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <DataProvider>
+                <FeedbackProvider>
+                  <App />
+                </FeedbackProvider>
+              </DataProvider>
+            </AuthProvider>
+          </LanguageProvider>
+        </ThemeProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </React.StrictMode>
 );

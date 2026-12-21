@@ -4,8 +4,10 @@ Unified v1 API router assembling endpoint subrouters.
 """
 from fastapi import APIRouter
 from .endpoints import (
+    alerts,
     analytics,
     assistant,
+    audit_logs,
     auth,
     devices,
     edge_agents,
@@ -30,6 +32,8 @@ api_router.include_router(events.router)
 api_router.include_router(devices.router)
 api_router.include_router(edge_agents.router)
 api_router.include_router(incidents.router)
+api_router.include_router(alerts.router)
+api_router.include_router(audit_logs.router)
 api_router.include_router(users.router)
 api_router.include_router(roles.router)
 api_router.include_router(factories.router)

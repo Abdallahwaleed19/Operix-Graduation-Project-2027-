@@ -16,6 +16,8 @@ from .config import settings
 from .db_target import reject_operix_db
 from .logging import logger
 
+_INSECURE_DEFAULT_LOCAL_DB = "postgresql+psycopg://postgres:postgres@localhost:5432/operix_db"
+
 
 def normalize_database_url(url: str) -> str:
     """Normalize PostgreSQL/SQLite URLs to the project's sync drivers (psycopg v3)."""
@@ -51,6 +53,30 @@ def _build_postgres_connect_args(url: str) -> Dict[str, Any]:
     return args
 
 
+def validate_production_database_url(database_url: str, app_env: str) -> None:
+    """Reject local dev/SQLite database URLs when running with APP_ENV=production."""
+    if (app_env or "").strip().lower() != "production":
+        return
+
+    normalized = normalize_database_url(database_url)
+    lowered = normalized.lower()
+    parsed = urlparse(normalized)
+    host = (parsed.hostname or "").lower()
+    if not normalized or lowered.startswith("sqlite"):
+        raise RuntimeError(
+            "Production startup blocked: DATABASE_URL cannot be empty or SQLite in production."
+        )
+    if (
+        normalized == _INSECURE_DEFAULT_LOCAL_DB
+        or host in ("localhost", "127.0.0.1", "::1")
+        or "@localhost" in lowered
+        or "@127.0.0.1" in lowered
+    ):
+        raise RuntimeError(
+            "Production startup blocked: DATABASE_URL cannot point to localhost/default credentials in production."
+        )
+
+
 # Tests set OPERIX_REJECT_PRODUCTION_DB=1 before this module is imported.
 # The production process does not set it, so the running application can use
 # its own database. When the flag is set, operix_db is rejected before
@@ -64,6 +90,9 @@ if os.environ.get("OPERIX_REJECT_PRODUCTION_DB") == "1":
     reject_operix_db(os.environ.get("DATABASE_URL", ""))
     reject_operix_db(_raw_database_url)
     reject_operix_db(_database_url)
+
+# Enforce production database URL validation even if OPERIX_REJECT_PRODUCTION_DB is set.
+validate_production_database_url(_database_url, settings.APP_ENV)
 
 # ── Engine factory — supports PostgreSQL (production) and SQLite (testing) ────
 _is_sqlite = _database_url.startswith("sqlite")
@@ -113,7 +142,7 @@ def get_db() -> Generator[Session, None, None]:
 
 def set_tenant_context(
     session: Session,
-    factory_id: UUID,
+    factory_id: Optional[UUID] = None,
     user_id: Optional[UUID] = None,
 ) -> None:
     """
@@ -128,7 +157,8 @@ def set_tenant_context(
     The connecting database role must not have SUPERUSER or BYPASSRLS privileges,
     otherwise PostgreSQL ignores RLS policies regardless of app.factory_id.
     """
-    if _is_sqlite:
+    bind = session.get_bind()
+    if bind is not None and bind.dialect.name == "sqlite":
         # SQLite has no set_config() — skip silently during tests.
         # RLS isolation is NOT verified on SQLite; see acceptance report.
         return
@@ -140,7 +170,7 @@ def set_tenant_context(
                        set_config('app.user_id', :user_id, true);
             """),
             {
-                "factory_id": str(factory_id),
+                "factory_id": str(factory_id) if factory_id else "",
                 "user_id": str(user_id) if user_id else "",
             },
         )

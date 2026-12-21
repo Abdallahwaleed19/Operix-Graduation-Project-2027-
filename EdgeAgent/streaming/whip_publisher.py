@@ -3,9 +3,17 @@ EdgeAgent/streaming/whip_publisher.py
 Manages FFmpeg RTSP-to-WHIP publishing with H.264 passthrough (or transcode fallback),
 reconnect backoff, graceful shutdown, and strict credential redaction.
 """
+from collections import deque
+from queue import Full, Queue
 import subprocess
 import threading
-from typing import List, Optional
+import time
+from typing import Any, Callable, List, Optional
+
+try:
+    import numpy as np  # type: ignore
+except ImportError:  # pragma: no cover - optional when AI frames are disabled
+    np = None
 
 from EdgeAgent.app.logging.logger import get_logger
 from EdgeAgent.monitoring.reconnect_manager import ReconnectManager
@@ -21,8 +29,12 @@ def build_ffmpeg_whip_command(
     basic_auth_header: Optional[str] = None,
     probe: Optional[StreamProbeResult] = None,
     ffmpeg_bin: str = "ffmpeg",
+    enable_ai_frames: bool = False,
+    ai_fps: float = 15.0,
+    ai_width: int = 640,
+    ai_height: int = 360,
 ) -> List[str]:
-    """Build an FFmpeg command publishing RTSP to MediaMTX WHIP."""
+    """Build an FFmpeg command publishing RTSP to MediaMTX WHIP (plus optional AI pipe:1)."""
     use_copy = probe.is_h264_passthrough_compatible if probe is not None else True
     cmd: List[str] = [
         ffmpeg_bin,
@@ -31,6 +43,10 @@ def build_ffmpeg_whip_command(
         "warning",
         "-rtsp_transport",
         "tcp",
+        "-analyzeduration",
+        "2000000",
+        "-probesize",
+        "2000000",
         "-i",
         rtsp_url,
         "-an",
@@ -57,6 +73,16 @@ def build_ffmpeg_whip_command(
         cmd.extend(["-headers", f"Authorization: {basic_auth_header}\r\n"])
 
     cmd.extend(["-ts_buffer_size", "4194304", "-handshake_timeout", "10000", "-f", "whip", whip_url])
+    if enable_ai_frames:
+        clamped_fps = max(0.5, min(30.0, float(ai_fps)))
+        cmd.extend([
+            "-map", "0:v:0",
+            "-an",
+            "-vf", f"fps={clamped_fps},scale={int(ai_width)}:{int(ai_height)}",
+            "-f", "rawvideo",
+            "-pix_fmt", "bgr24",
+            "pipe:1",
+        ])
     return cmd
 
 
@@ -72,6 +98,11 @@ class WHIPCameraPublisher:
         basic_auth_header: Optional[str] = None,
         probe: Optional[StreamProbeResult] = None,
         ffmpeg_bin: str = "ffmpeg",
+        on_frame: Optional[Callable[[str, Any], None]] = None,
+        on_stream_reset: Optional[Callable[[str], None]] = None,
+        ai_fps: float = 15.0,
+        ai_width: int = 640,
+        ai_height: int = 360,
     ) -> None:
         self.camera_id = camera_id
         self.rtsp_url = rtsp_url
@@ -80,10 +111,23 @@ class WHIPCameraPublisher:
         self.basic_auth_header = basic_auth_header
         self.probe = probe
         self.ffmpeg_bin = ffmpeg_bin
+        self.on_frame = on_frame
+        self.on_stream_reset = on_stream_reset
+        self.ai_fps = float(ai_fps)
+        self.ai_width = int(ai_width)
+        self.ai_height = int(ai_height)
         self._stop_event = threading.Event()
+        self._proc_lock = threading.Lock()
         self._proc: Optional[subprocess.Popen] = None
         self._thread: Optional[threading.Thread] = None
         self._reconnect = ReconnectManager(base_delay_s=2.0, max_delay_s=30.0)
+        self.frames_emitted: int = 0
+        self.is_streaming: bool = False
+        self.last_exit_code: Optional[int] = None
+
+    def update_publish_token(self, bearer_token: Optional[str]) -> None:
+        """Store a refreshed WHIP publish token for the next reconnect without stopping the active stream."""
+        self.bearer_token = bearer_token
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -94,41 +138,178 @@ class WHIPCameraPublisher:
 
     def stop(self, timeout_s: float = 4.0) -> None:
         self._stop_event.set()
-        if self._proc and self._proc.poll() is None:
-            self._proc.terminate()
+        self.is_streaming = False
+        with self._proc_lock:
+            proc = self._proc
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
             try:
-                self._proc.wait(timeout=timeout_s)
+                proc.wait(timeout=timeout_s)
             except subprocess.TimeoutExpired:
-                self._proc.kill()
+                proc.kill()
+                try:
+                    proc.wait(timeout=timeout_s)
+                except subprocess.TimeoutExpired:
+                    pass
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=timeout_s)
 
+    def _read_exact_frame(self, stdout_stream: Any, expected_bytes: int) -> Optional[bytes]:
+        buf = bytearray()
+        while len(buf) < expected_bytes and not self._stop_event.is_set():
+            chunk = stdout_stream.read(expected_bytes - len(buf))
+            if not chunk:
+                return None  # EOF or incomplete frame: discard safely
+            buf.extend(chunk)
+        return bytes(buf) if len(buf) == expected_bytes else None
+
+    def _drain_stdout_frames(self, stdout_stream: Any) -> None:
+        expected_bytes = self.ai_width * self.ai_height * 3
+        try:
+            while not self._stop_event.is_set():
+                raw = self._read_exact_frame(stdout_stream, expected_bytes)
+                if raw is None:
+                    break
+                if self.frames_emitted == 0 or not self.is_streaming:
+                    self.is_streaming = True
+                    self._reconnect.record_success(self.camera_id)
+                self.frames_emitted += 1
+                if self.on_frame is not None:
+                    if np is not None:
+                        frame = np.frombuffer(raw, dtype=np.uint8).reshape((self.ai_height, self.ai_width, 3)).copy()
+                    else:
+                        frame = raw
+                    try:
+                        self.on_frame(self.camera_id, frame)
+                    except Exception as exc:
+                        logger.warning("AI frame callback error for camera=%s: %s", self.camera_id, exc)
+        finally:
+            try:
+                stdout_stream.close()
+            except Exception:
+                pass
+
+    def _drain_stderr(self, stderr_stream: Any, tail: deque) -> None:
+        try:
+            for line in iter(stderr_stream.readline, b""):
+                if not line:
+                    break
+                tail.append(line.decode("utf-8", errors="replace").rstrip())
+        finally:
+            try:
+                stderr_stream.close()
+            except Exception:
+                pass
+
+    def _notify_stream_reset(self) -> None:
+        if self.on_stream_reset is not None:
+            try:
+                self.on_stream_reset(self.camera_id)
+            except Exception as exc:
+                logger.warning("Stream reset callback error for camera=%s: %s", self.camera_id, exc)
+
     def _run_loop(self) -> None:
-        cmd = build_ffmpeg_whip_command(
-            rtsp_url=self.rtsp_url,
-            whip_url=self.whip_url,
-            bearer_token=self.bearer_token,
-            basic_auth_header=self.basic_auth_header,
-            probe=self.probe,
-            ffmpeg_bin=self.ffmpeg_bin,
-        )
+        enable_ai = self.on_frame is not None
         safe_rtsp = redact_url(self.rtsp_url)
         while not self._stop_event.is_set():
+            cmd = build_ffmpeg_whip_command(
+                rtsp_url=self.rtsp_url,
+                whip_url=self.whip_url,
+                bearer_token=self.bearer_token,
+                basic_auth_header=self.basic_auth_header,
+                probe=self.probe,
+                ffmpeg_bin=self.ffmpeg_bin,
+                enable_ai_frames=enable_ai,
+                ai_fps=self.ai_fps,
+                ai_width=self.ai_width,
+                ai_height=self.ai_height,
+            )
             logger.info("Starting WHIP publish for camera=%s source=%s target=%s", self.camera_id, safe_rtsp, self.whip_url)
+            stdout_thread: Optional[threading.Thread] = None
+            stderr_thread: Optional[threading.Thread] = None
+            stderr_tail: deque = deque(maxlen=30)
+            proc: Optional[subprocess.Popen] = None
             try:
-                self._proc = subprocess.Popen(
-                    cmd,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                )
-                _, stderr = self._proc.communicate()
+                if enable_ai:
+                    proc = subprocess.Popen(
+                        cmd,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        bufsize=0,
+                    )
+                    with self._proc_lock:
+                        self._proc = proc
+                    stdout_thread = threading.Thread(
+                        target=self._drain_stdout_frames,
+                        args=(proc.stdout,),
+                        name=f"ai-pipe-{self.camera_id}",
+                        daemon=True,
+                    )
+                    stderr_thread = threading.Thread(
+                        target=self._drain_stderr,
+                        args=(proc.stderr, stderr_tail),
+                        name=f"whip-err-{self.camera_id}",
+                        daemon=True,
+                    )
+                    stdout_thread.start()
+                    stderr_thread.start()
+                    proc.wait()
+                else:
+                    proc = subprocess.Popen(
+                        cmd,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.PIPE,
+                        bufsize=0,
+                    )
+                    with self._proc_lock:
+                        self._proc = proc
+                    stderr_thread = threading.Thread(
+                        target=self._drain_stderr,
+                        args=(proc.stderr, stderr_tail),
+                        name=f"whip-err-{self.camera_id}",
+                        daemon=True,
+                    )
+                    stderr_thread.start()
+                    started_at = time.monotonic()
+                    while proc.poll() is None and not self._stop_event.is_set():
+                        if not self.is_streaming and (time.monotonic() - started_at) >= 2.0:
+                            self.is_streaming = True
+                            self._reconnect.record_success(self.camera_id)
+                        self._stop_event.wait(0.25)
+                    if proc.poll() is None and self._stop_event.is_set():
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=2.0)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            try:
+                                proc.wait(timeout=2.0)
+                            except subprocess.TimeoutExpired:
+                                pass
+
+                stderr = "\n".join(stderr_tail)
+                if stdout_thread is not None:
+                    stdout_thread.join(timeout=2.0)
+                    stdout_thread = None
+                self.is_streaming = False
+                self.last_exit_code = proc.returncode if proc is not None else None
+                self._notify_stream_reset()
                 if self._stop_event.is_set():
                     break
                 if stderr:
                     logger.warning("WHIP publisher stderr (camera=%s): %s", self.camera_id, redact_url(stderr.strip()))
             except OSError as exc:
+                self.is_streaming = False
+                self._notify_stream_reset()
                 logger.error("Failed to start FFmpeg WHIP for camera=%s: %s", self.camera_id, exc)
+            finally:
+                if stdout_thread is not None:
+                    stdout_thread.join(timeout=2.0)
+                if stderr_thread is not None:
+                    stderr_thread.join(timeout=2.0)
+                with self._proc_lock:
+                    if self._proc is proc:
+                        self._proc = None
 
             delay = self._reconnect.record_failure(self.camera_id)
             logger.info("Reconnecting WHIP publisher for camera=%s in %.1fs", self.camera_id, delay)

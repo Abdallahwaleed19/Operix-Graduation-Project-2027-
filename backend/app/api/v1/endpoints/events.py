@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
+from ....core.database import set_tenant_context
+
 from ....core.errors import ResourceNotFoundException
 from ....models.enums import EventType
 from ....models.incidents import Event
@@ -21,7 +23,7 @@ from ....schemas.events import (
     EventResponse,
 )
 from ....services.event_service import EventService
-from ...deps import get_current_factory_id, get_db, require_cv_producer_auth
+from ...deps import AuthenticatedUser, get_current_user_context, get_db, require_cv_producer_auth
 
 router = APIRouter(prefix="/events", tags=["Events & CV Ingestion"])
 
@@ -39,6 +41,7 @@ async def ingest_single_event(
     db: Session = Depends(get_db),
 ) -> APIResponse[EventIngestResponse]:
     """Ingest, validate, persist, and broadcast a single CV event."""
+    set_tenant_context(db, factory_id=factory_id)
     result = await EventService.ingest_event(
         event_in=event_in,
         factory_id=factory_id,
@@ -67,6 +70,7 @@ async def ingest_frame_result(
     db: Session = Depends(get_db),
 ) -> APIResponse[EventBatchIngestResponse]:
     """Process all events emitted from a single processed frame."""
+    set_tenant_context(db, factory_id=factory_id)
     result = await EventService.ingest_batch(
         frame_result=frame_result,
         factory_id=factory_id,
@@ -88,17 +92,18 @@ async def ingest_frame_result(
     description="Query logged safety events for the current tenant factory with optional filters.",
 )
 def list_events(
-    factory_id: uuid.UUID = Depends(get_current_factory_id),
     camera_id: Optional[uuid.UUID] = Query(None, description="Filter by camera UUID"),
     event_type: Optional[EventType] = Query(None, description="Filter by event type"),
     limit: int = Query(50, ge=1, le=200, description="Max records to return"),
     offset: int = Query(0, ge=0, description="Records offset"),
+    user: AuthenticatedUser = Depends(get_current_user_context),
     db: Session = Depends(get_db),
 ) -> APIResponse[List[EventResponse]]:
     """Retrieve filtered events for dashboard history views."""
+    set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
     stmt = (
         select(Event)
-        .where(Event.factory_id == factory_id)
+        .where(Event.factory_id == user.factory_id)
         .order_by(desc(Event.detected_at))
         .offset(offset)
         .limit(limit)
@@ -109,14 +114,10 @@ def list_events(
     if event_type is not None:
         stmt = stmt.where(Event.event_type == event_type)
 
-    try:
-        events = db.execute(stmt).scalars().all()
-        data = [EventResponse.model_validate(e) for e in events]
-    except Exception:
-        # Graceful fallback if database is offline
-        data = []
+    events = db.execute(stmt).scalars().all()
+    data = [EventResponse.model_validate(e) for e in events]
 
-    meta = APIResponseMeta(factory_id=factory_id, api_version="v1")
+    meta = APIResponseMeta(factory_id=user.factory_id, api_version="v1")
     return APIResponse[List[EventResponse]](
         status="success",
         data=data,
@@ -131,24 +132,22 @@ def list_events(
 )
 def get_event(
     event_id: uuid.UUID,
-    factory_id: uuid.UUID = Depends(get_current_factory_id),
+    user: AuthenticatedUser = Depends(get_current_user_context),
     db: Session = Depends(get_db),
 ) -> APIResponse[EventResponse]:
     """Retrieve single event details by UUID."""
+    set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
     stmt = select(Event).where(
-        Event.factory_id == factory_id,
+        Event.factory_id == user.factory_id,
         Event.id == event_id,
     )
 
-    try:
-        event = db.execute(stmt).scalars().first()
-    except Exception:
-        event = None
+    event = db.execute(stmt).scalars().first()
 
     if not event:
         raise ResourceNotFoundException("Event", event_id)
 
-    meta = APIResponseMeta(factory_id=factory_id, api_version="v1")
+    meta = APIResponseMeta(factory_id=user.factory_id, api_version="v1")
     return APIResponse[EventResponse](
         status="success",
         data=EventResponse.model_validate(event),

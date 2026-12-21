@@ -127,7 +127,15 @@ export default function RuleBuilderPage() {
                       </span>
 
                       <span style={{ fontWeight: 800, color: 'var(--primary)' }}>IN</span>
-                      <span>{rule.inScope?.zone || t('common.operixPlant')}</span>
+                      <span>
+                        {rule.zone_id
+                          ? rule.inScope?.zone
+                          : rule.department_id
+                            ? rule.inScope?.department
+                            : rule.sensor_id
+                              ? rule.inScope?.sensor
+                              : (rule.inScope?.zone || t('common.operixPlant'))}
+                      </span>
 
                       <span style={{ fontWeight: 800, color: 'var(--primary)' }}>THEN</span>
                       <span>

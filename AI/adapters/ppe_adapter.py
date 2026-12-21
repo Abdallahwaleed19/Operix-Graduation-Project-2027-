@@ -6,7 +6,9 @@ from AI.inference.detection_schema import BoundingBox, NormalizedDetection
 
 _PPE_VIOLATION_LABELS = {
     "no_helmet": ("ppe_missing_helmet", "high"),
+    "hardhat_not_worn": ("ppe_missing_helmet", "high"),
     "no_vest": ("ppe_missing_vest", "medium"),
+    "safety_vest_not_worn": ("ppe_missing_vest", "medium"),
     "no_gloves": ("ppe_missing_gloves", "medium"),
     "no_goggles": ("ppe_missing_goggles", "medium"),
     "ppe_violation": ("ppe_violation", "high"),

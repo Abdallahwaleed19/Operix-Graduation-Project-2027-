@@ -24,6 +24,9 @@ class BaseModelProvider(ABC):
     def health_check(self) -> Dict[str, Any]:
         """Return provider readiness & health metrics."""
 
+    def reset_camera(self, camera_id: str) -> None:
+        """Reset any per-camera temporal state (e.g. on stream loss)."""
+
     def unload(self) -> None:
         """Release model resources."""
 

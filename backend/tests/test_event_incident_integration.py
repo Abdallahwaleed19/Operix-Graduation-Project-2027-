@@ -22,7 +22,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.models.enums import CameraType, EventType, FactoryStatus, IncidentState, SeverityLevel, ZoneType
-from app.models.incidents import Alert, Event, Incident
+from app.models.incidents import Alert, AlertDelivery, Event, Incident, NotificationTarget
 from app.models.operational import Camera, Department, MonitoringZone, SafetyRule, Sensor
 from app.models.tenant import AuthToken, Factory, FactoryMembership, Role, User
 from app.schemas.events import CVEventIngest
@@ -50,6 +50,8 @@ def setup_integration_tables():
         Incident.__table__,
         Event.__table__,
         Alert.__table__,
+        NotificationTarget.__table__,
+        AlertDelivery.__table__,
     ]
     for table in tables:
         table.create(bind=engine, checkfirst=True)
@@ -389,15 +391,22 @@ async def test_websocket_broadcast_contains_rule_incident_and_notify_payload(int
             assert res.should_notify is True
             assert res.rule_id == rule.id
 
-            mock_broadcast.assert_called_once()
-            call_factory_id, ws_packet = mock_broadcast.call_args[0]
+            assert mock_broadcast.call_count == 3
+            call_factory_id, ws_packet = mock_broadcast.call_args_list[0][0]
             assert call_factory_id == f1_id
             assert ws_packet["type"] == "safety_event"
             data = ws_packet["data"]
             assert data["rule_id"] == str(rule.id)
+            assert data["incident_id"] is not None
             assert data["should_notify"] is True
             assert "rule_evaluation" in data["details"]
             assert data["details"]["rule_evaluation"]["should_notify"] is True
+
+            assert mock_broadcast.call_args_list[1][0][1]["type"] == "incident_created"
+            alert_pkt = mock_broadcast.call_args_list[2][0][1]
+            assert alert_pkt["type"] == "alert_created"
+            assert alert_pkt["data"]["event_id"] == str(event_id)
+            assert alert_pkt["data"]["camera_id"] == str(cam1_id)
     finally:
         db.rollback()
         db.close()

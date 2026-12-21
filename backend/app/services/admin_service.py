@@ -90,6 +90,27 @@ class AdminService:
             )
 
     @staticmethod
+    def _assert_can_manage_existing_user(actor_role: Optional[str], target_role_code: str, action: str) -> None:
+        """Prevent lower-ranked managers/admins from modifying or deleting higher-privileged users."""
+        if actor_role is None:
+            return
+        actor = actor_role.strip().lower()
+        actor_rank = _ROLE_RANK.get(actor, 0)
+        target = (target_role_code or "").strip().lower()
+        target_rank = _ROLE_RANK.get(target, 0)
+        if actor in ("factory_manager", "factory_admin"):
+            if target_rank > actor_rank:
+                raise AuthorizationException(
+                    f"Insufficient privileges to {action} users holding the '{target_role_code}' role.",
+                    error_code="INSUFFICIENT_PERMISSIONS",
+                )
+        elif actor != "platform_admin":
+            raise AuthorizationException(
+                f"Insufficient permissions to {action} users.",
+                error_code="INSUFFICIENT_PERMISSIONS",
+            )
+
+    @staticmethod
     def _to_user_response(user: User, membership: FactoryMembership, role: Role) -> FactoryUserResponse:
         return FactoryUserResponse(
             user_id=user.id,
@@ -254,6 +275,7 @@ class AdminService:
             raise ResourceNotFoundException("User", target_user_id)
 
         user, membership, role = row[0], row[1], row[2]
+        AdminService._assert_can_manage_existing_user(actor_role, role.code, "modify")
         was_invited = user.status == UserStatus.INVITED
         if update_in.full_name is not None:
             user.full_name = update_in.full_name.strip()
@@ -294,6 +316,7 @@ class AdminService:
         target_user_id: uuid.UUID,
         *,
         actor_user_id: uuid.UUID,
+        actor_role: Optional[str] = None,
     ) -> dict:
         if target_user_id == actor_user_id:
             raise OperixException(
@@ -302,14 +325,19 @@ class AdminService:
                 error_code="CANNOT_DELETE_SELF",
             )
 
-        membership = db.execute(
-            select(FactoryMembership).where(
+        row = db.execute(
+            select(FactoryMembership, Role)
+            .join(Role, Role.id == FactoryMembership.role_id)
+            .where(
                 FactoryMembership.factory_id == factory_id,
                 FactoryMembership.user_id == target_user_id,
             )
-        ).scalar_one_or_none()
-        if membership is None:
+        ).first()
+        if row is None:
             raise ResourceNotFoundException("User", target_user_id)
+
+        membership, role = row[0], row[1]
+        AdminService._assert_can_manage_existing_user(actor_role, role.code, "delete")
 
         db.delete(membership)
         db.flush()
@@ -336,27 +364,28 @@ class AdminService:
     @staticmethod
     def list_roles(db: Session) -> List[RoleResponse]:
         roles = db.execute(select(Role).order_by(Role.code.asc())).scalars().all()
-        result: List[RoleResponse] = []
-        for r in roles:
-            perms = (
-                db.execute(
-                    select(Permission)
-                    .join(RolePermission, RolePermission.permission_id == Permission.id)
-                    .where(RolePermission.role_id == r.id)
-                    .order_by(Permission.code.asc())
-                )
-                .scalars()
-                .all()
+        if not roles:
+            return []
+        role_ids = [r.id for r in roles]
+        perm_rows = db.execute(
+            select(RolePermission.role_id, Permission)
+            .join(Permission, RolePermission.permission_id == Permission.id)
+            .where(RolePermission.role_id.in_(role_ids))
+            .order_by(Permission.code.asc())
+        ).all()
+        perms_by_role: dict[uuid.UUID, list[PermissionResponse]] = {}
+        for rid, perm in perm_rows:
+            perms_by_role.setdefault(rid, []).append(PermissionResponse.model_validate(perm))
+
+        return [
+            RoleResponse(
+                id=r.id,
+                code=r.code,
+                name=r.name,
+                permissions=perms_by_role.get(r.id, []),
             )
-            result.append(
-                RoleResponse(
-                    id=r.id,
-                    code=r.code,
-                    name=r.name,
-                    permissions=[PermissionResponse.model_validate(p) for p in perms],
-                )
-            )
-        return result
+            for r in roles
+        ]
 
     @staticmethod
     def get_role(db: Session, role_id: uuid.UUID) -> RoleResponse:

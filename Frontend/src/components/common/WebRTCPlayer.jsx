@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import cameraService from '../../services/cameraService';
 
-export default function WebRTCPlayer({ cameraId, isActive, onStateChange }) {
+export default function WebRTCPlayer({ cameraId, isActive, onStateChange, onVideoDimensions }) {
   const videoRef = useRef(null);
   const [playerState, setPlayerState] = useState(isActive ? 'connecting' : 'offline');
 
@@ -129,6 +129,12 @@ export default function WebRTCPlayer({ cameraId, isActive, onStateChange }) {
       playsInline
       muted
       data-stream-state={playerState}
+      onLoadedMetadata={(e) => {
+        const v = e.currentTarget;
+        if (v.videoWidth > 0 && v.videoHeight > 0) {
+          onVideoDimensions?.({ width: v.videoWidth, height: v.videoHeight });
+        }
+      }}
       style={{
         position: 'absolute',
         inset: 0,

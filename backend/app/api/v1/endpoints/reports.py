@@ -10,17 +10,31 @@ from typing import Any, Dict, List, Optional
 import uuid
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ....core.errors import ResourceNotFoundException, TenantAccessDeniedException
+from ....core.errors import OperixException, ResourceNotFoundException, TenantAccessDeniedException
+from ....core.security import AuthorizationException
 from ....schemas.common import APIResponse, APIResponseMeta
 from ...ai_deps import get_reports_service_dep, get_reports_storage_path
-from ...deps import AuthenticatedUser, get_current_factory_id, get_current_user_context, get_tenant_db
+from ...deps import AuthenticatedUser, get_authenticated_tenant_db, get_current_user_context
 
 router = APIRouter(prefix="/reports", tags=["Reports Generation"])
+
+_REPORT_GENERATE_ROLES = frozenset({"safety_supervisor", "factory_manager", "factory_admin", "platform_admin"})
+
+
+def _raise_mapped_report_error(exc: Exception) -> None:
+    if isinstance(exc, (OperixException, HTTPException)):
+        raise exc
+    from integration.phase1_adapter import adapt_ai_exception_to_operix_error
+
+    mapped = adapt_ai_exception_to_operix_error(exc)
+    if mapped is not exc and isinstance(mapped, Exception):
+        raise mapped from exc
+    raise exc
 
 
 # ---------------------------------------------------------------------------
@@ -54,17 +68,25 @@ class ReportGenerateIn(BaseModel):
 def generate_report(
     payload: ReportGenerateIn,
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     reports_svc: Any = Depends(get_reports_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Generate domain safety report artifact."""
-    meta = reports_svc.generate_report(
-        report_type=payload.report_type,
-        format=payload.format,
-        factory_id=user.factory_id,
-        date_from=payload.date_from,
-        date_to=payload.date_to,
-    )
+    if (user.role or "").strip().lower() not in _REPORT_GENERATE_ROLES:
+        raise AuthorizationException(
+            "Insufficient permissions to generate safety reports.",
+            error_code="INSUFFICIENT_PERMISSIONS",
+        )
+    try:
+        meta = reports_svc.generate_report(
+            report_type=payload.report_type,
+            format=payload.format,
+            factory_id=user.factory_id,
+            date_from=payload.date_from,
+            date_to=payload.date_to,
+        )
+    except Exception as exc:
+        _raise_mapped_report_error(exc)
     meta_dict = meta.model_dump(mode="json") if hasattr(meta, "model_dump") else dict(meta)
     return APIResponse(
         status="success",
@@ -82,10 +104,14 @@ def generate_report(
 )
 def list_reports(
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
     reports_svc: Any = Depends(get_reports_service_dep),
 ) -> APIResponse[List[Dict[str, Any]]]:
     """List available report artifacts."""
-    reports = reports_svc.list_reports(factory_id=user.factory_id)
+    try:
+        reports = reports_svc.list_reports(factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_report_error(exc)
     serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r) for r in reports]
     return APIResponse(
         status="success",
@@ -104,10 +130,14 @@ def list_reports(
 def get_report(
     report_id: str,
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
     reports_svc: Any = Depends(get_reports_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get metadata for a generated report."""
-    meta = reports_svc.get_report(report_id, factory_id=user.factory_id)
+    try:
+        meta = reports_svc.get_report(report_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_report_error(exc)
 
     # Multi-tenant boundary verification
     if meta.factory_id and meta.factory_id != user.factory_id:
@@ -130,16 +160,23 @@ def get_report(
 def download_report(
     report_id: str,
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
     reports_svc: Any = Depends(get_reports_service_dep),
 ):
     """Download physical report file with path traversal verification."""
-    meta = reports_svc.get_report(report_id, factory_id=user.factory_id)
+    try:
+        meta = reports_svc.get_report(report_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_report_error(exc)
 
     # Multi-tenant boundary check
     if meta.factory_id and meta.factory_id != user.factory_id:
         raise TenantAccessDeniedException("Access denied: Report belongs to another factory.")
 
-    file_path = reports_svc.get_report_file_path(report_id, factory_id=user.factory_id)
+    try:
+        file_path = reports_svc.get_report_file_path(report_id, factory_id=user.factory_id)
+    except Exception as exc:
+        _raise_mapped_report_error(exc)
     resolved_path = Path(file_path).resolve()
     base_storage = get_reports_storage_path().resolve()
 

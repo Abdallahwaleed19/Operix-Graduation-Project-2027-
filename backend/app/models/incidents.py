@@ -138,11 +138,13 @@ class Incident(Base, UUIDPrimaryKeyMixin):
         "FactoryMembership",
         foreign_keys="[Incident.factory_id, Incident.reviewed_by]",
         primaryjoin="and_(Incident.factory_id == FactoryMembership.factory_id, Incident.reviewed_by == FactoryMembership.user_id)",
+        overlaps="resolver",
     )
     resolver = relationship(
         "FactoryMembership",
         foreign_keys="[Incident.factory_id, Incident.resolved_by]",
         primaryjoin="and_(Incident.factory_id == FactoryMembership.factory_id, Incident.resolved_by == FactoryMembership.user_id)",
+        overlaps="reviewer",
     )
 
 
@@ -385,6 +387,13 @@ class Alert(Base, UUIDPrimaryKeyMixin):
         default=lambda: datetime.now(timezone.utc),
     )
     dispatched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    acknowledged_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    acknowledged_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    resolution_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     incident = relationship(
         "Incident",

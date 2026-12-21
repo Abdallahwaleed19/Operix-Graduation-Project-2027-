@@ -229,10 +229,10 @@ def calculate_incident_analytics(
             resolved         = by_state.get("resolved", 0),
         ),
         avg_time_to_resolve_hrs = (
-            float(summary["avg_resolve_hrs"]) if summary["avg_resolve_hrs"] else None
+            float(summary["avg_resolve_hrs"]) if summary["avg_resolve_hrs"] is not None else None
         ),
         avg_time_to_review_hrs = (
-            float(summary["avg_review_hrs"]) if summary["avg_review_hrs"] else None
+            float(summary["avg_review_hrs"]) if summary["avg_review_hrs"] is not None else None
         ),
     )
 
@@ -292,8 +292,8 @@ def calculate_productivity_metrics(
             incidents_reviewed   = reviewed,
             incidents_resolved   = resolved,
             total_handled        = handled,
-            avg_review_time_hrs  = (float(r["avg_review_hrs"])  if r["avg_review_hrs"]  else None),
-            avg_resolve_time_hrs = (float(r["avg_resolve_hrs"]) if r["avg_resolve_hrs"] else None),
+            avg_review_time_hrs  = (float(r["avg_review_hrs"])  if r["avg_review_hrs"]  is not None else None),
+            avg_resolve_time_hrs = (float(r["avg_resolve_hrs"]) if r["avg_resolve_hrs"] is not None else None),
             productivity_label   = label,
         ))
 

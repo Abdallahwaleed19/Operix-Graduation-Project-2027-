@@ -9,6 +9,8 @@ import Logo from './Logo';
 import {
   LayoutGrid,
   Monitor,
+  Activity,
+  Bell,
   AlertTriangle,
   BarChart2,
   Thermometer,
@@ -68,6 +70,8 @@ export default function Sidebar() {
   const mainNavItems = [
     { name: t('nav.dashboard'), path: '/', icon: LayoutGrid },
     { name: t('nav.liveMonitoring'), path: '/monitoring', icon: Monitor },
+    { name: isArabic ? 'الأحداث' : 'Events', path: '/events', icon: Activity },
+    { name: isArabic ? 'التنبيهات' : 'Alerts', path: '/alerts', icon: Bell },
     { name: t('nav.incidents'), path: '/incidents', icon: AlertTriangle },
     { name: t('nav.workforceAnalytics'), path: '/analytics', icon: BarChart2 },
     ...(!isViewer ? [{ name: t('nav.thermalMonitoring'), path: '/thermal', icon: Thermometer }] : [])

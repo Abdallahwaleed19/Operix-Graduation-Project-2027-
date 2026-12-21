@@ -65,10 +65,10 @@ class EvidenceIntegrityService:
         stored = record.sha256
 
         if stored is None:
-            integrity_ok = True
+            integrity_ok = False
             message = (
-                "No stored SHA-256 hash found in DB record. "
-                "Integrity could not be verified; computed hash recorded above."
+                "INTEGRITY UNVERIFIED: no stored SHA-256 hash found in DB record. "
+                "Upload checksum is missing; computed current file hash is recorded above."
             )
         elif computed == stored:
             integrity_ok = True

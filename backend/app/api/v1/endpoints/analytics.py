@@ -8,14 +8,26 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ....core.errors import OperixException
 from ....schemas.common import APIResponse, APIResponseMeta
 from ...ai_deps import get_workforce_analytics_service_dep
-from ...deps import AuthenticatedUser, get_current_factory_id, get_current_user_context, get_tenant_db
+from ...deps import AuthenticatedUser, get_authenticated_tenant_db, get_current_user_context
 
 router = APIRouter(prefix="/analytics", tags=["Workforce Analytics"])
+
+
+def _raise_mapped_ai_error(exc: Exception) -> None:
+    if isinstance(exc, (OperixException, HTTPException)):
+        raise exc
+    from integration.phase1_adapter import adapt_ai_exception_to_operix_error
+
+    mapped = adapt_ai_exception_to_operix_error(exc)
+    if mapped is not exc and isinstance(mapped, Exception):
+        raise mapped from exc
+    raise exc
 
 
 @router.get(
@@ -27,11 +39,14 @@ router = APIRouter(prefix="/analytics", tags=["Workforce Analytics"])
 )
 def get_workforce_overview(
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get high-level worker counts and role breakdown for the tenant factory."""
-    overview = svc.get_workforce_overview(factory_id=user.factory_id, session=db, as_dict=True)
+    try:
+        overview = svc.get_workforce_overview(factory_id=user.factory_id, session=db, as_dict=True)
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=overview,
@@ -50,17 +65,20 @@ def get_attendance_metrics(
     start_date: Optional[datetime] = Query(default=None, description="Start timestamp (UTC)"),
     end_date: Optional[datetime] = Query(default=None, description="End timestamp (UTC)"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get active worker counts and attendance proxy metrics."""
-    attendance = svc.get_attendance_metrics(
-        factory_id=user.factory_id,
-        start_date=start_date,
-        end_date=end_date,
-        session=db,
-        as_dict=True,
-    )
+    try:
+        attendance = svc.get_attendance_metrics(
+            factory_id=user.factory_id,
+            start_date=start_date,
+            end_date=end_date,
+            session=db,
+            as_dict=True,
+        )
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=attendance,
@@ -79,17 +97,20 @@ def get_incident_analytics(
     start_date: Optional[datetime] = Query(default=None, description="Start timestamp (UTC)"),
     end_date: Optional[datetime] = Query(default=None, description="End timestamp (UTC)"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get safety incident aggregates and resolution times."""
-    incidents = svc.get_incident_analytics(
-        factory_id=user.factory_id,
-        start_date=start_date,
-        end_date=end_date,
-        session=db,
-        as_dict=True,
-    )
+    try:
+        incidents = svc.get_incident_analytics(
+            factory_id=user.factory_id,
+            start_date=start_date,
+            end_date=end_date,
+            session=db,
+            as_dict=True,
+        )
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=incidents,
@@ -110,19 +131,22 @@ def get_productivity_metrics(
     low_threshold: Optional[int] = Query(default=None, ge=0, description="Low productivity threshold count"),
     high_threshold: Optional[int] = Query(default=None, ge=0, description="High productivity threshold count"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get per-worker incident handling efficiency metrics."""
-    productivity = svc.get_productivity_metrics(
-        factory_id=user.factory_id,
-        start_date=start_date,
-        end_date=end_date,
-        low_threshold=low_threshold,
-        high_threshold=high_threshold,
-        session=db,
-        as_dict=True,
-    )
+    try:
+        productivity = svc.get_productivity_metrics(
+            factory_id=user.factory_id,
+            start_date=start_date,
+            end_date=end_date,
+            low_threshold=low_threshold,
+            high_threshold=high_threshold,
+            session=db,
+            as_dict=True,
+        )
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=productivity,
@@ -140,16 +164,19 @@ def get_productivity_metrics(
 def get_camera_coverage(
     period_hours: float = Query(default=720.0, ge=1.0, le=8760.0, description="Observation window in hours"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get camera coverage rates and unobserved gap analysis."""
-    coverage = svc.get_camera_coverage(
-        factory_id=user.factory_id,
-        period_hours=period_hours,
-        session=db,
-        as_dict=True,
-    )
+    try:
+        coverage = svc.get_camera_coverage(
+            factory_id=user.factory_id,
+            period_hours=period_hours,
+            session=db,
+            as_dict=True,
+        )
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=coverage,
@@ -169,18 +196,21 @@ def get_workforce_summary(
     end_date: Optional[datetime] = Query(default=None, description="End timestamp (UTC)"),
     period_hours: float = Query(default=720.0, ge=1.0, le=8760.0, description="Camera observation window in hours"),
     user: AuthenticatedUser = Depends(get_current_user_context),
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
     svc: Any = Depends(get_workforce_analytics_service_dep),
 ) -> APIResponse[Dict[str, Any]]:
     """Get single unified analytics summary for dashboard cards."""
-    summary = svc.get_workforce_summary(
-        factory_id=user.factory_id,
-        start_date=start_date,
-        end_date=end_date,
-        period_hours=period_hours,
-        session=db,
-        as_dict=True,
-    )
+    try:
+        summary = svc.get_workforce_summary(
+            factory_id=user.factory_id,
+            start_date=start_date,
+            end_date=end_date,
+            period_hours=period_hours,
+            session=db,
+            as_dict=True,
+        )
+    except Exception as exc:
+        _raise_mapped_ai_error(exc)
     return APIResponse(
         status="success",
         data=summary,

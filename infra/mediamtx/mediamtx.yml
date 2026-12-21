@@ -13,13 +13,14 @@ rtsp: no
 # WebRTC (WHIP ingest + WHEP playback)
 webrtc: yes
 webrtcAddress: 127.0.0.1:8889
-webrtcAllowOrigin: http://localhost:3000
+# Allow local dev frontend origins (Vite 5173, Create React App 3000); restrict in production TLS proxy.
+webrtcAllowOrigin: '*'
 webrtcLocalUDPAddress: :8189
 webrtcIPsFromInterfaces: yes
 
 # Short-lived JWT authorization via FastAPI webhook
 authMethod: http
-authHTTPAddress: http://127.0.0.1:8001/api/v1/edge/streams/authorize
+authHTTPAddress: http://127.0.0.1:8000/api/v1/edge/streams/authorize
 authHTTPExclude:
   - action: api
   - action: metrics

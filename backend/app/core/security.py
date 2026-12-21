@@ -34,6 +34,8 @@ class AuthorizationException(OperixException):
 # Cryptographic Token Helpers (HMAC-SHA256)
 # ---------------------------------------------------------------------------
 
+_ALLOWED_JWT_ALGS = ("HS256",)
+
 def _b64_encode(data: bytes) -> str:
     """URL-safe base64 encoding without padding."""
     return base64.urlsafe_b64encode(data).decode("utf-8").rstrip("=")
@@ -74,6 +76,14 @@ def _decode_and_verify(token: str, key: str) -> Dict[str, Any]:
 
     header_b64, payload_b64, sig_b64 = parts
 
+    # Explicitly enforce allowed signing algorithm before trusting any header/payload
+    try:
+        header = json.loads(_b64_decode(header_b64).decode("utf-8"))
+    except Exception:
+        raise AuthenticationException("Invalid token header.", error_code="INVALID_TOKEN")
+    if not isinstance(header, dict) or header.get("alg") not in _ALLOWED_JWT_ALGS:
+        raise AuthenticationException("Unsupported token signing algorithm.", error_code="INVALID_TOKEN")
+
     expected_sig_b64 = _sign_token(header_b64, payload_b64, key)
     try:
         provided_sig = _b64_decode(sig_b64)
@@ -88,6 +98,8 @@ def _decode_and_verify(token: str, key: str) -> Dict[str, Any]:
     try:
         payload = json.loads(_b64_decode(payload_b64).decode("utf-8"))
     except Exception:
+        raise AuthenticationException("Invalid token payload.", error_code="INVALID_TOKEN")
+    if not isinstance(payload, dict):
         raise AuthenticationException("Invalid token payload.", error_code="INVALID_TOKEN")
 
     return payload
@@ -109,6 +121,7 @@ def create_access_token(
     now = datetime.now(timezone.utc)
     expire = now + (expires_delta if expires_delta else timedelta(hours=12))
 
+    to_encode.setdefault("type", "access")
     to_encode.update({
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
@@ -169,39 +182,68 @@ def create_stream_token(
     """Create a short-lived, camera-scoped JWT for MediaMTX WHIP/WHEP authorization."""
     if action not in ("publish", "read"):
         raise ValueError("Stream token action must be 'publish' or 'read'.")
-    return create_access_token(
-        data={
-            "type": "webrtc_stream",
-            "factory_id": str(factory_id),
-            "camera_id": str(camera_id),
-            "path": path,
-            "action": action,
-        },
-        expires_delta=timedelta(seconds=ttl_seconds),
-    )
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(seconds=ttl_seconds)
+    payload = {
+        "type": "webrtc_stream",
+        "factory_id": str(factory_id),
+        "camera_id": str(camera_id),
+        "path": path,
+        "action": action,
+        "iat": int(now.timestamp()),
+        "exp": int(expire.timestamp()),
+    }
+    return _build_token(payload, settings.SECRET_KEY)
+
+
+def _decode_jwt_with_exp(token: str, key: str) -> Dict[str, Any]:
+    """Decode JWT, enforce HS256 header, require numeric exp, and reject expired tokens."""
+    payload = _decode_and_verify(token, key)
+    exp = payload.get("exp")
+    if not isinstance(exp, (int, float)) or isinstance(exp, bool):
+        raise AuthenticationException("Token is missing valid expiration.", error_code="INVALID_TOKEN")
+    if datetime.now(timezone.utc).timestamp() > exp:
+        raise AuthenticationException("Token has expired.", error_code="TOKEN_EXPIRED")
+    return payload
 
 
 def verify_stream_token(token: str) -> Dict[str, Any]:
     """Decode and validate a WebRTC stream token signed with SECRET_KEY."""
-    payload = decode_access_token(token)
+    payload = _decode_jwt_with_exp(token, settings.SECRET_KEY)
     if payload.get("type") != "webrtc_stream":
         raise AuthenticationException(
             "Invalid WebRTC stream token type.",
             error_code="INVALID_STREAM_TOKEN",
         )
+    for claim in ("factory_id", "camera_id", "path", "action"):
+        if not payload.get(claim):
+            raise AuthenticationException(
+                "WebRTC stream token is missing required claims.",
+                error_code="INVALID_STREAM_TOKEN",
+            )
     return payload
 
 
 def decode_access_token(token: str) -> Dict[str, Any]:
     """
-    Verify signature and expiration of a signed access token.
-    Raises AuthenticationException if invalid or expired.
+    Verify HS256 signature, required claims, purpose/type, and expiration
+    of a human API access token.
     """
-    payload = _decode_and_verify(token, settings.SECRET_KEY)
+    payload = _decode_jwt_with_exp(token, settings.SECRET_KEY)
 
-    exp = payload.get("exp")
-    if exp and datetime.now(timezone.utc).timestamp() > exp:
-        raise AuthenticationException("Token has expired.", error_code="TOKEN_EXPIRED")
+    token_type = payload.get("type")
+    if token_type not in (None, "access") or payload.get("purpose") is not None:
+        raise AuthenticationException(
+            "Token type is not valid for API access.",
+            error_code="INVALID_TOKEN_TYPE",
+        )
+
+    sub = payload.get("sub")
+    if not isinstance(sub, str) or not sub.strip():
+        raise AuthenticationException(
+            "Access token is missing required subject claim.",
+            error_code="INVALID_TOKEN",
+        )
 
     return payload
 

@@ -7,6 +7,7 @@ into rich factual text documents ready for semantic chunking and embedding.
 """
 from __future__ import annotations
 
+import importlib.util
 from typing import Any, List, Optional
 from uuid import UUID
 
@@ -18,11 +19,26 @@ from ..schemas.contracts import DocumentSourceType
 from .document_loader import RawDocument
 
 
+def _normalize_sync_pg_url(url: str) -> str:
+    """Normalize PostgreSQL URLs to psycopg v3 when psycopg is installed without psycopg2."""
+    raw = (url or "").strip()
+    has_psycopg = importlib.util.find_spec("psycopg") is not None
+    has_psycopg2 = importlib.util.find_spec("psycopg2") is not None
+    if has_psycopg and not has_psycopg2:
+        if raw.startswith("postgres://"):
+            return "postgresql+psycopg://" + raw[len("postgres://") :]
+        if raw.startswith("postgresql://"):
+            return "postgresql+psycopg://" + raw[len("postgresql://") :]
+        if raw.startswith("postgresql+psycopg2://"):
+            return "postgresql+psycopg://" + raw[len("postgresql+psycopg2://") :]
+    return raw
+
+
 class DatabaseKnowledgeLoader:
     """Read-only extractor transforming Operix relational data into knowledge documents."""
 
     def __init__(self, database_url: Optional[str] = None) -> None:
-        url = database_url or get_settings().database_url
+        url = _normalize_sync_pg_url(database_url or get_settings().database_url or "")
         self.engine: Engine = create_engine(
             url,
             pool_pre_ping=True,

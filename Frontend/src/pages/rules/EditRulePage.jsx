@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useFeedback } from '../../context/FeedbackContext';
+import { ruleService } from '../../services';
 import { AlertCircle } from 'lucide-react';
 
 const EVENT_TYPE_OPTIONS = [
@@ -22,10 +23,14 @@ export default function EditRulePage() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
-  const { rules, sensors, createRule, updateRule, deleteRule } = useData();
+  const { rules, sensors, createRule, updateRule, deleteRule, isLoading } = useData();
   const { t, isArabic } = useLanguage();
 
-  const existingRule = !isNew ? rules.find((r) => String(r.id) === String(id)) : null;
+  const [fetchedRule, setFetchedRule] = useState(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
+
+  const storeRule = !isNew ? rules.find((r) => String(r.id) === String(id)) : null;
+  const existingRule = storeRule || fetchedRule;
 
   const [name, setName] = useState(existingRule?.name || '');
   const [eventType, setEventType] = useState(existingRule?.event_type || 'ppe_violation');
@@ -37,6 +42,24 @@ export default function EditRulePage() {
   const [enabled, setEnabled] = useState(existingRule?.enabled ?? true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (isNew || storeRule || isLoading || !id) return undefined;
+    let mounted = true;
+    setLookupLoading(true);
+    ruleService
+      .getRuleById(id)
+      .then((rule) => {
+        if (mounted && rule) setFetchedRule(rule);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLookupLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isNew, id, storeRule, isLoading]);
 
   useEffect(() => {
     if (existingRule) {
@@ -53,6 +76,7 @@ export default function EditRulePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!isNew && !existingRule) return;
     setErrorMsg('');
     setSaving(true);
     try {
@@ -64,7 +88,7 @@ export default function EditRulePage() {
         min_duration_s: minDuration !== '' ? parseInt(minDuration, 10) : 0,
         notify,
         is_enabled: enabled,
-        ...(sensorId ? { sensor_id: sensorId } : {})
+        ...(sensorId ? { sensor_id: sensorId } : (!isNew ? { clear_scope: true } : {}))
       };
       if (isNew) {
         await createRule(payload);
@@ -101,7 +125,20 @@ export default function EditRulePage() {
     }
   };
 
-  if (!isNew && !existingRule && rules.length > 0) {
+  if (!isNew && !existingRule && (isLoading || lookupLoading)) {
+    return (
+      <>
+        <Navbar title="Loading Rule..." backTo="/rules" backLabel="Back to Rules" />
+        <div className="page-container">
+          <div className="operix-card empty-state-box">
+            <span>Loading safety rule...</span>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!isNew && !existingRule) {
     return (
       <>
         <Navbar title="Rule Not Found" backTo="/rules" backLabel="Back to Rules" />

@@ -19,6 +19,7 @@ from ....schemas.incidents import (
     IncidentResponse,
     IncidentUpdate,
 )
+from ....services.audit_service import AuditService
 from ....services.incident_service import IncidentService
 from ...deps import AuthenticatedUser, get_current_user_context
 
@@ -168,6 +169,16 @@ def acknowledge_incident(
         user_id=user.user_id,
         incident_id=incident_id,
     )
+    AuditService.record(
+        db,
+        factory_id=user.factory_id,
+        actor_user_id=user.user_id,
+        actor_role=user.role,
+        action="incident.acknowledge",
+        resource_type="incident",
+        resource_id=incident.id,
+        details={"state": incident.state.value},
+    )
     db.commit()
     background_tasks.add_task(IncidentService.broadcast_event, user.factory_id, payload)
     return APIResponse(
@@ -198,6 +209,16 @@ def resolve_incident(
         user_id=user.user_id,
         incident_id=incident_id,
         resolution_note=note,
+    )
+    AuditService.record(
+        db,
+        factory_id=user.factory_id,
+        actor_user_id=user.user_id,
+        actor_role=user.role,
+        action="incident.resolve",
+        resource_type="incident",
+        resource_id=incident.id,
+        details={"state": incident.state.value, "has_note": bool(note)},
     )
     db.commit()
     background_tasks.add_task(IncidentService.broadcast_event, user.factory_id, payload)

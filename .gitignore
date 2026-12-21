@@ -12,11 +12,18 @@ env/
 
 # Secrets
 .env
+.env.local
+.env.*.local
 
 # Large media files and datasets (too big for git)
 *.mp4
 *.avi
 *.mov
+*.pt
+*.pth
+*.onnx
+*.engine
+*.weights
 images/
 Diagram/
 
@@ -31,11 +38,18 @@ Thumbs.db
 # Sypha AI tool metadata
 .sypha/
 
-# Local SQLite test databases
-test_operix.db
+# Local SQLite test databases & runtime logs/artifacts
+test_*.db
 backend/test_operix.db
+backend/ai-services/storage/evidence/*
+backend/ai-services/storage/reports/*
+!backend/ai-services/storage/evidence/.gitkeep
+!backend/ai-services/storage/reports/.gitkeep
+*.log
 
 EdgeAgent/.agent_credentials.json
+EdgeAgent/.edge_offline_queue.db*
 
 infra/mediamtx/bin/
 infra/mediamtx/*.local.yml
+Frontend/dist/

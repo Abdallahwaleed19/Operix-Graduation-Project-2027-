@@ -4,7 +4,7 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Check, AlertCircle, Info } from 'lucide-react';
+import { Check, AlertCircle, Plus, Trash2, Bell } from 'lucide-react';
 
 const TIMEZONE_OPTIONS = [
   'Africa/Cairo',
@@ -16,7 +16,14 @@ const TIMEZONE_OPTIONS = [
 ];
 
 export default function FactorySettingsPage() {
-  const { factory, updateFactorySettings } = useData();
+  const {
+    factory,
+    updateFactorySettings,
+    notificationTargets,
+    addNotificationTarget,
+    toggleNotificationTarget,
+    removeNotificationTarget
+  } = useData();
   const { hasPermission } = useAuth();
   const { t, tStatus } = useLanguage();
   const canManageFactory = hasPermission('factory.manage');
@@ -27,6 +34,18 @@ export default function FactorySettingsPage() {
   const [saving, setSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const [targetLabel, setTargetLabel] = useState('');
+  const [targetChannel, setTargetChannel] = useState('email');
+  const [targetAddress, setTargetAddress] = useState('');
+  const [targetMinSeverity, setTargetMinSeverity] = useState('high');
+  const [targetBusy, setTargetBusy] = useState(false);
+  const [targetError, setTargetError] = useState('');
+
+  const timezoneOptions =
+    timezone && !TIMEZONE_OPTIONS.includes(timezone)
+      ? [timezone, ...TIMEZONE_OPTIONS]
+      : TIMEZONE_OPTIONS;
 
   useEffect(() => {
     setFactoryName(factory.name || '');
@@ -52,6 +71,58 @@ export default function FactorySettingsPage() {
       setErrorMsg(err.message || 'Failed to update factory settings.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddTarget = async (e) => {
+    e.preventDefault();
+    if (!canManageFactory) return;
+    if (!targetLabel.trim() || !targetAddress.trim()) {
+      setTargetError('Label and destination address are required.');
+      return;
+    }
+    setTargetBusy(true);
+    setTargetError('');
+    try {
+      await addNotificationTarget({
+        label: targetLabel.trim(),
+        channel: targetChannel,
+        address: targetAddress.trim(),
+        min_severity: targetMinSeverity,
+        is_enabled: true,
+      });
+      setTargetLabel('');
+      setTargetAddress('');
+    } catch (err) {
+      setTargetError(err?.message || 'Failed to add notification target.');
+    } finally {
+      setTargetBusy(false);
+    }
+  };
+
+  const handleToggleTarget = async (id) => {
+    if (!canManageFactory) return;
+    setTargetBusy(true);
+    setTargetError('');
+    try {
+      await toggleNotificationTarget(id);
+    } catch (err) {
+      setTargetError(err?.message || 'Failed to update notification target.');
+    } finally {
+      setTargetBusy(false);
+    }
+  };
+
+  const handleRemoveTarget = async (id) => {
+    if (!canManageFactory) return;
+    setTargetBusy(true);
+    setTargetError('');
+    try {
+      await removeNotificationTarget(id);
+    } catch (err) {
+      setTargetError(err?.message || 'Failed to delete notification target.');
+    } finally {
+      setTargetBusy(false);
     }
   };
 
@@ -128,11 +199,11 @@ export default function FactorySettingsPage() {
                 <label className="form-label">{t('settings.timezone')}</label>
                 <select
                   className="form-control form-select"
-                  value={TIMEZONE_OPTIONS.includes(timezone) ? timezone : 'UTC'}
+                  value={timezone || 'UTC'}
                   disabled={!canManageFactory}
                   onChange={(e) => setTimezone(e.target.value)}
                 >
-                  {TIMEZONE_OPTIONS.map((tz) => (
+                  {timezoneOptions.map((tz) => (
                     <option key={tz} value={tz}>{tz}</option>
                   ))}
                 </select>
@@ -167,24 +238,161 @@ export default function FactorySettingsPage() {
             </div>
           </form>
 
-          {/* Pending Backend Endpoints Info */}
+          {/* Alert Notification Targets CRUD */}
           <div className="operix-card" style={{ height: 'fit-content' }}>
-            <h3 className="card-title">Departments & alert targets</h3>
-            <p className="card-subtitle" style={{ marginBottom: '1.25rem' }}>
-              Backend integration status
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+              <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <Bell size={16} />
+                <span>Notification Targets</span>
+              </h3>
+              <span className="status-pill neutral" style={{ fontSize: '11px' }}>
+                {(notificationTargets || []).length} configured
+              </span>
+            </div>
+            <p className="card-subtitle" style={{ marginBottom: '1rem' }}>
+              Persisted via /api/v1/factories/current/notification-targets
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-card-subtle)', border: '1px solid var(--border-color)', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-                <Info size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong>Notification Targets & Departments</strong>
-                  <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                    CRUD endpoints for factory departments and alert notification targets (<code>/api/v1/factories/current/notification-targets</code>) are pending backend implementation.
-                  </p>
-                </div>
+            {targetError && (
+              <div className="inline-feedback-banner error" style={{ marginBottom: '0.75rem' }}>
+                <AlertCircle size={15} />
+                <span>{targetError}</span>
               </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '1rem' }}>
+              {(notificationTargets || []).length === 0 ? (
+                <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-card-subtle)', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                  No notification targets configured for this factory yet.
+                </div>
+              ) : (
+                (notificationTargets || []).map((target) => {
+                  const isEnabled = Boolean(target.is_enabled ?? target.enabled);
+                  return (
+                    <div
+                      key={target.id}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--bg-card-subtle)',
+                        border: '1px solid var(--border-color)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                          {target.label}
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                          {target.channel} · {target.address} · min: {target.min_severity}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span className={`status-pill ${isEnabled ? 'online' : 'neutral'}`}>
+                          {isEnabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                        {canManageFactory && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={targetBusy}
+                              onClick={() => handleToggleTarget(target.id)}
+                            >
+                              {isEnabled ? 'Disable' : 'Enable'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              aria-label={`Delete target ${target.label}`}
+                              disabled={targetBusy}
+                              onClick={() => handleRemoveTarget(target.id)}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
+
+            {canManageFactory ? (
+              <form onSubmit={handleAddTarget} style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '0.75rem', borderTop: '1px solid var(--border-color)' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  Add Notification Target
+                </div>
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Label</label>
+                    <input
+                      type="text"
+                      aria-label="Target label"
+                      className="form-control"
+                      placeholder="e.g. Shift Lead Email"
+                      value={targetLabel}
+                      onChange={(e) => setTargetLabel(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Channel</label>
+                    <select
+                      aria-label="Target channel"
+                      className="form-control form-select"
+                      value={targetChannel}
+                      onChange={(e) => setTargetChannel(e.target.value)}
+                    >
+                      <option value="email">Email</option>
+                      <option value="telegram">Telegram</option>
+                      <option value="dashboard">Dashboard</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Destination Address</label>
+                    <input
+                      type="text"
+                      aria-label="Target address"
+                      className="form-control"
+                      placeholder="ops@plant.io or chat_id"
+                      value={targetAddress}
+                      onChange={(e) => setTargetAddress(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Minimum Severity</label>
+                    <select
+                      aria-label="Target minimum severity"
+                      className="form-control form-select"
+                      value={targetMinSeverity}
+                      onChange={(e) => setTargetMinSeverity(e.target.value)}
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                      <option value="critical">Critical</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={targetBusy}>
+                    <Plus size={14} />
+                    <span>Add Target</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Read-only: Factory Manager or Admin role required to manage notification targets.
+              </div>
+            )}
           </div>
         </div>
       </div>

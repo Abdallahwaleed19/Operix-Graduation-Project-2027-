@@ -1,15 +1,20 @@
 <#
 .SYNOPSIS
-Non-destructive migration helper from local operix_db (PostgreSQL 18) to managed cloud PostgreSQL (Neon / Supabase).
+Non-destructive migration helper from local operix_db (PostgreSQL 18/19) to Supabase managed PostgreSQL.
 Does NOT modify or reset the local database.
 Usage:
   $env:LOCAL_PG_PASSWORD = "<local_postgres_password>"
-  $env:PROD_DATABASE_URL = "postgresql://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require"
+  $env:PROD_DATABASE_URL = "postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
   .\scripts\migrate_to_prod_db.ps1
 #>
 $ErrorActionPreference = "Stop"
 
-$pgBin = "C:\Program Files\PostgreSQL\18\bin"
+$pgBin = @("C:\Program Files\PostgreSQL\19\bin", "C:\Program Files\PostgreSQL\18\bin") |
+    Where-Object { Test-Path $_ } |
+    Select-Object -First 1
+if (-not $pgBin) {
+    throw "PostgreSQL bin directory not found under C:\Program Files\PostgreSQL\{19,18}\bin."
+}
 $pgDump = Join-Path $pgBin "pg_dump.exe"
 $psql = Join-Path $pgBin "psql.exe"
 

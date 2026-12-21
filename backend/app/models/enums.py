@@ -86,6 +86,7 @@ class AlertStatus(str, Enum):
 
 class NotificationChannel(str, Enum):
     DASHBOARD = "dashboard"
+    EMAIL = "email"
     SMS = "sms"
     WHATSAPP = "whatsapp"
     TELEGRAM = "telegram"

@@ -185,10 +185,11 @@ export default function ReportsPage() {
                 <tbody>
                   {reportsList.map((rep) => {
                     const id = rep.id || rep.report_id;
-                    const fmt = String(rep.format || 'PDF').toLowerCase();
+                    const fmt = String(rep.format || (String(rep.file_name || '').toLowerCase().endsWith('.xlsx') ? 'excel' : 'pdf')).toLowerCase();
                     const title = rep.title || rep.file_name || `${String(rep.report_type || 'Safety').replace(/_/g, ' ')} Report`;
-                    const createdLabel = rep.created_at
-                      ? new Date(rep.created_at).toLocaleString()
+                    const createdTs = rep.created_at || rep.generated_at;
+                    const createdLabel = createdTs
+                      ? new Date(createdTs).toLocaleString()
                       : (rep.period || rep.date || '—');
 
                     return (

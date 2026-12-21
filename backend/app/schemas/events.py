@@ -66,6 +66,9 @@ class CVEventIngest(BaseModel):
     )
     track_id: Optional[int] = Field(None, description="Transient tracker reference ID")
     confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="Rule/detector confidence")
+    model_id: Optional[str] = Field(None, description="Configured multi-model registry identifier")
+    model_version: Optional[str] = Field(None, description="Producer model checkpoint version")
+    frame_reference: Optional[Dict[str, Any]] = Field(None, description="Frame index/dimensions reference metadata")
     attributes: Dict[str, Any] = Field(default_factory=dict, description="Module-specific details")
 
     @field_validator("event_type")

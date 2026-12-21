@@ -251,11 +251,15 @@ class GroqLLMProvider(LLMProviderBase):
 
 def get_llm_provider(name: Optional[str] = None) -> LLMProviderBase:
     """Factory creating configured LLM provider instance."""
+    import os
+
     provider_type = (name or get_settings().llm_provider).lower()
     if provider_type == "openai":
         try:
             return OpenAILLMProvider()
         except ValueError:
+            if os.getenv("APP_ENV", "").strip().lower() == "production":
+                raise
             logger.warning("OPENAI_API_KEY not configured. Falling back to MockLLMProvider for offline/dev operation.")
             return MockLLMProvider()
     elif provider_type == "groq":

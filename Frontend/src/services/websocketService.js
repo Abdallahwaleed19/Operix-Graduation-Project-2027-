@@ -20,6 +20,8 @@ class WebSocketService {
     this.maxReconnectAttempts = 5;
     this.baseReconnectDelayMs = 2000;
     this.enabled = true;
+    this._connectSeq = 0;
+    this._manuallyDisconnected = false;
   }
 
   getWsBaseUrl() {
@@ -90,10 +92,32 @@ class WebSocketService {
     }
   }
 
+  _scheduleReconnect() {
+    if (this._manuallyDisconnected || this.reconnectTimeout) {
+      return;
+    }
+    if (this.reconnectAttempts < this.maxReconnectAttempts) {
+      const delay = Math.min(this.baseReconnectDelayMs * Math.pow(2, this.reconnectAttempts), 30000);
+      this.reconnectAttempts += 1;
+      this.reconnectTimeout = setTimeout(() => {
+        this.reconnectTimeout = null;
+        this.connect();
+      }, delay);
+    }
+  }
+
   async connect() {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
+
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+
+    this._manuallyDisconnected = false;
+    const seq = ++this._connectSeq;
 
     if (isMockEnabled('websockets')) {
       this.setStatus(WS_STATUS.CONNECTED);
@@ -112,6 +136,7 @@ class WebSocketService {
 
     const baseUrl = this.getWsBaseUrl();
     let wsUrl = null;
+    const isProd = Boolean(import.meta.env?.PROD);
 
     // Phase 2: Attempt ticket-based auth via /api/v1/auth/ws-ticket
     try {
@@ -122,25 +147,48 @@ class WebSocketService {
         wsUrl = `${baseUrl}/ws/v2/events?ticket=${encodeURIComponent(ticket)}`;
       }
     } catch (ticketErr) {
-      console.warn('[WebSocket] Ticket acquisition failed, attempting fallback to legacy WS endpoint:', ticketErr);
+      if (isProd) {
+        console.warn('[WebSocket] Ticket acquisition failed in production:', ticketErr);
+      } else {
+        console.warn('[WebSocket] Ticket acquisition failed, attempting fallback to legacy WS endpoint:', ticketErr);
+      }
     }
 
-    // Legacy fallback: /ws/events?token=<jwt>&factory_id=<uuid>
+    // Guard against async race: disconnect() or newer connect() ran while awaiting ticket
+    if (seq !== this._connectSeq || this._manuallyDisconnected) {
+      return;
+    }
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
+    // Legacy fallback: /ws/events?token=<jwt>&factory_id=<uuid> (dev/test only; disabled in PROD)
     if (!wsUrl) {
+      if (isProd) {
+        this.setStatus(WS_STATUS.DISCONNECTED);
+        this._scheduleReconnect();
+        return;
+      }
       const factoryId = user?.factory_id || user?.factoryId || '';
       wsUrl = `${baseUrl}/ws/events?token=${encodeURIComponent(token)}${factoryId ? `&factory_id=${encodeURIComponent(factoryId)}` : ''}`;
     }
 
     try {
-      this.ws = new WebSocket(wsUrl);
+      const socket = new WebSocket(wsUrl);
+      this.ws = socket;
 
-      this.ws.onopen = () => {
+      socket.onopen = () => {
+        if (this.ws !== socket) {
+          socket.close(1000, 'Stale connection superseded');
+          return;
+        }
         this.reconnectAttempts = 0;
         this.setStatus(WS_STATUS.CONNECTED);
         this.startHeartbeat();
       };
 
-      this.ws.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (this.ws !== socket) return;
         try {
           const data = JSON.parse(event.data);
           if (data.type === 'pong') {
@@ -152,25 +200,28 @@ class WebSocketService {
         }
       };
 
-      this.ws.onerror = (err) => {
+      socket.onerror = (err) => {
+        if (this.ws !== socket) return;
         console.warn('[WebSocket] Connection error:', err);
       };
 
-      this.ws.onclose = (event) => {
+      socket.onclose = (event) => {
+        if (this.ws !== socket) return;
         this.stopHeartbeat();
         this.ws = null;
         this.setStatus(WS_STATUS.DISCONNECTED);
 
-        // Schedule reconnection unless explicitly closed with code 1000
-        if (event.code !== 1000 && this.reconnectAttempts < this.maxReconnectAttempts) {
-          const delay = Math.min(this.baseReconnectDelayMs * Math.pow(2, this.reconnectAttempts), 30000);
-          this.reconnectAttempts += 1;
-          this.reconnectTimeout = setTimeout(() => this.connect(), delay);
+        // Schedule reconnection unless explicitly closed with code 1000 or disconnected
+        if (event.code !== 1000 && !this._manuallyDisconnected) {
+          this._scheduleReconnect();
         }
       };
     } catch (err) {
       console.error('[WebSocket] Initialization error:', err);
       this.setStatus(WS_STATUS.DISCONNECTED);
+      if (!this._manuallyDisconnected) {
+        this._scheduleReconnect();
+      }
     }
   }
 
@@ -198,14 +249,17 @@ class WebSocketService {
   }
 
   disconnect() {
+    this._manuallyDisconnected = true;
+    this._connectSeq += 1;
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
     }
     this.stopHeartbeat();
-    if (this.ws) {
-      this.ws.close(1000, 'User logged out or client disconnected');
-      this.ws = null;
+    const socket = this.ws;
+    this.ws = null;
+    if (socket) {
+      socket.close(1000, 'User logged out or client disconnected');
     }
     this.reconnectAttempts = 0;
     this.setStatus(WS_STATUS.DISCONNECTED);

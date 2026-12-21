@@ -22,6 +22,10 @@ psycopg[binary]>=3.2.3
 httpx>=0.28.0
 bcrypt>=4.2.0
 
+# Reports Generation (PDF & Excel export)
+openpyxl>=3.1.5
+reportlab>=4.2.5
+
 # Redis — async client (redis.asyncio). Exact stable release, not a range.
 # Isolated install from this file resolved redis==8.2.0.
 # Redis.getdel and Redis.aclose are coroutines on that release.

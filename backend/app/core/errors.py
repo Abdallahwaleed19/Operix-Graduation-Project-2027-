@@ -98,6 +98,7 @@ def register_error_handlers(app: FastAPI) -> None:
                 "details": [],
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             },
+            headers=getattr(exc, "headers", None),
         )
 
     @app.exception_handler(Exception)

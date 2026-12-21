@@ -112,8 +112,22 @@ class DeviceService:
         camera_id: uuid.UUID,
         cam_in: CameraUpdate,
     ) -> Camera:
+        from ..schemas.devices import CameraResponse
+
         cam = DeviceService.get_camera(db, factory_id, camera_id)
         updates = cam_in.model_dump(exclude_unset=True)
+        if "stream_url_ref" in updates and isinstance(updates["stream_url_ref"], str):
+            submitted_url = updates["stream_url_ref"]
+            masked_existing = CameraResponse._mask_embedded_credentials(cam.stream_url_ref)
+            if submitted_url == masked_existing:
+                # Preserve existing stored credentials when client submits back the masked URL unchanged
+                updates.pop("stream_url_ref", None)
+            elif "***:***@" in submitted_url:
+                raise OperixException(
+                    message="Please provide valid credentials when changing an authenticated stream URL.",
+                    status_code=422,
+                    error_code="MASKED_STREAM_CREDENTIALS",
+                )
         if "department_id" in updates:
             DeviceService._validate_department(db, factory_id, updates["department_id"])
         for field, value in updates.items():

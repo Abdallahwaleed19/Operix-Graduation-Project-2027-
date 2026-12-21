@@ -12,7 +12,7 @@ numpy>=2.0.0
 
 # Database Access (Read-Only Operational PostgreSQL)
 sqlalchemy>=2.0.36
-psycopg2-binary>=2.9.13
+psycopg[binary]>=3.2.3
 
 # Document Ingestion & PDF Parsing
 pypdf>=5.1.0

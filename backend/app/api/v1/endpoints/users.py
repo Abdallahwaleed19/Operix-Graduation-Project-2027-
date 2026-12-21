@@ -146,6 +146,7 @@ def delete_user(
         user.factory_id,
         user_id,
         actor_user_id=user.user_id,
+        actor_role=user.role,
     )
     return APIResponse(
         status="success",

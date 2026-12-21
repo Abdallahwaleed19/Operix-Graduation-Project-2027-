@@ -18,6 +18,10 @@ class UltralyticsProvider(BaseModelProvider):
     def __init__(self) -> None:
         self._model: Optional[Any] = None
         self._weights_path: str = ""
+        self._device: Optional[Any] = None
+        self._conf: float = 0.25
+        self._iou: float = 0.5
+        self._imgsz: int = 640
 
     def load(self, config: Dict[str, Any]) -> None:
         weights_path = str(config.get("weights_path") or "").strip()
@@ -33,12 +37,24 @@ class UltralyticsProvider(BaseModelProvider):
                 "The 'ultralytics' package is not installed. Install it to run real YOLO inference."
             ) from exc
         self._weights_path = weights_path
+        self._device = config.get("device")
+        self._conf = float(config.get("conf", 0.25))
+        self._iou = float(config.get("iou", 0.5))
+        self._imgsz = int(config.get("imgsz", 640))
         self._model = YOLO(weights_path)
 
     def predict(self, frame: Any, camera_id: str) -> List[Dict[str, Any]]:
         if self._model is None:
             raise RuntimeError("UltralyticsProvider is not loaded.")
-        results = self._model(frame, verbose=False)
+        kwargs: Dict[str, Any] = {
+            "conf": self._conf,
+            "iou": self._iou,
+            "imgsz": self._imgsz,
+            "verbose": False,
+        }
+        if self._device is not None:
+            kwargs["device"] = self._device
+        results = self._model(frame, **kwargs)
         outputs: List[Dict[str, Any]] = []
         for res in results:
             names = getattr(res, "names", {}) or {}
@@ -64,6 +80,7 @@ class UltralyticsProvider(BaseModelProvider):
             "version": self.version,
             "loaded": self._model is not None,
             "weights_path": self._weights_path,
+            "device": self._device,
             "is_mock": False,
         }
 

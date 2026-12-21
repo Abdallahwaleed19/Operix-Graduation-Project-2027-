@@ -128,6 +128,44 @@ class ReportService:
             raise ReportNotFoundError("Report path escapes authorized storage boundary.")
         return resolved
 
+    @staticmethod
+    def _parse_disk_report_metadata(p: Path, owner_fid: UUID, report_id: str) -> ReportMetadata:
+        ext = p.suffix.lstrip(".").lower()
+        if ext in ("xlsx", "excel"):
+            fmt = ReportFormat.EXCEL
+        elif ext == "json":
+            fmt = ReportFormat.JSON
+        elif ext == "pdf":
+            fmt = ReportFormat.PDF
+        else:
+            fmt = ReportFormat.PDF
+
+        mime_map = {
+            ReportFormat.PDF: "application/pdf",
+            ReportFormat.EXCEL: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ReportFormat.JSON: "application/json",
+        }
+
+        rtype_str = p.name.split("_REP-")[0]
+        try:
+            rtype = ReportType(rtype_str)
+        except ValueError:
+            rtype = ReportType.COMPREHENSIVE_SAFETY
+
+        stat = p.stat()
+        return ReportMetadata(
+            report_id=report_id,
+            report_type=rtype,
+            format=fmt,
+            factory_id=owner_fid,
+            title=f"{rtype.value.replace('_', ' ').title()} Report",
+            generated_at=datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+            file_path=str(p),
+            file_name=p.name,
+            file_size_bytes=stat.st_size,
+            mime_type=mime_map.get(fmt, "application/octet-stream"),
+        )
+
     def get_report(self, report_id: str, factory_id: UUID) -> ReportMetadata:
         """Lookup report metadata by ID with strict factory isolation.
 
@@ -145,39 +183,11 @@ class ReportService:
                 raise ReportNotFoundError(f"Report '{report_id}' not found.")
             return meta
 
-        search_dirs = [self.storage_dir / str(factory_id)]
-        for d in search_dirs:
-            try:
-                owner_fid = UUID(d.name)
-            except ValueError:
-                continue
-            if factory_id is not None and owner_fid != factory_id:
-                continue
-            for p in d.glob(f"*_{report_id}.*"):
-                self._safe_contain_path(p, factory_id=owner_fid)
-                ext = p.suffix.lstrip(".").lower()
-                try:
-                    fmt = ReportFormat(ext)
-                except ValueError:
-                    fmt = ReportFormat.PDF
-
-                rtype_str = p.name.split("_REP-")[0]
-                try:
-                    rtype = ReportType(rtype_str)
-                except ValueError:
-                    rtype = ReportType.COMPREHENSIVE_SAFETY
-
-                meta = ReportMetadata(
-                    report_id=report_id,
-                    report_type=rtype,
-                    format=fmt,
-                    factory_id=owner_fid,
-                    title=f"{rtype.value.title()} Report",
-                    file_path=str(p),
-                    file_name=p.name,
-                    file_size_bytes=p.stat().st_size,
-                    mime_type="application/pdf" if fmt == ReportFormat.PDF else "application/octet-stream",
-                )
+        factory_dir = self.storage_dir / str(factory_id)
+        if factory_dir.is_dir():
+            for p in factory_dir.glob(f"*_{report_id}.*"):
+                self._safe_contain_path(p, factory_id=factory_id)
+                meta = self._parse_disk_report_metadata(p, factory_id, report_id)
                 self._registry[report_id] = meta
                 return meta
 
@@ -202,15 +212,29 @@ class ReportService:
         return p
 
     def list_reports(self, factory_id: UUID) -> List[ReportMetadata]:
-        """List currently available generated reports strictly scoped to factory_id.
-
-        Args:
-            factory_id: Required — the authenticated tenant factory UUID.
-                        Returns empty list if None or falsy (fail-closed).
-        """
+        """List available generated reports for factory_id, including persisted files on disk."""
         if not factory_id:
             return []
-        return [r for r in self._registry.values() if r.factory_id == factory_id]
+
+        merged: Dict[str, ReportMetadata] = {
+            r.report_id: r for r in self._registry.values() if r.factory_id == factory_id
+        }
+
+        factory_dir = self.storage_dir / str(factory_id)
+        if factory_dir.is_dir():
+            for p in factory_dir.glob("*_REP-*.*"):
+                if not p.is_file():
+                    continue
+                self._safe_contain_path(p, factory_id=factory_id)
+                stem_parts = p.stem.split("_REP-", 1)
+                if len(stem_parts) != 2:
+                    continue
+                report_id = f"REP-{stem_parts[1]}"
+                if report_id not in merged:
+                    merged[report_id] = self._parse_disk_report_metadata(p, factory_id, report_id)
+                    self._registry[report_id] = merged[report_id]
+
+        return sorted(merged.values(), key=lambda r: r.generated_at, reverse=True)
 
 
 # Singleton instance helper

@@ -97,7 +97,7 @@ class TestEvidenceIntegrityService(unittest.TestCase):
             MockRepo.return_value.get_by_id.return_value = record
             result = self.svc.verify(conn, record.id, FACTORY_ID)
 
-        self.assertTrue(result.integrity_ok)
+        self.assertFalse(result.integrity_ok)
         self.assertIsNone(result.stored_sha256)
         self.assertIsNotNone(result.computed_sha256)
 

@@ -1,7 +1,7 @@
 """Additive migration for Smart Camera Discovery, Edge Agents, and AI metadata.
 
 Revision ID: 0001_smart_camera_edge_ai
-Revises:
+Revises: 0000_core_mvp_baseline
 Create Date: 2026-12-04 00:00:00.000000
 """
 from typing import Sequence, Union
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_smart_camera_edge_ai"
-down_revision: Union[str, None] = None
+down_revision: Union[str, None] = "0000_core_mvp_baseline"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

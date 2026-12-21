@@ -111,19 +111,24 @@ async function runTests() {
     assert(false, `Crashed with valid memberships: ${e.message}`);
   }
 
-  // 3. Inspect CSS cursor pointer on .user-avatar-btn
-  console.log('\n[Suite 3: Navbar Avatar CSS & Navigation]');
+  // 3. Inspect Sidebar Profile Navigation CSS & Handler (Navbar avatar moved to Sidebar profile popover)
+  console.log('\n[Suite 3: Sidebar Profile CSS & Navigation]');
   const layoutCss = fs.readFileSync('src/styles/layout.css', 'utf-8');
-  assert(layoutCss.includes('.user-avatar-btn') && layoutCss.includes('cursor: pointer;'), '.user-avatar-btn has cursor: pointer;');
+  assert(layoutCss.includes('.sidebar-profile-card') && layoutCss.includes('cursor: pointer;'), '.sidebar-profile-card has cursor: pointer;');
 
-  const navbarJsx = fs.readFileSync('src/components/common/Navbar.jsx', 'utf-8');
-  assert(navbarJsx.includes("onClick={() => navigate('/profile')}"), 'Navbar avatar button triggers navigate to /profile');
+  const sidebarJsx = fs.readFileSync('src/components/common/Sidebar.jsx', 'utf-8');
+  assert(sidebarJsx.includes("navigate('/profile')"), 'Sidebar profile menu triggers navigate to /profile');
 
-  // 4. Inspect AuthLayout Theme Toggle Position
+  // 4. Inspect AuthLayout Theme Toggle Topbar Layout
   console.log('\n[Suite 4: AuthLayout Theme Toggle Position]');
   const authLayoutJsx = fs.readFileSync('src/components/layout/AuthLayout.jsx', 'utf-8');
-  assert(authLayoutJsx.includes('auth-top-theme-toggle'), 'AuthLayout has auth-top-theme-toggle container');
-  assert(authLayoutJsx.includes("top: '24px'") && authLayoutJsx.includes("right: '28px'"), 'Theme toggle positioned at top-right (top: 24px, right: 28px)');
+  assert(authLayoutJsx.includes('auth-topbar') && authLayoutJsx.includes('auth-top-theme-toggle'), 'AuthLayout has auth-topbar and auth-top-theme-toggle container');
+
+  const pagesCss = fs.readFileSync('src/styles/pages.css', 'utf-8');
+  assert(
+    pagesCss.includes('.auth-topbar') && pagesCss.includes('.auth-top-theme-toggle'),
+    'pages.css positions top-bar theme toggle via .auth-topbar and .auth-top-theme-toggle'
+  );
 
   // Verify it is NOT duplicated in bottom footer
   const bottomFooterIdx = authLayoutJsx.indexOf('AI-Powered Industrial Vision & Safety Intelligence Platform');
@@ -133,7 +138,6 @@ async function runTests() {
   const footerSection = authLayoutJsx.slice(bottomFooterIdx);
   assert(!footerSection.includes('<button') && !footerSection.includes('toggleTheme'), 'Bottom footer has no toggle button (cleanly matches Figma design)');
 
-  const pagesCss = fs.readFileSync('src/styles/pages.css', 'utf-8');
   assert(pagesCss.includes('.auth-split-wrapper') && pagesCss.includes('position: relative;'), '.auth-split-wrapper has position: relative;');
 
   console.log(`\n========================================`);

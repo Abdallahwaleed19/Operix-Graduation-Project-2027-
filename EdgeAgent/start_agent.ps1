@@ -1,12 +1,18 @@
 $ErrorActionPreference = "Stop"
-if (Test-Path ".env") {
-    Get-Content ".env" | ForEach-Object {
+$EdgeAgentDir = $PSScriptRoot
+$RepoRoot = (Resolve-Path (Join-Path $EdgeAgentDir "..")).Path
+$EnvFile = Join-Path $EdgeAgentDir ".env"
+if (-not (Test-Path $EnvFile)) {
+    $EnvFile = Join-Path $RepoRoot ".env"
+}
+if (Test-Path $EnvFile) {
+    Get-Content $EnvFile | ForEach-Object {
         if ($_ -match "^\s*([^#][^=]+)=(.*)$") {
             [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), "Process")
         }
     }
 }
-$env:PYTHONPATH = (Resolve-Path "..").Path
+$env:PYTHONPATH = $RepoRoot
 $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
 if ($pythonCmd) {
     $pythonExe = $pythonCmd.Source

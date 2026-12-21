@@ -151,14 +151,36 @@ Generates factory-scoped **PDF** and **Excel** reports across Workforce, Inciden
 ```bash
 # 1. Backend (from backend/)
 pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 
 # 2. Frontend (from Frontend/)
 npm install
 npm run dev
+
+# 3. Windows Edge Agent (from repo root)
+.\EdgeAgent\start_agent.ps1
 ```
 
 </details>
+
+---
+
+## 📚 Project Documentation & Technical Reports
+
+### Architecture & Setup Guides
+- [System Architecture](PROJECT_ARCHITECTURE.md) · [Backend Setup](BACKEND_SETUP.md) · [Frontend Setup](FRONTEND_SETUP.md) · [Database & RLS Guide](DATABASE_GUIDE.md) · [Supabase Setup](SUPABASE_SETUP.md)
+- [Edge Agent Guide](EDGE_AGENT_GUIDE.md) · [Camera Streaming Guide](CAMERA_STREAMING_GUIDE.md) · [Multi-Model CV Guide](MULTI_MODEL_CV_GUIDE.md) · [AI & RAG Guide](AI_RAG_GUIDE.md)
+- [Security Report](SECURITY_REPORT.md) · [Testing Guide](TESTING_GUIDE.md) · [Deployment Guide](DEPLOYMENT_GUIDE.md) · [Troubleshooting Guide](TROUBLESHOOTING_GUIDE.md)
+
+### Final Integration & Readiness Deliverables
+- [Master Final Audit](OPERIX_MASTER_FINAL_AUDIT.md) · [Implementation Completion Report](OPERIX_IMPLEMENTATION_COMPLETION_REPORT.md) · [Security Verification Report](OPERIX_SECURITY_VERIFICATION_REPORT.md)
+- [Integration Test Report](OPERIX_INTEGRATION_TEST_REPORT.md) · [Deployment Readiness Report](OPERIX_DEPLOYMENT_READINESS_REPORT.md) · [Remaining Blockers](OPERIX_REMAINING_BLOCKERS.md)
+
+### Engineering Deliverables & Audit Reports
+- [Master Audit Report](OPERIX_MASTER_AUDIT_REPORT.md) · [Implementation Report](OPERIX_IMPLEMENTATION_REPORT.md) · [Security Final Report](OPERIX_SECURITY_FINAL_REPORT.md)
+- [Database Compatibility Report](OPERIX_DATABASE_COMPATIBILITY_REPORT.md) · [Edge Agent Report](OPERIX_EDGE_AGENT_REPORT.md) · [Multi-Model CV Report](OPERIX_MULTI_MODEL_CV_REPORT.md)
+- [Frontend Status Report](OPERIX_FRONTEND_STATUS_REPORT.md) · [Test Results Report](OPERIX_TEST_RESULTS_REPORT.md) · [Deployment Readiness Report](OPERIX_DEPLOYMENT_READINESS_REPORT.md) · [Remaining Tasks](OPERIX_REMAINING_TASKS.md)
 
 ---
 

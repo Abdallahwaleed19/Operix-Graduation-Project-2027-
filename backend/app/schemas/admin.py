@@ -9,7 +9,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..models.enums import FactoryStatus, UserStatus
+from ..models.enums import FactoryStatus, NotificationChannel, SeverityLevel, UserStatus
 
 
 class FactoryUserResponse(BaseModel):
@@ -85,3 +85,37 @@ class FactorySettingsUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     timezone: Optional[str] = Field(default=None, min_length=1, max_length=40)
     evidence_retention_days: Optional[int] = Field(default=None, ge=1)
+
+
+class NotificationTargetCreate(BaseModel):
+    label: str = Field(..., min_length=1, max_length=100)
+    channel: NotificationChannel
+    address: str = Field(..., min_length=1, max_length=255)
+    min_severity: SeverityLevel = SeverityLevel.HIGH
+    is_enabled: bool = True
+
+
+class NotificationTargetUpdate(BaseModel):
+    label: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    channel: Optional[NotificationChannel] = None
+    address: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    min_severity: Optional[SeverityLevel] = None
+    is_enabled: Optional[bool] = None
+
+
+class NotificationTargetResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    factory_id: uuid.UUID
+    label: str
+    channel: NotificationChannel
+    address: str
+    min_severity: SeverityLevel
+    is_enabled: bool
+    created_at: datetime
+
+
+class NotificationTargetListResponse(BaseModel):
+    items: List[NotificationTargetResponse]
+    total: int

@@ -4,16 +4,21 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { cameraService } from '../../services';
 import { AlertCircle } from 'lucide-react';
 
 export default function EditCameraPage() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
-  const { cameras, addCamera, updateCamera, toggleCamera } = useData();
+  const { cameras, addCamera, updateCamera, toggleCamera, isLoading } = useData();
   const { t, isArabic } = useLanguage();
 
-  const existingCam = !isNew ? cameras.find((c) => String(c.id) === String(id)) : null;
+  const [fetchedCam, setFetchedCam] = useState(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
+
+  const storeCam = !isNew ? cameras.find((c) => String(c.id) === String(id)) : null;
+  const existingCam = storeCam || fetchedCam;
 
   const [name, setName] = useState(existingCam?.name || '');
   const [type, setType] = useState(existingCam?.type || 'CCTV');
@@ -24,27 +29,57 @@ export default function EditCameraPage() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
+    if (isNew || storeCam || isLoading || !id) return undefined;
+    let active = true;
+    setLookupLoading(true);
+    cameraService
+      .getCameraById(id)
+      .then((cam) => {
+        if (active && cam) setFetchedCam(cam);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLookupLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isNew, id, storeCam, isLoading]);
+
+  useEffect(() => {
     if (existingCam) {
       setName(existingCam.name || '');
       setType(existingCam.type || 'CCTV');
       setLocation(existingCam.location_label || existingCam.location || '');
-      setStreamUrl(existingCam.streamUrl || '');
+      setStreamUrl(existingCam.streamUrl || existingCam.stream_url_ref || '');
       setActiveDetections(existingCam.is_active ?? existingCam.status === 'Online');
     }
   }, [existingCam?.id]);
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!isNew && !existingCam) return;
     setErrorMsg('');
+
+    const trimmedUrl = streamUrl.trim();
+    const originalUrl = String(existingCam?.stream_url_ref || existingCam?.streamUrl || '').trim();
+    const hasMaskedCreds = trimmedUrl.includes('***:***@');
+    if (!isNew && hasMaskedCreds && trimmedUrl !== originalUrl) {
+      setErrorMsg('Please re-enter full RTSP credentials when modifying an authenticated stream URL.');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         name: name.trim(),
         camera_type: type.toLowerCase() === 'thermal' ? 'thermal' : 'cctv',
         location_label: location.trim() || null,
-        stream_url_ref: streamUrl.trim(),
         is_active: Boolean(activeDetections)
       };
+      if (isNew || !(hasMaskedCreds && trimmedUrl === originalUrl)) {
+        payload.stream_url_ref = trimmedUrl;
+      }
       if (isNew) {
         await addCamera(payload);
       } else {
@@ -69,7 +104,20 @@ export default function EditCameraPage() {
     }
   };
 
-  if (!isNew && !existingCam && cameras.length > 0) {
+  if (!isNew && !existingCam && (isLoading || lookupLoading)) {
+    return (
+      <>
+        <Navbar title="Loading Camera..." backTo="/settings/cameras" backLabel="Back to Cameras" />
+        <div className="page-container">
+          <div className="operix-card empty-state-box">
+            <span>Loading camera configuration...</span>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!isNew && !existingCam) {
     return (
       <>
         <Navbar title="Camera Not Found" backTo="/settings/cameras" backLabel="Back to Cameras" />
@@ -158,7 +206,9 @@ export default function EditCameraPage() {
                 required
               />
               <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Embedded credentials are masked automatically by the backend when returned.
+                {!isNew && streamUrl.includes('***:***@')
+                  ? 'Stored RTSP credentials are masked and preserved automatically unless you change this URL.'
+                  : 'Embedded credentials are masked automatically by the backend when returned.'}
               </div>
             </div>
 

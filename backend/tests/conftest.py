@@ -96,6 +96,29 @@ if os.environ.get("DATABASE_URL", "").startswith("sqlite"):
         except Exception:
             pass
 
+        # Self-heal legacy local SQLite test_operix.db files created before Phase 6 alert columns
+        try:
+            cur = dbapi_connection.cursor()
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='alerts'")
+            if cur.fetchone() is not None:
+                cur.execute("PRAGMA table_info(alerts)")
+                existing_cols = {row[1] for row in cur.fetchall()}
+                for col_name, col_type in (
+                    ("read_at", "DATETIME"),
+                    ("read_by", "CHAR(32)"),
+                    ("acknowledged_at", "DATETIME"),
+                    ("acknowledged_by", "CHAR(32)"),
+                    ("resolved_at", "DATETIME"),
+                    ("resolved_by", "CHAR(32)"),
+                    ("resolution_note", "TEXT"),
+                ):
+                    if col_name not in existing_cols:
+                        cur.execute(f"ALTER TABLE alerts ADD COLUMN {col_name} {col_type}")
+                dbapi_connection.commit()
+            cur.close()
+        except Exception:
+            pass
+
 # ─── 5. Now safe to import app modules ───────────────────────────────────────
 from typing import Generator
 

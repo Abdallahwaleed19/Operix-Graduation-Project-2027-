@@ -17,6 +17,7 @@ from ....core.config import settings
 from ....core.database import SessionLocal, get_db, set_tenant_context
 from ....core.errors import OperixException
 from ....core.logging import logger
+from ....core.rate_limit import auth_rate_limiter
 from ....core.security import (
     AuthenticationException,
     AuthorizationException,
@@ -106,37 +107,65 @@ def _resolve_active_membership(
     requested_factory_id: Optional[uuid.UUID],
 ) -> tuple[FactoryMembership, Factory, Role]:
     """Resolve an active FactoryMembership + active Factory + Role for the user."""
-    stmt = (
-        select(FactoryMembership, Factory, Role)
-        .join(Factory, Factory.id == FactoryMembership.factory_id)
-        .join(Role, Role.id == FactoryMembership.role_id)
+    from ....core.database import set_tenant_context
+
+    # First establish user-scoped context so `membership_read` RLS allows reading
+    # this user's own FactoryMembership rows before `app.factory_id` is known.
+    set_tenant_context(db, factory_id=requested_factory_id, user_id=user_id)
+    m_stmt = (
+        select(FactoryMembership)
         .where(
             FactoryMembership.user_id == user_id,
             FactoryMembership.is_active.is_(True),
-            Factory.status == FactoryStatus.ACTIVE,
         )
         .order_by(FactoryMembership.created_at.asc())
     )
     if requested_factory_id is not None:
-        stmt = stmt.where(FactoryMembership.factory_id == requested_factory_id)
-        row = db.execute(stmt).first()
-        if row is None:
-            raise AuthorizationException(
-                "User does not have active membership in the requested factory.",
-                error_code="NOT_A_MEMBER",
-            )
-        return row[0], row[1], row[2]
+        m_stmt = m_stmt.where(FactoryMembership.factory_id == requested_factory_id)
 
-    rows = db.execute(stmt).all()
-    if not rows:
-        raise AuthorizationException(
-            "User does not have any active factory membership.",
-            error_code="NOT_A_MEMBER",
+    memberships = db.execute(m_stmt).scalars().all()
+    if not memberships:
+        msg = (
+            "User does not have active membership in the requested factory."
+            if requested_factory_id is not None
+            else "User does not have any active factory membership."
         )
-    for row in rows:
-        if row[1].id == settings.DEFAULT_FACTORY_ID:
-            return row[0], row[1], row[2]
-    return rows[0][0], rows[0][1], rows[0][2]
+        raise AuthorizationException(msg, error_code="NOT_A_MEMBER")
+
+    # Resolve Factory & Role after setting each candidate's factory_id in RLS context
+    # because `factories` enforces `id = app_factory_id()` under FORCE RLS.
+    active_candidates: list[tuple[FactoryMembership, Factory, Role]] = []
+    for membership in memberships:
+        set_tenant_context(db, factory_id=membership.factory_id, user_id=user_id)
+        factory = db.execute(
+            select(Factory).where(
+                Factory.id == membership.factory_id,
+                Factory.status == FactoryStatus.ACTIVE,
+            )
+        ).scalar_one_or_none()
+        if factory is None:
+            continue
+        role = db.execute(select(Role).where(Role.id == membership.role_id)).scalar_one_or_none()
+        if role is None:
+            continue
+        active_candidates.append((membership, factory, role))
+
+    if not active_candidates:
+        msg = (
+            "User does not have active membership in the requested factory."
+            if requested_factory_id is not None
+            else "User does not have any active factory membership."
+        )
+        raise AuthorizationException(msg, error_code="NOT_A_MEMBER")
+
+    for membership, factory, role in active_candidates:
+        if factory.id == settings.DEFAULT_FACTORY_ID:
+            set_tenant_context(db, factory_id=factory.id, user_id=user_id)
+            return membership, factory, role
+
+    chosen = active_candidates[0]
+    set_tenant_context(db, factory_id=chosen[1].id, user_id=user_id)
+    return chosen
 
 
 def _issue_session_tokens(
@@ -190,6 +219,7 @@ def _issue_session_tokens(
     status_code=status.HTTP_200_OK,
     summary="Authenticate user and issue JWT + refresh token",
     description="Validates email/password, account status, lockout, and active FactoryMembership.",
+    dependencies=[Depends(auth_rate_limiter("login"))],
 )
 def login(
     body: LoginRequest,
@@ -269,6 +299,7 @@ def get_me(
     response_model=APIResponse[LoginData],
     status_code=status.HTTP_200_OK,
     summary="Rotate refresh token and issue new access token",
+    dependencies=[Depends(auth_rate_limiter("refresh"))],
 )
 def refresh_session(
     body: RefreshRequest,
@@ -370,6 +401,7 @@ def logout(
     response_model=APIResponse[WsTicketData],
     status_code=status.HTTP_200_OK,
     summary="Issue a one-time WebSocket authentication ticket",
+    dependencies=[Depends(auth_rate_limiter("ws_ticket"))],
     description=(
         "Exchanges a valid human JWT for a short-lived (≤30 s) signed WS ticket. "
         "The ticket is stored atomically in Redis and consumed on first use. "
@@ -508,6 +540,7 @@ _SELF_REGISTER_ROLES = frozenset({"factory_admin", "safety_supervisor", "factory
     response_model=APIResponse[RegisterData],
     status_code=status.HTTP_201_CREATED,
     summary="Request Account Registration (Requires Admin Approval)",
+    dependencies=[Depends(auth_rate_limiter("register"))],
     description=(
         "Creates a pending user account (status=invited, membership inactive) and emails "
         "active factory administrators for approval."
@@ -533,6 +566,7 @@ def register(
         )
 
     factory_id = body.factory_id or settings.DEFAULT_FACTORY_ID
+    set_tenant_context(db, factory_id=factory_id)
     factory = db.get(Factory, factory_id)
     if factory is None or factory.status != FactoryStatus.ACTIVE:
         raise OperixException(
@@ -551,9 +585,18 @@ def register(
             error_code="ROLE_NOT_FOUND",
         )
 
+    try:
+        password_hash = hash_password(body.password)
+    except ValueError as exc:
+        raise OperixException(
+            message=str(exc),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            error_code="INVALID_PASSWORD",
+        ) from exc
+
     user = User(
         email=normalized_email,
-        password_hash=hash_password(body.password),
+        password_hash=password_hash,
         full_name=body.full_name.strip(),
         status=UserStatus.INVITED,
     )
@@ -614,6 +657,7 @@ _PASSWORD_RESET_TTL_HOURS = 1
     response_model=APIResponse[dict],
     status_code=status.HTTP_200_OK,
     summary="Request a password reset link",
+    dependencies=[Depends(auth_rate_limiter("forgot_password"))],
     description="Sends a one-time reset link to the user's email. Always returns success for security.",
 )
 def forgot_password(
@@ -658,6 +702,7 @@ def forgot_password(
     response_model=APIResponse[dict],
     status_code=status.HTTP_200_OK,
     summary="Validate a password reset token",
+    dependencies=[Depends(auth_rate_limiter("validate_reset_token"))],
 )
 def validate_reset_token(
     token: str,
@@ -699,6 +744,7 @@ def validate_reset_token(
     response_model=APIResponse[dict],
     status_code=status.HTTP_200_OK,
     summary="Reset password using a valid token",
+    dependencies=[Depends(auth_rate_limiter("reset_password"))],
 )
 def reset_password(
     body: ResetPasswordRequest,
@@ -729,7 +775,14 @@ def reset_password(
             "User account not found or inactive.", error_code="USER_INACTIVE"
         )
 
-    user.password_hash = hash_password(body.new_password)
+    try:
+        user.password_hash = hash_password(body.new_password)
+    except ValueError as exc:
+        raise OperixException(
+            message=str(exc),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            error_code="INVALID_PASSWORD",
+        ) from exc
     user.password_changed_at = now
     user.failed_login_count = 0
     user.locked_until = None
@@ -747,9 +800,11 @@ def reset_password(
 
 
 @router.post(
-    "/accept-invite",    response_model=APIResponse[AcceptInviteData],
+    "/accept-invite",
+    response_model=APIResponse[AcceptInviteData],
     status_code=status.HTTP_200_OK,
     summary="Accept Invitation & Set Password",
+    dependencies=[Depends(auth_rate_limiter("accept_invite"))],
     description="Validates a single-use activation token, sets password, and activates the invited user account.",
 )
 def accept_invite(
@@ -776,7 +831,14 @@ def accept_invite(
     if user is None:
         raise AuthenticationException("Invited user account no longer exists.", error_code="INVALID_INVITE_TOKEN")
 
-    user.password_hash = hash_password(body.password)
+    try:
+        user.password_hash = hash_password(body.password)
+    except ValueError as exc:
+        raise OperixException(
+            message=str(exc),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            error_code="INVALID_PASSWORD",
+        ) from exc
     user.password_changed_at = now
     user.status = UserStatus.ACTIVE
     if user.activated_at is None:

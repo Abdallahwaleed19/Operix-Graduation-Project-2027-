@@ -110,6 +110,7 @@ export function normalizeRulePayload(payload) {
   if (payload.zone_id) result.zone_id = payload.zone_id;
   else if (payload.department_id) result.department_id = payload.department_id;
   else if (payload.sensor_id) result.sensor_id = payload.sensor_id;
+  else if (payload.clear_scope) result.clear_scope = true;
 
   return result;
 }
@@ -181,6 +182,7 @@ export const ruleService = {
       return { success: true, ...created };
     }
     const payload = normalizeRulePayload(newRule);
+    delete payload.clear_scope;
     return apiClient.post('/rules', payload);
   },
 

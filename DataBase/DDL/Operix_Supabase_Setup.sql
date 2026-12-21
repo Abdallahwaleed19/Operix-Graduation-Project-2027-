@@ -474,7 +474,7 @@ CREATE TABLE IF NOT EXISTS discovered_cameras (
     created_at        timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT fk_discovered_matched_camera
         FOREIGN KEY (factory_id, matched_camera_id)
-        REFERENCES cameras (factory_id, id) ON DELETE SET NULL
+        REFERENCES cameras (factory_id, id) ON DELETE SET NULL (matched_camera_id)
 );
 CREATE INDEX IF NOT EXISTS discovered_cameras_session_idx
     ON discovered_cameras (factory_id, session_id);

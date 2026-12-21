@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 
 from ..core.config import settings
 from ..core.database import SessionLocal, set_tenant_context
-from .deps import get_current_factory_id, get_tenant_db
+from .deps import AuthenticatedUser, get_authenticated_tenant_db, get_current_user_context
 
 logger = logging.getLogger("OperixAIDeps")
 
@@ -66,12 +66,12 @@ def get_reports_storage_path() -> Path:
 # ---------------------------------------------------------------------------
 
 def get_tenant_session_for_ai(
-    db: Session = Depends(get_tenant_db),
-    factory_id: UUID = Depends(get_current_factory_id),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
 ) -> Generator[tuple[Session, UUID], None, None]:
     """
     FastAPI dependency that yields (session, factory_id).
-    The session already has the tenant RLS context set.
+    The session already has the authenticated tenant RLS context set.
 
     AI service endpoints call:
         db, factory_id = Depends(get_tenant_session_for_ai)
@@ -79,7 +79,7 @@ def get_tenant_session_for_ai(
     Session lifecycle is owned by the canonical get_db dependency.
     AI services MUST NOT commit, rollback, or close this session.
     """
-    yield db, factory_id
+    yield db, user.factory_id
 
 
 # ---------------------------------------------------------------------------
@@ -120,6 +120,7 @@ def _require_ai_services_on_path() -> None:
     """
     Guard: raise ImportError with a clear message if the ai-services directory
     has not been added to sys.path (i.e. the app was not started via run.py).
+    Also ensures canonical non-secret AI runtime env vars are synchronized.
     """
     import sys
     import pathlib
@@ -132,21 +133,22 @@ def _require_ai_services_on_path() -> None:
             "Start the app via backend/run.py which adds it, "
             "or set PYTHONPATH to include backend/ai-services."
         )
+    sync_ai_service_env()
 
 
 def get_workforce_analytics_service_dep(
-    db: Session = Depends(get_tenant_db),
-    factory_id: UUID = Depends(get_current_factory_id),
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
 ):
     """
     FastAPI dependency yielding a WorkforceAnalyticsService pre-bound
-    to the active request session and tenant factory_id.
+    to the active request session and authenticated tenant factory_id.
 
     The session is injected; the service must NOT create its own engine.
     """
     _require_ai_services_on_path()
     from integration.phase1_adapter import get_workforce_analytics_service
-    return get_workforce_analytics_service(session=db, factory_id=factory_id)
+    return get_workforce_analytics_service(session=db, factory_id=user.factory_id)
 
 
 def get_llm_assistant_service_dep():
@@ -160,7 +162,7 @@ def get_llm_assistant_service_dep():
 
 
 def get_reports_service_dep(
-    db: Session = Depends(get_tenant_db),
+    db: Session = Depends(get_authenticated_tenant_db),
 ):
     """
     FastAPI dependency yielding a ReportService pre-bound to the canonical
@@ -224,6 +226,12 @@ def sync_ai_service_env() -> None:
     # repeated here for safety when ai_deps is imported standalone in tests)
     if not os.environ.get("DATABASE_URL"):
         os.environ["DATABASE_URL"] = settings.DATABASE_URL
+    if not os.environ.get("APP_ENV"):
+        os.environ["APP_ENV"] = str(settings.APP_ENV)
+    if not os.environ.get("DEFAULT_FACTORY_ID"):
+        os.environ["DEFAULT_FACTORY_ID"] = str(settings.DEFAULT_FACTORY_ID)
+    if not os.environ.get("OPERIX_FACTORY_ID"):
+        os.environ["OPERIX_FACTORY_ID"] = str(settings.DEFAULT_FACTORY_ID)
 
     logger.info(
         "AI service environment synchronised: "

@@ -126,6 +126,9 @@ class EvidenceUploadService:
             if content_type == "video/mp4":
                 if len(file_bytes) < 8 or file_bytes[4:8] != b"ftyp":
                     raise InvalidMimeTypeError("File signature does not match declared video/mp4 format (missing ftyp box).")
+            elif content_type == "image/webp":
+                if not file_bytes.startswith(b"RIFF") or len(file_bytes) < 12 or file_bytes[8:12] != b"WEBP":
+                    raise InvalidMimeTypeError("File signature does not match declared image/webp format (missing RIFF/WEBP header).")
             elif not file_bytes.startswith(expected_magic):
                 raise InvalidMimeTypeError(
                     f"File signature does not match declared MIME type '{content_type}'."

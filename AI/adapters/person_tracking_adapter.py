@@ -4,7 +4,13 @@ from typing import Any, Dict, List
 from AI.inference.base_model import BaseSafetyAdapter
 from AI.inference.detection_schema import BoundingBox, NormalizedDetection
 
-_PERSON_LABELS = {"person", "worker", "intrusion", "restricted_zone_entry"}
+_PERSON_LABELS = {
+    "person": ("person_detected", "low"),
+    "worker": ("person_detected", "low"),
+    "intrusion": ("restricted_zone_entry", "high"),
+    "restricted_zone_entry": ("restricted_zone_entry", "high"),
+    "restricted_zone_exit": ("restricted_zone_exit", "low"),
+}
 
 
 class PersonTrackingAdapter(BaseSafetyAdapter):
@@ -25,10 +31,15 @@ class PersonTrackingAdapter(BaseSafetyAdapter):
         for pred in raw_predictions:
             label = str(pred.get("label", "")).strip().lower()
             conf = float(pred.get("confidence", 0.0))
-            if label not in _PERSON_LABELS or conf < self.min_confidence:
+            meta = dict(pred.get("metadata") or {})
+            is_exit = label == "restricted_zone_exit" or str(meta.get("event_state", "")).strip().lower() == "ended"
+            if label not in _PERSON_LABELS:
                 continue
-            event_type = "restricted_zone_entry" if label in ("intrusion", "restricted_zone_entry") else "person_detected"
-            severity = "high" if event_type == "restricted_zone_entry" else "low"
+            if not is_exit and conf < self.min_confidence:
+                continue
+            event_type, severity = _PERSON_LABELS[label]
+            if is_exit and "event_state" not in meta:
+                meta["event_state"] = "ended"
             raw_box = pred.get("bbox")
             bbox = BoundingBox(*raw_box[:4]) if isinstance(raw_box, (list, tuple)) and len(raw_box) >= 4 else None
             detections.append(
@@ -43,6 +54,7 @@ class PersonTrackingAdapter(BaseSafetyAdapter):
                     model_name=model_name,
                     model_version=model_version,
                     is_mock=is_mock,
+                    metadata=meta,
                 )
             )
         return detections

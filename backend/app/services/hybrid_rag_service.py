@@ -293,20 +293,44 @@ class HybridRAGService:
             me = None
 
         inc_base = select(Incident).where(Incident.factory_id == factory_id)
+        count_stmt = select(Incident.severity, Incident.state, func.count(Incident.id)).where(
+            Incident.factory_id == factory_id
+        )
         if start_dt is not None:
             inc_base = inc_base.where(Incident.opened_at >= start_dt)
+            count_stmt = count_stmt.where(Incident.opened_at >= start_dt)
         if end_dt is not None:
             inc_base = inc_base.where(Incident.opened_at <= end_dt)
+            count_stmt = count_stmt.where(Incident.opened_at <= end_dt)
+
+        grouped_counts = db.execute(count_stmt.group_by(Incident.severity, Incident.state)).all()
+        total_incidents = 0
+        critical_count = 0
+        high_count = 0
+        medium_count = 0
+        low_count = 0
+        open_count = 0
+        ack_count = 0
+        resolved_count = 0
+        for sev, st, cnt in grouped_counts:
+            c = int(cnt)
+            total_incidents += c
+            if sev == SeverityLevel.CRITICAL:
+                critical_count += c
+            elif sev == SeverityLevel.HIGH:
+                high_count += c
+            elif sev == SeverityLevel.MEDIUM:
+                medium_count += c
+            elif sev == SeverityLevel.LOW:
+                low_count += c
+            if st != IncidentState.RESOLVED:
+                open_count += c
+            else:
+                resolved_count += c
+            if st == IncidentState.UNDER_REVIEW:
+                ack_count += c
 
         all_incidents = db.execute(inc_base.order_by(Incident.opened_at.desc()).limit(100)).scalars().all()
-        total_incidents = len(all_incidents)
-        critical_incidents = [i for i in all_incidents if i.severity == SeverityLevel.CRITICAL]
-        high_incidents = [i for i in all_incidents if i.severity == SeverityLevel.HIGH]
-        medium_incidents = [i for i in all_incidents if i.severity == SeverityLevel.MEDIUM]
-        low_incidents = [i for i in all_incidents if i.severity == SeverityLevel.LOW]
-        open_incidents = [i for i in all_incidents if i.state != IncidentState.RESOLVED]
-        ack_incidents = [i for i in all_incidents if i.state == IncidentState.UNDER_REVIEW]
-        resolved_incidents = [i for i in all_incidents if i.state == IncidentState.RESOLVED]
 
         # Comparison with previous month if asked
         compare_prev = any(w in q for w in ("compare", "قارن", "مقارنه", "الشهر اللي فات", "previous month", "last month"))
@@ -382,13 +406,13 @@ class HybridRAGService:
             },
             "window": window_label,
             "total_incidents": total_incidents,
-            "critical_incidents": len(critical_incidents),
-            "high_incidents": len(high_incidents),
-            "medium_incidents": len(medium_incidents),
-            "low_incidents": len(low_incidents),
-            "open_incidents": len(open_incidents),
-            "acknowledged_incidents": len(ack_incidents),
-            "resolved_incidents": len(resolved_incidents),
+            "critical_incidents": critical_count,
+            "high_incidents": high_count,
+            "medium_incidents": medium_count,
+            "low_incidents": low_count,
+            "open_incidents": open_count,
+            "acknowledged_incidents": ack_count,
+            "resolved_incidents": resolved_count,
             "prev_month_incidents": prev_month_count,
             "total_events": total_events,
             "evidence_files_count": int(evidence_count or 0),
@@ -475,7 +499,7 @@ class HybridRAGService:
         # Structured UI KPIs + Chart + Table
         kpis = [
             {"label": "إجمالي الحوادث" if lang == "ar" else "Total Incidents", "value": total_incidents, "tone": "neutral"},
-            {"label": "الحوادث الحرجة" if lang == "ar" else "Critical", "value": len(critical_incidents), "tone": "danger" if critical_incidents else "success"},
+            {"label": "الحوادث الحرجة" if lang == "ar" else "Critical", "value": critical_count, "tone": "danger" if critical_count else "success"},
             {"label": "الكاميرات المتصلة" if lang == "ar" else "Cameras Online", "value": f"{cam_available}/{len(cameras)}", "tone": "success" if cam_unavailable == 0 else "warning"},
             {"label": "قواعد السلامة" if lang == "ar" else "Active Rules", "value": len(rules), "tone": "primary"},
         ]
@@ -1160,4 +1184,118 @@ class HybridRAGService:
             "provider": provider_name,
             "model_name": model_name,
             "is_mock": is_mock,
+        }
+
+    @classmethod
+    def ingest_document(
+        cls,
+        db: Session,
+        *,
+        factory_id: UUID,
+        title: str,
+        content: str,
+        source_type: str = "safety_manual",
+        classification: str = "ordinary",
+        source_ref: Optional[str] = None,
+        chunk_size: int = 800,
+    ) -> Dict[str, Any]:
+        """Chunk and persist a factory safety manual/SOP into ai_documents & ai_document_chunks."""
+        import hashlib
+
+        clean_title = title.strip()
+        clean_content = content.strip()
+        if not clean_title or not clean_content:
+            raise ValueError("Document title and non-empty content are required.")
+
+        norm_class = "sensitive" if classification == "sensitive" else "ordinary"
+        content_hash = hashlib.sha256(clean_content.encode("utf-8")).hexdigest()
+
+        existing = db.execute(
+            select(AIDocument).where(
+                AIDocument.factory_id == factory_id,
+                AIDocument.content_hash == content_hash,
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            chunk_cnt = db.execute(
+                select(func.count()).select_from(AIDocumentChunk).where(AIDocumentChunk.document_id == existing.id)
+            ).scalar_one()
+            return {
+                "document_id": str(existing.id),
+                "title": existing.title,
+                "classification": existing.classification,
+                "chunks_indexed": int(chunk_cnt),
+                "deduplicated": True,
+            }
+
+        doc = AIDocument(
+            factory_id=factory_id,
+            title=clean_title[:200],
+            source_type=source_type[:60],
+            source_ref=source_ref[:200] if source_ref else None,
+            classification=norm_class,
+            language=detect_language(clean_content),
+            content_hash=content_hash,
+        )
+        db.add(doc)
+        db.flush()
+
+        # Paragraph-aware chunking with fallback hard split
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n+", clean_content) if p.strip()]
+        chunks_text: List[str] = []
+        buf = ""
+        for para in paragraphs:
+            if len(para) > chunk_size:
+                if buf:
+                    chunks_text.append(buf)
+                    buf = ""
+                for i in range(0, len(para), chunk_size):
+                    chunks_text.append(para[i : i + chunk_size])
+            elif len(buf) + len(para) + 2 <= chunk_size:
+                buf = f"{buf}\n\n{para}".strip() if buf else para
+            else:
+                if buf:
+                    chunks_text.append(buf)
+                buf = para
+        if buf:
+            chunks_text.append(buf)
+
+        # Compute embeddings only when configured provider matches VECTOR(1536) schema
+        emb_provider = None
+        try:
+            from llm_rag_assistant.providers.embedding_provider import get_embedding_provider
+            candidate = get_embedding_provider()
+            if getattr(candidate, "dimension", 0) == 1536:
+                emb_provider = candidate
+        except Exception:
+            emb_provider = None
+
+        for idx, text_chunk in enumerate(chunks_text):
+            vec: Optional[List[float]] = None
+            if emb_provider is not None:
+                try:
+                    raw_vec = emb_provider.embed_query(text_chunk).tolist()
+                    if len(raw_vec) == 1536:
+                        vec = raw_vec
+                except Exception:
+                    vec = None
+
+            db.add(
+                AIDocumentChunk(
+                    document_id=doc.id,
+                    factory_id=factory_id,
+                    chunk_index=idx,
+                    content=text_chunk,
+                    chunk_metadata={"source_title": doc.title, "source_type": doc.source_type},
+                    embedding=vec,
+                    classification=norm_class,
+                )
+            )
+        db.flush()
+        return {
+            "document_id": str(doc.id),
+            "title": doc.title,
+            "classification": doc.classification,
+            "chunks_indexed": len(chunks_text),
+            "deduplicated": False,
         }

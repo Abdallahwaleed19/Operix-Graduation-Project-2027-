@@ -308,7 +308,7 @@ def fetch_camera_coverage(
     db: Session, factory_id: UUID,
     period_hours: float
 ) -> list[dict]:
-    """Downtime hours per camera from unobserved_gaps."""
+    """Downtime hours per camera from unobserved_gaps clipped to [now - period_hours, now]."""
     rows = db.execute(text("""
         SELECT
             c.id              AS camera_id,
@@ -318,9 +318,13 @@ def fetch_camera_coverage(
             COUNT(ug.id)      AS gap_count,
             COALESCE(
                 ROUND(SUM(
-                    EXTRACT(EPOCH FROM (
-                        COALESCE(ug.ended_at, now()) - ug.started_at
-                    )) / 3600
+                    GREATEST(
+                        0.0,
+                        EXTRACT(EPOCH FROM (
+                            LEAST(COALESCE(ug.ended_at, now()), now())
+                            - GREATEST(ug.started_at, now() - (:period_hours * interval '1 hour'))
+                        )) / 3600.0
+                    )
                 )::numeric, 2),
                 0
             )                  AS total_downtime_hrs
@@ -329,8 +333,9 @@ def fetch_camera_coverage(
                                       AND d.factory_id = c.factory_id
         LEFT JOIN unobserved_gaps ug   ON ug.camera_id  = c.id
                                       AND ug.factory_id = c.factory_id
+                                      AND COALESCE(ug.ended_at, now()) >= (now() - (:period_hours * interval '1 hour'))
         WHERE c.factory_id = :factory_id
         GROUP BY c.id, c.name, d.name, c.is_active
         ORDER BY c.name
-    """), {"factory_id": str(factory_id)}).mappings().all()
+    """), {"factory_id": str(factory_id), "period_hours": float(period_hours)}).mappings().all()
     return [dict(r) for r in rows]

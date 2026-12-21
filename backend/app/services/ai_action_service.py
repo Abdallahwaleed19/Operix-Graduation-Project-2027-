@@ -68,10 +68,11 @@ class AIActionService:
         """
         norm_action_type = action_type.strip().lower()
 
-        # 1. Idempotency Check
-        if idempotency_key and idempotency_key in self._idempotency_cache:
+        # 1. Idempotency Check (tenant-scoped to prevent cross-factory cache leakage)
+        cache_key = f"{factory_id}:{idempotency_key}" if idempotency_key else None
+        if cache_key and cache_key in self._idempotency_cache:
             logger.info(f"Returning cached action execution for key: {idempotency_key}")
-            return self._idempotency_cache[idempotency_key]
+            return self._idempotency_cache[cache_key]
 
         # 2. Role-based authorization guard
         # Viewers are strictly read-only; operators/workers cannot trigger privileged actions.
@@ -84,6 +85,7 @@ class AIActionService:
             "mute_sensor",
             "create_incident",
             "acknowledge_incident",
+            "investigate_incident",
             "resolve_incident",
         )
         if norm_role in ("viewer", "operator", "worker") and norm_action_type in privileged_actions:
@@ -138,6 +140,14 @@ class AIActionService:
 
             elif norm_action_type in ("acknowledge_incident", "investigate_incident"):
                 msg, details = await self._handle_acknowledge_incident(
+                    db=db,
+                    factory_id=factory_id,
+                    user_id=user_id,
+                    parameters=parameters,
+                )
+
+            elif norm_action_type == "resolve_incident":
+                msg, details = await self._handle_resolve_incident(
                     db=db,
                     factory_id=factory_id,
                     user_id=user_id,
@@ -209,8 +219,8 @@ class AIActionService:
             elif broadcast:
                 await self._broadcast_status(factory_id, "ai_action_completed", result)
 
-            if idempotency_key:
-                self._idempotency_cache[idempotency_key] = result
+            if cache_key:
+                self._idempotency_cache[cache_key] = result
 
             return result
 
@@ -333,6 +343,43 @@ class AIActionService:
             "state": incident.state.value,
             "reviewed_by": str(user_id),
             "reviewed_at": incident.reviewed_at.isoformat(),
+        }
+        return msg, details
+
+    async def _handle_resolve_incident(
+        self,
+        db: Session,
+        factory_id: UUID,
+        user_id: UUID,
+        parameters: Dict[str, Any],
+    ) -> tuple[str, Dict[str, Any]]:
+        """Resolve an existing Incident belonging to the tenant factory."""
+        inc_id_raw = parameters.get("incident_id")
+        if not inc_id_raw:
+            raise ValueError("Missing 'incident_id' parameter.")
+
+        inc_id = UUID(str(inc_id_raw))
+        incident = db.get(Incident, inc_id)
+        if incident is None:
+            raise ResourceNotFoundException("incident", f"Incident '{inc_id}' not found.")
+
+        if incident.factory_id != factory_id:
+            raise TenantAccessDeniedException(f"Incident '{inc_id}' does not belong to tenant factory.")
+
+        now = datetime.now(timezone.utc)
+        incident.state = IncidentState.RESOLVED
+        incident.resolved_by = user_id
+        incident.resolved_at = now
+        if parameters.get("resolution_note"):
+            incident.resolution_note = str(parameters["resolution_note"]).strip()
+        db.flush()
+
+        msg = f"Incident {inc_id} resolved successfully."
+        details = {
+            "incident_id": str(inc_id),
+            "state": incident.state.value,
+            "resolved_by": str(user_id),
+            "resolved_at": now.isoformat(),
         }
         return msg, details
 

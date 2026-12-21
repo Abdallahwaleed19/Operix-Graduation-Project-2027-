@@ -6,6 +6,8 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 // Page components
 import FactoryOverviewPage from './pages/dashboard/FactoryOverviewPage';
 import LiveMonitoringPage from './pages/monitoring/LiveMonitoringPage';
+import EventsPage from './pages/events/EventsPage';
+import AlertsPage from './pages/alerts/AlertsPage';
 import IncidentsPage from './pages/incidents/IncidentsPage';
 import WorkforceAnalyticsPage from './pages/analytics/WorkforceAnalyticsPage';
 import ThermalMonitoringPage from './pages/thermal/ThermalMonitoringPage';
@@ -53,6 +55,10 @@ export default function App() {
         {/* 02 & 23: Live Monitoring */}
         <Route path="/monitoring" element={<LiveMonitoringPage />} />
         <Route path="/viewer/monitoring" element={<LiveMonitoringPage />} />
+
+        {/* Events & Alerts */}
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/alerts" element={<AlertsPage />} />
 
         {/* 03 & 24: Incidents */}
         <Route path="/incidents" element={<IncidentsPage />} />

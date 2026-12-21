@@ -285,7 +285,7 @@ class RuleEvaluationService:
         if not event.details or not isinstance(event.details, dict):
             return None
 
-        for key in ("duration_s", "duration_seconds", "duration"):
+        for key in ("duration_s", "duration_seconds", "duration", "fall_duration_s"):
             val = event.details.get(key)
             if val is not None:
                 try:

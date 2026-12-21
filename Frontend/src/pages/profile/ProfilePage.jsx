@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Shield, Building, KeyRound } from 'lucide-react';
 
 export default function ProfilePage() {
-  const { currentUser, role, logout, updateUserProfile, isAdmin } = useAuth();
+  const { currentUser, role, logout, updateUserProfile, isAdmin, isManager, isViewer } = useAuth();
   const { factory } = useData();
   const { t, tStatus, tRole, isArabic } = useLanguage();
   const navigate = useNavigate();
@@ -33,12 +33,18 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(user.name || '');
   const [rolePerms, setRolePerms] = useState([]);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState('');
 
   useEffect(() => {
     setFullName(user.name || '');
   }, [user.name]);
 
   useEffect(() => {
+    if (isViewer) {
+      setRolePerms([]);
+      return;
+    }
     userService
       .getRoles()
       .then((roles) => {
@@ -53,15 +59,29 @@ export default function ProfilePage() {
         }
       })
       .catch(() => {});
-  }, [user.role_code, user.role]);
+  }, [user.role_code, user.role, isViewer]);
 
   const handleSignOut = () => {
     logout();
     navigate('/login');
   };
 
-  const handleSaveProfile = () => {
-    updateUserProfile({ name: fullName.trim() || user.name });
+  const handleSaveProfile = async () => {
+    const nextName = fullName.trim() || user.name;
+    setProfileMsg('');
+    if ((isAdmin || isManager) && user.user_id) {
+      setProfileSaving(true);
+      try {
+        await userService.updateUser(user.user_id, { full_name: nextName });
+      } catch (err) {
+        setProfileMsg(err.message || 'Failed to save profile to server.');
+        setProfileSaving(false);
+        return;
+      } finally {
+        setProfileSaving(false);
+      }
+    }
+    updateUserProfile({ name: nextName, full_name: nextName });
     setIsEditing(false);
   };
 
@@ -212,13 +232,21 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              {profileMsg && (
+                <div className="inline-feedback-banner error" style={{ marginTop: '0.75rem' }}>
+                  <span>{profileMsg}</span>
+                </div>
+              )}
+
               {isEditing && (
                 <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    {isArabic ? 'يحدث الاسم الظاهر للجلسة الحالية.' : 'Updates local session display name.'}
+                    {(isAdmin || isManager)
+                      ? (isArabic ? 'يحفظ الاسم في حسابك بالخادم.' : 'Persists display name to backend user account.')
+                      : (isArabic ? 'يحدث الاسم الظاهر للجلسة الحالية.' : 'Updates local session display name.')}
                   </span>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveProfile}>
-                    {t('profile.saveName')}
+                  <button type="button" className="btn btn-primary btn-sm" disabled={profileSaving} onClick={handleSaveProfile}>
+                    {profileSaving ? t('common.saving') : t('profile.saveName')}
                   </button>
                 </div>
               )}

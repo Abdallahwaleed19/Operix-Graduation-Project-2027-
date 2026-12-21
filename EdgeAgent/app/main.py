@@ -1,6 +1,7 @@
 """OptiWork Edge Agent main daemon loop."""
 import json
 import signal
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -17,12 +18,14 @@ from EdgeAgent.streaming.stream_manager import StreamManager
 
 logger = get_logger()
 _RUNNING = True
+_STOP_EVENT = threading.Event()
 
 
 def _handle_stop(signum, frame) -> None:
     global _RUNNING
     logger.info("Received shutdown signal (%s). Stopping Edge Agent...", signum)
     _RUNNING = False
+    _STOP_EVENT.set()
 
 
 def run_once(
@@ -59,7 +62,8 @@ def run_once(
 
     if stream_manager is not None:
         desired = client.get_desired_streams()
-        stream_manager.sync_streams(desired)
+        if desired is not None:
+            stream_manager.sync_streams(desired)
 
 
 def _post_public_json(url: str, payload: dict) -> dict:
@@ -95,7 +99,9 @@ def auto_pair(cfg: EdgeAgentConfig) -> EdgeAgentConfig:
     logger.info("============================================================")
 
     while _RUNNING:
-        time.sleep(3.0)
+        _STOP_EVENT.wait(timeout=3.0)
+        if not _RUNNING:
+            break
         try:
             poll_res = _post_public_json(
                 poll_url,
@@ -115,6 +121,9 @@ def auto_pair(cfg: EdgeAgentConfig) -> EdgeAgentConfig:
 
 
 def main() -> None:
+    global _RUNNING
+    _RUNNING = True
+    _STOP_EVENT.clear()
     signal.signal(signal.SIGINT, _handle_stop)
     signal.signal(signal.SIGTERM, _handle_stop)
 
@@ -129,15 +138,78 @@ def main() -> None:
         agent_id=cfg.agent_id,
         agent_key=cfg.agent_key,
         max_offline_queue=cfg.max_offline_queue,
+        queue_db_path=cfg.offline_queue_db,
+        verify_tls=cfg.verify_tls,
     )
-    stream_manager = StreamManager(backend_client=client)
-    logger.info("OptiWork Edge Agent started (backend=%s, agent_id=%s)", cfg.backend_url, cfg.agent_id)
+    ai_worker = None
+    event_dispatcher = None
+    if cfg.ai_enabled:
+        from AI.inference.model_config import ModelConfig
+        from EdgeAgent.communication.event_dispatcher import AsyncEventDispatcher
+        from EdgeAgent.cv.ai_worker import EdgeAIWorker
+
+        event_dispatcher = AsyncEventDispatcher(client=client)
+        event_dispatcher.start()
+
+        ai_configs = [
+            ModelConfig(
+                model_id="ppe_v1",
+                task="ppe",
+                provider="ultralytics",
+                weights_path=cfg.ai_ppe_weights,
+                confidence_threshold=0.35,
+                device=cfg.ai_device,
+                target_fps=cfg.ai_ppe_fps,
+                extra={"conf": 0.25, "iou": 0.5, "imgsz": 640},
+            ),
+            ModelConfig(
+                model_id="fall_v1",
+                task="fall",
+                provider="fall_detection",
+                weights_path=cfg.ai_fall_weights,
+                confidence_threshold=0.5,
+                device=cfg.ai_device,
+                target_fps=cfg.ai_fall_fps,
+                extra={"conf": 0.25, "imgsz": 640},
+            ),
+        ]
+        def _deliver_ai_events(cam_id: str, evs: list) -> None:
+            logger.info(
+                "AI events generated for camera=%s count=%d types=%s",
+                cam_id,
+                len(evs),
+                [e.get("event_type") for e in evs],
+            )
+            event_dispatcher.enqueue_events(evs)
+
+        ai_worker = EdgeAIWorker(
+            model_configs=ai_configs,
+            on_events=_deliver_ai_events,
+        )
+        ai_worker.start()
+
+    stream_manager = StreamManager(
+        backend_client=client,
+        on_frame=ai_worker.enqueue_frame if ai_worker is not None else None,
+        on_stream_reset=ai_worker.reset_camera if ai_worker is not None else None,
+        ai_fps=cfg.ai_fps,
+        ai_width=cfg.ai_width,
+        ai_height=cfg.ai_height,
+    )
+    logger.info("OptiWork Edge Agent started (backend=%s, agent_id=%s, ai_enabled=%s)", cfg.backend_url, cfg.agent_id, cfg.ai_enabled)
     try:
         while _RUNNING:
             run_once(cfg, client, stream_manager=stream_manager)
-            time.sleep(cfg.heartbeat_interval_s)
+            _STOP_EVENT.wait(timeout=cfg.heartbeat_interval_s)
     finally:
         stream_manager.stop_all()
+        if ai_worker is not None:
+            ai_worker.stop()
+        if event_dispatcher is not None:
+            event_dispatcher.stop()
+        else:
+            client.flush_queue(force=True)
+        client.close()
 
 
 if __name__ == "__main__":

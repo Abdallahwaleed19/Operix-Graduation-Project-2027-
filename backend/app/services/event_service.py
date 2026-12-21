@@ -3,20 +3,27 @@ app/services/event_service.py
 Service layer handling CV event validation, coordinate normalization,
 idempotent PostgreSQL persistence, and real-time WebSocket distribution.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import desc, exists, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from ..core.database import set_tenant_context
 from ..core.logging import logger
 from ..core.websocket import ws_manager
-from ..models.enums import EventType
-from ..models.incidents import Event
+from ..models.enums import (
+    AlertStatus,
+    DeliveryStatus,
+    EventType,
+    IncidentState,
+    SeverityLevel,
+)
+from ..models.incidents import Alert, AlertDelivery, Event, Incident, NotificationTarget
 from ..schemas.events import (
     CV_TO_DB_EVENT_TYPE,
     CVEventIngest,
@@ -24,7 +31,17 @@ from ..schemas.events import (
     EventBatchIngestResponse,
     EventIngestResponse,
 )
+from ..schemas.incidents import IncidentCreate
+from .incident_service import IncidentService
 from .rule_evaluation_service import RuleEvaluationResult, RuleEvaluationService
+
+_SEVERITY_RANK: Dict[SeverityLevel, int] = {
+    SeverityLevel.LOW: 1,
+    SeverityLevel.MEDIUM: 2,
+    SeverityLevel.HIGH: 3,
+    SeverityLevel.CRITICAL: 4,
+}
+_INCIDENT_DEDUP_WINDOW_S = 60
 
 
 def normalize_coordinates(
@@ -106,13 +123,20 @@ class EventService:
 
         persisted = False
         primary_rule_id: Optional[uuid.UUID] = None
+        linked_incident_id: Optional[uuid.UUID] = None
         matched_count = 0
         should_notify = False
         persisted_event: Optional[Event] = None
+        staged_ws_payloads: List[Dict[str, Any]] = []
 
-        # 4. Database-level atomic idempotency & persistence
+        # 4. Database-level atomic idempotency, rule evaluation, and incident/alert lifecycle
+        # All DB reads/writes stay in ONE transaction so PostgreSQL transaction-local
+        # RLS context (app.factory_id) remains active across insert, rule evaluation,
+        # incident creation, and alert generation.
         if db is not None:
             try:
+                set_tenant_context(db, factory_id=factory_id)
+
                 bind = db.get_bind()
                 dialect_name = bind.dialect.name if bind is not None else "postgresql"
                 insert_fn = pg_insert if dialect_name == "postgresql" else sqlite_insert
@@ -134,24 +158,24 @@ class EventService:
                         details=details_payload,
                     )
                     .on_conflict_do_nothing(index_elements=["id"])
+                    .returning(Event.id)
                 )
                 result = db.execute(insert_stmt)
-                db.commit()
-
+                inserted_id = result.scalar_one_or_none()
                 rowcount = getattr(result, "rowcount", 1)
-                if rowcount == 0:
+                db.flush()
+
+                if inserted_id is None or rowcount == 0:
                     # Idempotent duplicate: existing record was not overwritten
                     logger.info(f"Duplicate event {event_in.event_id} ignored via database-level idempotency.")
                     existing_rule_id = None
-                    try:
-                        existing = db.get(Event, event_in.event_id)
-                        raw_rid = getattr(existing, "rule_id", None)
-                        if isinstance(raw_rid, uuid.UUID):
-                            existing_rule_id = raw_rid
-                        elif isinstance(raw_rid, str):
-                            existing_rule_id = uuid.UUID(raw_rid)
-                    except Exception:
-                        existing_rule_id = None
+                    existing = db.get(Event, event_in.event_id)
+                    raw_rid = getattr(existing, "rule_id", None)
+                    if isinstance(raw_rid, uuid.UUID):
+                        existing_rule_id = raw_rid
+                    elif isinstance(raw_rid, str):
+                        existing_rule_id = uuid.UUID(raw_rid)
+                    db.commit()
 
                     return EventIngestResponse(
                         event_id=event_in.event_id,
@@ -167,33 +191,50 @@ class EventService:
                 persisted = True
                 logger.info(f"Persisted event {event_in.event_id} [{db_event_type.value}] for factory {factory_id}")
 
-                # 4b. Deterministic Safety Rule Evaluation on newly persisted event
+                # 4b. Deterministic Safety Rule Evaluation in the same RLS-scoped transaction
                 persisted_event = db.get(Event, event_in.event_id)
-                if persisted_event is not None:
-                    try:
-                        eval_res = RuleEvaluationService.evaluate_event(
+                if persisted_event is None:
+                    raise RuntimeError(
+                        f"Persisted event {event_in.event_id} not visible in factory {factory_id} transaction (RLS context missing or mismatch)."
+                    )
+
+                eval_res = RuleEvaluationService.evaluate_event(
+                    db=db,
+                    factory_id=factory_id,
+                    event=persisted_event,
+                )
+                matched_count = len(eval_res.matched_rule_ids)
+                should_notify = any(m.notify for m in eval_res.matches)
+                primary_rule_id = persisted_event.rule_id
+
+                # 4c. Incident & Alert Lifecycle when rules match OR when closing an active Fall on 'ended'
+                if matched_count > 0 or (
+                    event_in.event_state == "ended" and db_event_type == EventType.FALL
+                ):
+                    staged_ws_payloads.extend(
+                        EventService._process_matched_rule_lifecycle(
                             db=db,
                             factory_id=factory_id,
-                            event=persisted_event,
+                            persisted_event=persisted_event,
+                            event_state=event_in.event_state,
+                            eval_res=eval_res,
+                            should_notify=should_notify,
                         )
-                        matched_count = len(eval_res.matched_rule_ids)
-                        should_notify = any(m.notify for m in eval_res.matches)
-                        primary_rule_id = persisted_event.rule_id
+                    )
 
-                        details_payload["rule_evaluation"] = {
-                            "status": eval_res.evaluation_status,
-                            "evaluated_count": len(eval_res.evaluated_rule_ids),
-                            "matched_count": matched_count,
-                            "matched_rule_ids": [str(rid) for rid in eval_res.matched_rule_ids],
-                            "highest_severity": eval_res.matched_highest_severity.value if eval_res.matched_highest_severity else None,
-                            "should_notify": should_notify,
-                            "primary_rule_id": str(primary_rule_id) if primary_rule_id else None,
-                            "incident_id": str(persisted_event.incident_id) if persisted_event.incident_id else None,
-                        }
-                        persisted_event.details = dict(details_payload)
-                        db.commit()
-                    except Exception as eval_err:
-                        logger.warning(f"Non-fatal error during rule evaluation for {event_in.event_id}: {eval_err}")
+                linked_incident_id = persisted_event.incident_id
+                details_payload["rule_evaluation"] = {
+                    "status": eval_res.evaluation_status,
+                    "evaluated_count": len(eval_res.evaluated_rule_ids),
+                    "matched_count": matched_count,
+                    "matched_rule_ids": [str(rid) for rid in eval_res.matched_rule_ids],
+                    "highest_severity": eval_res.matched_highest_severity.value if eval_res.matched_highest_severity else None,
+                    "should_notify": should_notify,
+                    "primary_rule_id": str(primary_rule_id) if primary_rule_id else None,
+                    "incident_id": str(linked_incident_id) if linked_incident_id else None,
+                }
+                persisted_event.details = dict(details_payload)
+                db.commit()
             except (OperationalError, InterfaceError) as db_conn_err:
                 db.rollback()
                 logger.warning(
@@ -205,8 +246,12 @@ class EventService:
                 db.rollback()
                 logger.error(f"Database error during event persistence for {event_in.event_id}: {exc}")
                 raise
+            except Exception as exc:
+                db.rollback()
+                logger.error(f"Event lifecycle failure for {event_in.event_id}: {exc}")
+                raise
 
-        # 5. Broadcast to factory-specific WebSocket room in real time
+        # 5. Broadcast to factory-specific WebSocket room in real time (post-commit)
         broadcast_sent = False
         if broadcast:
             ws_packet = {
@@ -223,7 +268,7 @@ class EventService:
                     "track_id": event_in.track_id,
                     "bbox_normalized": [bbox_x, bbox_y, bbox_w, bbox_h] if bbox_x is not None else None,
                     "rule_id": str(primary_rule_id) if primary_rule_id else None,
-                    "incident_id": str(persisted_event.incident_id) if (persisted_event and persisted_event.incident_id) else None,
+                    "incident_id": str(linked_incident_id) if linked_incident_id else None,
                     "should_notify": should_notify,
                     "details": details_payload,
                 },
@@ -231,6 +276,8 @@ class EventService:
             }
             client_count = await ws_manager.broadcast_to_factory(factory_id, ws_packet)
             broadcast_sent = client_count > 0
+            for extra_ws in staged_ws_payloads:
+                await ws_manager.broadcast_to_factory(factory_id, extra_ws)
 
         return EventIngestResponse(
             event_id=event_in.event_id,
@@ -242,6 +289,159 @@ class EventService:
             matched_rules_count=matched_count,
             should_notify=should_notify,
         )
+
+    @staticmethod
+    def _process_matched_rule_lifecycle(
+        db: Session,
+        factory_id: uuid.UUID,
+        persisted_event: Event,
+        event_state: str,
+        eval_res: RuleEvaluationResult,
+        should_notify: bool,
+    ) -> List[Dict[str, Any]]:
+        """
+        Execute Incident creation/linking, Alert generation, and AlertDelivery queuing
+        inside the caller's active RLS-scoped transaction when SafetyRules match.
+        """
+        staged_ws: List[Dict[str, Any]] = []
+        highest_severity = eval_res.matched_highest_severity or SeverityLevel.MEDIUM
+
+        def _as_utc(dt: datetime) -> datetime:
+            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+        # 1. Locate open incident for the same factory + event_type (+ camera when present)
+        open_stmt = (
+            select(Incident)
+            .where(
+                Incident.factory_id == factory_id,
+                Incident.incident_type == persisted_event.event_type,
+                Incident.state != IncidentState.RESOLVED,
+            )
+            .order_by(desc(Incident.last_event_at))
+        )
+        if persisted_event.camera_id is not None:
+            open_stmt = open_stmt.where(
+                exists(
+                    select(Event.id).where(
+                        Event.factory_id == factory_id,
+                        Event.incident_id == Incident.id,
+                        Event.camera_id == persisted_event.camera_id,
+                    )
+                )
+            )
+        existing_incident = db.execute(open_stmt).scalars().first()
+
+        # 2. Fall / ongoing / ended lifecycle handling
+        if event_state == "ended":
+            if existing_incident is not None:
+                persisted_event.incident_id = existing_incident.id
+                if _as_utc(persisted_event.detected_at) > _as_utc(existing_incident.last_event_at):
+                    existing_incident.last_event_at = persisted_event.detected_at
+                if persisted_event.event_type == EventType.FALL:
+                    existing_incident.state = IncidentState.RESOLVED
+                    if existing_incident.resolved_at is None:
+                        existing_incident.resolved_at = persisted_event.detected_at
+                    staged_ws.append(
+                        {
+                            "type": "incident_updated",
+                            "factory_id": str(factory_id),
+                            "incident_id": str(existing_incident.id),
+                            "incident_type": existing_incident.incident_type.value,
+                            "severity": existing_incident.severity.value,
+                            "state": existing_incident.state.value,
+                            "timestamp": persisted_event.detected_at.isoformat(),
+                        }
+                    )
+                db.flush()
+            return staged_ws
+
+        if existing_incident is not None:
+            cutoff = _as_utc(persisted_event.detected_at) - timedelta(seconds=_INCIDENT_DEDUP_WINDOW_S)
+            if event_state == "ongoing" or _as_utc(existing_incident.last_event_at) >= cutoff:
+                persisted_event.incident_id = existing_incident.id
+                if _as_utc(persisted_event.detected_at) > _as_utc(existing_incident.last_event_at):
+                    existing_incident.last_event_at = persisted_event.detected_at
+                if _SEVERITY_RANK.get(highest_severity, 0) > _SEVERITY_RANK.get(existing_incident.severity, 0):
+                    existing_incident.severity = highest_severity
+                db.flush()
+                return staged_ws
+
+        # 3. Create new Incident via IncidentService (same transaction, no extra commit)
+        incident, incident_ws_payload = IncidentService.create_incident(
+            db=db,
+            factory_id=factory_id,
+            incident_in=IncidentCreate(
+                incident_type=persisted_event.event_type,
+                severity=highest_severity,
+            ),
+        )
+        incident.opened_at = persisted_event.detected_at
+        incident.last_event_at = persisted_event.detected_at
+        persisted_event.incident_id = incident.id
+        db.flush()
+        staged_ws.append(incident_ws_payload)
+
+        # 4. Generate Alert & AlertDelivery records when matched rules require notification
+        if should_notify:
+            alert = Alert(
+                factory_id=factory_id,
+                incident_id=incident.id,
+                severity=highest_severity,
+                message=(
+                    f"{persisted_event.event_type.value} detected"
+                    f" (severity={highest_severity.value})"
+                ),
+                status=AlertStatus.PENDING,
+            )
+            db.add(alert)
+            db.flush()
+
+            targets = (
+                db.execute(
+                    select(NotificationTarget).where(
+                        NotificationTarget.factory_id == factory_id,
+                        NotificationTarget.is_enabled.is_(True),
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            queued_deliveries = 0
+            for target in targets:
+                if _SEVERITY_RANK.get(target.min_severity, 0) <= _SEVERITY_RANK.get(highest_severity, 0):
+                    db.add(
+                        AlertDelivery(
+                            factory_id=factory_id,
+                            alert_id=alert.id,
+                            target_id=target.id,
+                            channel=target.channel,
+                            status=DeliveryStatus.QUEUED,
+                        )
+                    )
+                    queued_deliveries += 1
+            if queued_deliveries > 0:
+                incident.state = IncidentState.ALERT_PENDING
+            db.flush()
+
+            staged_ws.append(
+                {
+                    "type": "alert_created",
+                    "factory_id": str(factory_id),
+                    "data": {
+                        "alert_id": str(alert.id),
+                        "incident_id": str(incident.id),
+                        "event_id": str(persisted_event.id),
+                        "camera_id": str(persisted_event.camera_id) if persisted_event.camera_id else None,
+                        "severity": alert.severity.value,
+                        "message": alert.message,
+                        "status": alert.status.value,
+                        "deliveries_queued": queued_deliveries,
+                    },
+                    "sent_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+
+        return staged_ws
 
     @staticmethod
     async def ingest_batch(

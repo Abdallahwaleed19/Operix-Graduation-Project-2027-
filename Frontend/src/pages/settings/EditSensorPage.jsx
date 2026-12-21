@@ -11,10 +11,14 @@ export default function EditSensorPage() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
-  const { sensors, addSensor, updateSensor, toggleSensor } = useData();
+  const { sensors, addSensor, updateSensor, toggleSensor, isLoading } = useData();
   const { t, isArabic } = useLanguage();
 
-  const existingSensor = !isNew ? sensors.find((s) => String(s.id) === String(id)) : null;
+  const [fetchedSensor, setFetchedSensor] = useState(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
+
+  const storeSensor = !isNew ? sensors.find((s) => String(s.id) === String(id)) : null;
+  const existingSensor = storeSensor || fetchedSensor;
 
   const [name, setName] = useState(existingSensor?.name || '');
   const [sensorType, setSensorType] = useState(existingSensor?.sensor_type || 'temperature');
@@ -25,6 +29,24 @@ export default function EditSensorPage() {
   const [latestReading, setLatestReading] = useState(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (isNew || storeSensor || isLoading || !id) return undefined;
+    let mounted = true;
+    setLookupLoading(true);
+    sensorService
+      .getSensorById(id)
+      .then((sen) => {
+        if (mounted && sen) setFetchedSensor(sen);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLookupLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isNew, id, storeSensor, isLoading]);
 
   useEffect(() => {
     if (existingSensor) {
@@ -48,6 +70,7 @@ export default function EditSensorPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!isNew && !existingSensor) return;
     setErrorMsg('');
     setSaving(true);
     try {
@@ -83,7 +106,20 @@ export default function EditSensorPage() {
     }
   };
 
-  if (!isNew && !existingSensor && sensors.length > 0) {
+  if (!isNew && !existingSensor && (isLoading || lookupLoading)) {
+    return (
+      <>
+        <Navbar title="Loading Sensor..." backTo="/settings/sensors" backLabel="Back to Sensors" />
+        <div className="page-container">
+          <div className="operix-card empty-state-box">
+            <span>Loading sensor configuration...</span>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!isNew && !existingSensor) {
     return (
       <>
         <Navbar title="Sensor Not Found" backTo="/settings/sensors" backLabel="Back to Sensors" />

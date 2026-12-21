@@ -11,7 +11,7 @@ import { API_CONFIG } from '../../services/apiClient';
 export default function Navbar({ title, subtitle, breadcrumb, rightActions, backTo, backLabel }) {
   const { isDark, toggleTheme } = useTheme();
   const { isArabic, toggleLanguage, t, tStatus, tSeverity } = useLanguage();
-  const { incidents, factory } = useData();
+  const { incidents, factory, unreadAlertsCount } = useData();
   const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,6 +39,7 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
   const openIncidents = (incidents || []).filter(
     (inc) => String(inc.status || '').toLowerCase() !== 'resolved'
   );
+  const badgeCount = unreadAlertsCount > 0 ? unreadAlertsCount : openIncidents.length;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -116,9 +117,9 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
             style={{ position: 'relative' }}
           >
             <Bell size={17} />
-            {openIncidents.length > 0 && (
-              <span className="header-notif-badge" aria-label={t('header.openCount', { n: openIncidents.length })}>
-                {openIncidents.length > 9 ? '9+' : openIncidents.length}
+            {badgeCount > 0 && (
+              <span className="header-notif-badge" aria-label={t('header.openCount', { n: badgeCount })}>
+                {badgeCount > 9 ? '9+' : badgeCount}
               </span>
             )}
           </button>
@@ -128,7 +129,9 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
               <div className="header-dropdown-header">
                 <span style={{ fontWeight: 700, fontSize: '13px' }}>{t('header.activeAlerts')}</span>
                 <span className="status-pill neutral" style={{ fontSize: '11px', padding: '2px 8px' }}>
-                  {t('header.openCount', { n: openIncidents.length })}
+                  {unreadAlertsCount > 0
+                    ? (isArabic ? `${unreadAlertsCount} غير مقروء` : `${unreadAlertsCount} unread`)
+                    : t('header.openCount', { n: openIncidents.length })}
                 </span>
               </div>
 
@@ -166,7 +169,18 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
                 )}
               </div>
 
-              <div className="header-dropdown-footer">
+              <div className="header-dropdown-footer" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    setAlertsOpen(false);
+                    navigate('/alerts');
+                  }}
+                >
+                  {isArabic ? `مركز التنبيهات (${unreadAlertsCount})` : `Alert Center (${unreadAlertsCount} unread)`}
+                </button>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"

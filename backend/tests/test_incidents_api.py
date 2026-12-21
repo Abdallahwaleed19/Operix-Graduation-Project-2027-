@@ -17,6 +17,7 @@ from sqlalchemy.pool import StaticPool
 from app.api.deps import AuthenticatedUser, get_current_user_context
 from app.core.database import get_db
 from app.main import create_application
+from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.enums import EventType, FactoryStatus, IncidentState, SeverityLevel, UserStatus
 from app.models.incidents import Incident
@@ -38,6 +39,7 @@ def incidents_env():
             User.__table__,
             FactoryMembership.__table__,
             Incident.__table__,
+            AuditLog.__table__,
         ],
     )
     TestingSession = sessionmaker(bind=engine, autocommit=False, autoflush=False)

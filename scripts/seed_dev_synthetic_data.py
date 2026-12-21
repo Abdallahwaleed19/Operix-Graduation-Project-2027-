@@ -3,7 +3,7 @@ scripts/seed_dev_synthetic_data.py
 Idempotent development-only synthetic dataset seeder for Operix AI/RAG testing.
 
 SAFETY GUARANTEES:
-  - REFUSES to run against Neon production (`ep-twilight-tree-bgf00wrn`) or APP_ENV=production.
+  - REFUSES to run against production cloud hosts (Supabase / legacy Neon) or APP_ENV=production.
   - NEVER modifies the `users` table or generates passwords/tokens/API keys.
   - Supports --dry-run and --cleanup (removes only seed-tagged records).
 """
@@ -44,7 +44,7 @@ from app.models.incidents import Alert, AlertDelivery, Event, EvidenceFile, Inci
 from app.models.operational import Camera, Department, MonitoringZone, SafetyRule, Sensor, UnobservedGap
 from app.models.tenant import Factory
 
-PROD_HOST_FINGERPRINT = "ep-twilight-tree-bgf00wrn"
+PROD_HOST_MARKERS = ("ep-twilight-tree-bgf00wrn", "supabase.co", "supabase.com")
 SEED_TAG = "seed-dev-v1"
 DEFAULT_FACTORY_ID = uuid.UUID("aaaaaaaa-0001-0001-0001-000000000001")
 
@@ -58,8 +58,9 @@ def verify_non_production_target(db_url: str) -> None:
         raise RuntimeError("DEV_DATABASE_URL is not set. Refusing to run without explicit dev target.")
     if os.getenv("APP_ENV", "").lower() == "production":
         raise RuntimeError("APP_ENV=production detected. Refusing to seed production.")
-    if PROD_HOST_FINGERPRINT in db_url:
-        raise RuntimeError("Production Neon host detected in database URL. Refusing to seed production.")
+    lowered = db_url.lower()
+    if any(marker in lowered for marker in PROD_HOST_MARKERS):
+        raise RuntimeError("Production cloud host detected in database URL. Refusing to seed production.")
 
 
 def run_seed(db_url: str, *, dry_run: bool = False, cleanup: bool = False) -> Dict[str, int]:

@@ -111,6 +111,9 @@ def get_current_user_context(
 
     target_factory_id = token_factory_id or header_factory_id or settings.DEFAULT_FACTORY_ID
 
+    # Establish RLS context for membership check under FORCE ROW LEVEL SECURITY
+    set_tenant_context(db, factory_id=target_factory_id, user_id=user_id)
+
     # Validate actual user membership against canonical database models
     if not (settings.ALLOW_TEST_AUTH_FALLBACK and settings.APP_ENV != "production"):
         verify_user_factory_membership(db, user_id=user_id, factory_id=target_factory_id)
@@ -248,14 +251,18 @@ def require_edge_agent_auth(
 
 
 def get_tenant_db(
+    user: AuthenticatedUser = Depends(get_current_user_context),
     db: Session = Depends(get_db),
-    factory_id: UUID = Depends(get_current_factory_id),
 ) -> Generator[Session, None, None]:
     """
-    Yields an active DB session with Row-Level Security (RLS) tenant context set.
+    Yields an active DB session with Row-Level Security (RLS) tenant context bound
+    to the verified authenticated user's factory_id and user_id.
     """
-    set_tenant_context(db, factory_id=factory_id)
+    set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
     try:
         yield db
     finally:
         pass
+
+
+get_authenticated_tenant_db = get_tenant_db

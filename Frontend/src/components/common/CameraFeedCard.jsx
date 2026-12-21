@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import WebRTCPlayer from './WebRTCPlayer';
 import { useLanguage } from '../../context/LanguageContext';
+import { mapNormalizedBboxToViewport } from '../../utils/detectionGeometry';
 
 const _STATE_LABEL_EN = {
   live: 'LIVE',
@@ -34,6 +35,25 @@ export default function CameraFeedCard({
 }) {
   const { isArabic } = useLanguage();
   const [streamState, setStreamState] = useState(isActive && isLive ? 'connecting' : 'offline');
+  const [containerSize, setContainerSize] = useState(null);
+  const [videoSize, setVideoSize] = useState(null);
+  const viewportRef = useRef(null);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setContainerSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const labels = isArabic ? _STATE_LABEL_AR : _STATE_LABEL_EN;
   const badgeText = cameraUuid
     ? (labels[streamState] || labels.connecting)
@@ -68,6 +88,7 @@ export default function CameraFeedCard({
       </div>
 
       <div
+        ref={viewportRef}
         className={`camera-feed-viewport ${isThermal ? 'thermal-viewport' : ''}`}
         style={{ height: `${height}px`, opacity: isLive ? 1 : 0.68 }}
       >
@@ -77,7 +98,12 @@ export default function CameraFeedCard({
         <span className="camera-hud-corner br" aria-hidden="true" />
         {isLive && <div className="camera-hud-scan" aria-hidden="true" />}
         {cameraUuid && !isThermal && (
-          <WebRTCPlayer cameraId={cameraUuid} isActive={Boolean(isActive)} onStateChange={setStreamState} />
+          <WebRTCPlayer
+            cameraId={cameraUuid}
+            isActive={Boolean(isActive && isLive)}
+            onStateChange={setStreamState}
+            onVideoDimensions={setVideoSize}
+          />
         )}
         {!isThermal ? (
           <>
@@ -94,23 +120,32 @@ export default function CameraFeedCard({
               <line x1="0" y1="40" x2="400" y2="40" />
             </svg>
 
-            {detections.map((d, i) => (
-              <div
-                key={i}
-                className={`detection-box ${d.type || 'danger'}`}
-                style={{
-                  left: d.left || '20%',
-                  top: d.top || '30%',
-                  width: d.width || '100px',
-                  height: d.height || '110px',
-                  zIndex: 2
-                }}
-              >
-                <span className={`detection-tag ${d.type || 'danger'}`}>
-                  {d.label}
-                </span>
-              </div>
-            ))}
+            {detections.map((d, i) => {
+              const coords =
+                d.bbox_x != null
+                  ? mapNormalizedBboxToViewport(d, containerSize, videoSize, 'cover')
+                  : d.left && d.top && d.width && d.height
+                    ? { left: d.left, top: d.top, width: d.width, height: d.height }
+                    : null;
+              if (!coords) return null;
+              return (
+                <div
+                  key={d.id || i}
+                  className={`detection-box ${d.type || 'danger'}`}
+                  style={{
+                    left: coords.left,
+                    top: coords.top,
+                    width: coords.width,
+                    height: coords.height,
+                    zIndex: 2
+                  }}
+                >
+                  <span className={`detection-tag ${d.type || 'danger'}`}>
+                    {d.label}
+                  </span>
+                </div>
+              );
+            })}
           </>
         ) : (
           <>

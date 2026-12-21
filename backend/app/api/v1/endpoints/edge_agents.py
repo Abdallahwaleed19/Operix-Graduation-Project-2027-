@@ -2,17 +2,23 @@
 app/api/v1/endpoints/edge_agents.py
 REST API endpoints for OptiWork Edge Agents and Smart Camera Discovery.
 """
-from typing import Optional
+from collections import defaultdict, deque
+import threading
+import time
+from typing import Deque, Dict, Optional
 from urllib.parse import parse_qs
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ....core.database import get_db, set_tenant_context
 from ....core.security import AuthorizationException
 from ....models.edge import EdgeAgent
+from ....models.operational import Camera
 from ....schemas.common import APIResponse, APIResponseMeta
+from ....schemas.events import CVEventIngest, EventIngestResponse
 from ....schemas.edge import (
     AgentCameraStatusReportRequest,
     AgentStreamStatusReportRequest,
@@ -41,6 +47,7 @@ from ....schemas.edge import (
     MediaMTXAuthRequest,
 )
 from ....services.discovery_service import DiscoveryService
+from ....services.event_service import EventService
 from ....services.stream_service import StreamService, stream_status_tracker
 from ...deps import AuthenticatedUser, get_current_user_context, require_edge_agent_auth
 
@@ -465,6 +472,79 @@ def report_stream_statuses(
         status="success",
         data={"updated_count": len(req.items)},
         meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+_EDGE_EVENT_RATE_LOCK = threading.Lock()
+_EDGE_EVENT_TIMESTAMPS: Dict[uuid.UUID, Deque[float]] = defaultdict(deque)
+EDGE_EVENT_RATE_LIMIT = 120
+EDGE_EVENT_RATE_WINDOW_S = 60.0
+
+
+def _check_edge_event_rate_limit(agent_id: uuid.UUID) -> None:
+    now = time.monotonic()
+    with _EDGE_EVENT_RATE_LOCK:
+        q = _EDGE_EVENT_TIMESTAMPS[agent_id]
+        while q and (now - q[0]) > EDGE_EVENT_RATE_WINDOW_S:
+            q.popleft()
+        if len(q) >= EDGE_EVENT_RATE_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Edge agent event ingestion rate limit exceeded.",
+                headers={"Retry-After": "10"},
+            )
+        q.append(now)
+
+
+@router.post(
+    "/agent/events",
+    response_model=APIResponse[EventIngestResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Ingest CV Safety Event from Authenticated Edge Agent",
+)
+async def ingest_edge_agent_event(
+    event_in: CVEventIngest,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[EventIngestResponse]:
+    _check_edge_event_rate_limit(agent.id)
+
+    try:
+        camera_uuid = uuid.UUID(event_in.camera_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="camera_id must be a valid UUID.",
+        ) from exc
+
+    camera = db.execute(
+        select(Camera).where(
+            Camera.id == camera_uuid,
+            Camera.factory_id == agent.factory_id,
+        )
+    ).scalar_one_or_none()
+    if camera is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Camera is not authorized for this Edge Agent's factory.",
+        )
+    if not camera.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Camera is disabled.",
+        )
+
+    agent_factory_id = agent.factory_id
+    result = await EventService.ingest_event(
+        event_in=event_in,
+        factory_id=agent_factory_id,
+        db=db,
+        broadcast=True,
+    )
+    return APIResponse[EventIngestResponse](
+        status="success",
+        data=result,
+        meta=APIResponseMeta(factory_id=agent_factory_id, api_version="v1"),
     )
 
 

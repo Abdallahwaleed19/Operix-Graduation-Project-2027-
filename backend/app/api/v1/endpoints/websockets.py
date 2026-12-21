@@ -142,6 +142,16 @@ async def websocket_events_endpoint(
         await websocket.close(code=4403, reason="WebSocket origin not allowed.")
         return
 
+    # Reject legacy query-token JWTs in production; use /ws/v2/events?ticket=...
+    if settings.APP_ENV.strip().lower() == "production":
+        logger.warning("Legacy /ws/events query-token connection rejected in production.")
+        await websocket.close(
+            code=4401,
+            reason="Legacy query-token WebSocket authentication is disabled in production. Use /ws/v2/events.",
+        )
+        return
+    logger.warning("Deprecated legacy /ws/events?token= endpoint used; migrate to /ws/v2/events?ticket=.")
+
     # 1. Parse requested factory_id if provided
     requested_uuid: Optional[uuid.UUID] = None
     if factory_id:

@@ -7,13 +7,15 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import TYPE_CHECKING, Any, Optional, Union
 from uuid import UUID, uuid4
 
 from ..config import get_reports_storage_dir
 from ..exceptions import InvalidReportFormatError, ReportExportError
-from ..generators.excel_generator import ExcelReportGenerator
-from ..generators.pdf_generator import PDFReportGenerator
+
+if TYPE_CHECKING:
+    from ..generators.excel_generator import ExcelReportGenerator
+    from ..generators.pdf_generator import PDFReportGenerator
 from ..schemas import (
     CameraCoverageReportData,
     ComprehensiveSafetyReportData,
@@ -38,13 +40,35 @@ class ReportExportService:
     def __init__(
         self,
         storage_dir: Optional[Path] = None,
-        pdf_generator: Optional[PDFReportGenerator] = None,
-        excel_generator: Optional[ExcelReportGenerator] = None,
+        pdf_generator: Optional[Any] = None,
+        excel_generator: Optional[Any] = None,
     ) -> None:
         self.storage_dir = (storage_dir or get_reports_storage_dir()).resolve()
         self.storage_dir.mkdir(parents=True, exist_ok=True)
-        self.pdf_generator = pdf_generator or PDFReportGenerator()
-        self.excel_generator = excel_generator or ExcelReportGenerator()
+        self.pdf_generator = pdf_generator
+        self.excel_generator = excel_generator
+
+    def _get_pdf_generator(self) -> Any:
+        if self.pdf_generator is None:
+            try:
+                from ..generators.pdf_generator import PDFReportGenerator
+            except ImportError as exc:
+                raise ReportExportError(
+                    f"PDF report export is unavailable because a required dependency is missing: {exc}"
+                ) from exc
+            self.pdf_generator = PDFReportGenerator()
+        return self.pdf_generator
+
+    def _get_excel_generator(self) -> Any:
+        if self.excel_generator is None:
+            try:
+                from ..generators.excel_generator import ExcelReportGenerator
+            except ImportError as exc:
+                raise ReportExportError(
+                    f"Excel report export is unavailable because a required dependency is missing: {exc}"
+                ) from exc
+            self.excel_generator = ExcelReportGenerator()
+        return self.excel_generator
 
     def export(
         self,
@@ -55,7 +79,7 @@ class ReportExportService:
     ) -> ReportMetadata:
         """Render data to requested format under factory-scoped directory and return ReportMetadata."""
         report_id = f"REP-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{uuid4().hex[:6].upper()}"
-        file_ext = export_format.value
+        file_ext = "xlsx" if export_format == ReportFormat.EXCEL else export_format.value
         filename = f"{report_type.value}_{report_id}.{file_ext}"
         factory_dir = (self.storage_dir / str(factory_id)).resolve()
         if not factory_dir.is_relative_to(self.storage_dir):
@@ -73,24 +97,26 @@ class ReportExportService:
 
         try:
             if export_format == ReportFormat.PDF:
+                pdf_gen = self._get_pdf_generator()
                 if report_type == ReportType.WORKFORCE:
-                    self.pdf_generator.generate_workforce_pdf(data, target_path)  # type: ignore
+                    pdf_gen.generate_workforce_pdf(data, target_path)  # type: ignore
                 elif report_type == ReportType.INCIDENT:
-                    self.pdf_generator.generate_incident_pdf(data, target_path)  # type: ignore
+                    pdf_gen.generate_incident_pdf(data, target_path)  # type: ignore
                 elif report_type == ReportType.CAMERA_COVERAGE:
-                    self.pdf_generator.generate_camera_coverage_pdf(data, target_path)  # type: ignore
+                    pdf_gen.generate_camera_coverage_pdf(data, target_path)  # type: ignore
                 elif report_type == ReportType.COMPREHENSIVE_SAFETY:
-                    self.pdf_generator.generate_comprehensive_safety_pdf(data, target_path)  # type: ignore
+                    pdf_gen.generate_comprehensive_safety_pdf(data, target_path)  # type: ignore
 
             elif export_format == ReportFormat.EXCEL:
+                excel_gen = self._get_excel_generator()
                 if report_type == ReportType.WORKFORCE:
-                    self.excel_generator.generate_workforce_excel(data, target_path)  # type: ignore
+                    excel_gen.generate_workforce_excel(data, target_path)  # type: ignore
                 elif report_type == ReportType.INCIDENT:
-                    self.excel_generator.generate_incident_excel(data, target_path)  # type: ignore
+                    excel_gen.generate_incident_excel(data, target_path)  # type: ignore
                 elif report_type == ReportType.CAMERA_COVERAGE:
-                    self.excel_generator.generate_camera_coverage_excel(data, target_path)  # type: ignore
+                    excel_gen.generate_camera_coverage_excel(data, target_path)  # type: ignore
                 elif report_type == ReportType.COMPREHENSIVE_SAFETY:
-                    self.excel_generator.generate_comprehensive_safety_excel(data, target_path)  # type: ignore
+                    excel_gen.generate_comprehensive_safety_excel(data, target_path)  # type: ignore
 
             elif export_format == ReportFormat.JSON:
                 with open(target_path, "w", encoding="utf-8") as f:

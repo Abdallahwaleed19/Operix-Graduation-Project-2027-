@@ -21,6 +21,7 @@ from .enums import (
     ZoneType,
 )
 from .ai import AIAuditLog, AIConversation, AIDocument, AIDocumentChunk, AIMessage
+from .audit import AuditLog
 from .edge import CameraDiscoverySession, DiscoveredCamera, EdgeAgent, EdgePairingRequest
 from .incidents import Alert, AlertDelivery, Event, EvidenceFile, Incident, NotificationTarget
 from .operational import Camera, Department, MonitoringZone, SafetyRule, Sensor, SensorReading, UnobservedGap
@@ -75,6 +76,8 @@ __all__ = [
     "AIDocument",
     "AIDocumentChunk",
     "AIAuditLog",
+    # Security & Operational Audit
+    "AuditLog",
     # Edge & Discovery Models
     "EdgeAgent",
     "EdgePairingRequest",

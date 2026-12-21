@@ -20,6 +20,9 @@ _ENV_FILE = _BACKEND_DIR / ".env"
 _DEFAULT_EVIDENCE_DIR = _BACKEND_DIR / "ai-services" / "storage" / "evidence"
 _DEFAULT_REPORTS_DIR  = _BACKEND_DIR / "ai-services" / "storage" / "reports"
 
+_INSECURE_DEFAULT_SECRET_KEY = "operix-super-secret-key-change-in-production-32bytes"
+_INSECURE_DEFAULT_CV_API_KEY = "operix-cv-cam-default-secret-key-2026"
+
 
 class Settings(BaseSettings):
     """Application settings with environment variable override support."""
@@ -37,7 +40,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
-    SECRET_KEY: str = "operix-super-secret-key-change-in-production-32bytes"
+    SECRET_KEY: str = _INSECURE_DEFAULT_SECRET_KEY
     HOST: str = "0.0.0.0"
     PORT: int = 8000
     ALLOWED_ORIGINS: List[str] = Field(
@@ -52,7 +55,7 @@ class Settings(BaseSettings):
     # Multi-Tenancy & Security
     DEFAULT_FACTORY_ID: UUID = UUID("aaaaaaaa-0001-0001-0001-000000000001")
     CV_API_KEY_HEADER: str = "X-Camera-Key"
-    DEFAULT_CV_API_KEY: str = "operix-cv-cam-default-secret-key-2026"
+    DEFAULT_CV_API_KEY: str = _INSECURE_DEFAULT_CV_API_KEY
     JWT_ALGORITHM: str = "HS256"
     ALLOW_TEST_AUTH_FALLBACK: bool = False
 
@@ -93,6 +96,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = None
     SMTP_FROM_EMAIL: Optional[str] = None
     SMTP_USE_TLS: bool = True
+    TELEGRAM_BOT_TOKEN: Optional[str] = None
+    NOTIFICATION_MAX_RETRIES: int = Field(default=3, ge=1, le=10)
     FRONTEND_APP_URL: str = "http://localhost:3000"
     WS_TICKET_TTL_SECONDS: int = Field(
         default=30,
@@ -182,6 +187,25 @@ class Settings(BaseSettings):
         )
         return self
 
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        """Fail startup safely when APP_ENV=production uses insecure or default secrets."""
+        if (self.APP_ENV or "").strip().lower() != "production":
+            return self
+
+        secret_key = (self.SECRET_KEY or "").strip()
+        if not secret_key or secret_key == _INSECURE_DEFAULT_SECRET_KEY or len(secret_key) < 32:
+            raise ValueError(
+                "SECRET_KEY must be explicitly set to a strong non-default secret (>= 32 chars) in production."
+            )
+
+        cv_key = (self.DEFAULT_CV_API_KEY or "").strip()
+        if not cv_key or cv_key == _INSECURE_DEFAULT_CV_API_KEY or len(cv_key) < 24:
+            raise ValueError(
+                "DEFAULT_CV_API_KEY must be explicitly set to a strong non-default secret (>= 24 chars) in production."
+            )
+        return self
+
     @property
     def evidence_storage_path(self) -> Path:
         """Resolved, guaranteed-absolute evidence storage directory."""
@@ -196,6 +220,15 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"
 
+    # Authentication IP Rate Limiting & Trusted Proxies (SEC-04)
+    TRUSTED_PROXY_IPS: List[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
+    AUTH_LOGIN_RATE_LIMIT: int = Field(default=20, ge=1)
+    AUTH_LOGIN_RATE_WINDOW_S: int = Field(default=60, ge=1)
+    AUTH_REGISTER_RATE_LIMIT: int = Field(default=10, ge=1)
+    AUTH_REGISTER_RATE_WINDOW_S: int = Field(default=300, ge=1)
+    AUTH_REFRESH_RATE_LIMIT: int = Field(default=60, ge=1)
+    AUTH_REFRESH_RATE_WINDOW_S: int = Field(default=60, ge=1)
+
     def __repr__(self) -> str:
         """Never expose secret values in repr."""
         return (
@@ -204,9 +237,9 @@ class Settings(BaseSettings):
             f"WS_TICKET_KEY=<redacted>, SECRET_KEY=<redacted>)"
         )
 
-    @field_validator("ALLOWED_ORIGINS", mode="before")
+    @field_validator("ALLOWED_ORIGINS", "TRUSTED_PROXY_IPS", mode="before")
     @classmethod
-    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+    def _parse_str_list(cls, v: Union[str, List[str]]) -> List[str]:
         if isinstance(v, str):
             raw = v.strip()
             if raw.startswith("["):
@@ -218,14 +251,9 @@ class Settings(BaseSettings):
                 except Exception:
                     pass
             return [i.strip() for i in raw.split(",") if i.strip()]
-        elif isinstance(v, list):
+        if isinstance(v, list):
             return [str(i).strip() for i in v if str(i).strip()]
-        return [
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-        ]
+        return []
 
 
 @lru_cache()

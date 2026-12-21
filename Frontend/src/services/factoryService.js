@@ -20,9 +20,25 @@ export function mapBackendFactory(f) {
   };
 }
 
+export function mapNotificationTarget(t) {
+  if (!t) return null;
+  const enabled = Boolean(t.is_enabled ?? t.enabled ?? true);
+  return {
+    id: t.id,
+    factory_id: t.factory_id,
+    label: t.label || '',
+    channel: t.channel || 'dashboard',
+    address: t.address || '',
+    min_severity: t.min_severity || 'high',
+    is_enabled: enabled,
+    enabled,
+    created_at: t.created_at || null,
+  };
+}
+
 /**
  * Factory Plant Configuration & Notification Targets Service
- * Connects to FastAPI `/api/v1/factories/current`
+ * Connects to FastAPI `/api/v1/factories/current` and `/api/v1/factories/current/notification-targets`
  */
 export const factoryService = {
   async getFactorySettings() {
@@ -50,33 +66,66 @@ export const factoryService = {
 
   async getNotificationTargets() {
     if (isMockEnabled('factory')) {
-      return [...initialNotificationTargets];
+      return [...initialNotificationTargets].map(mapNotificationTarget);
     }
-    // Notification target CRUD endpoints are not part of Phase 5 /factories/current
-    return [];
+    const data = await apiClient.get('/api/v1/factories/current/notification-targets');
+    const list = Array.isArray(data) ? data : (data?.items || []);
+    return list.map(mapNotificationTarget);
   },
 
-  async toggleNotificationTarget(id) {
+  async updateNotificationTarget(id, updates) {
+    if (isMockEnabled('factory')) {
+      const target = initialNotificationTargets.find(t => t.id === id);
+      if (target) {
+        Object.assign(target, updates);
+        if (updates.is_enabled !== undefined) target.enabled = updates.is_enabled;
+      }
+      return { success: true, ...(target ? mapNotificationTarget(target) : { id }) };
+    }
+    const body = {};
+    if (updates.label !== undefined) body.label = updates.label;
+    if (updates.channel !== undefined) body.channel = updates.channel;
+    if (updates.address !== undefined) body.address = updates.address;
+    if (updates.min_severity !== undefined) body.min_severity = updates.min_severity;
+    if (updates.is_enabled !== undefined) body.is_enabled = Boolean(updates.is_enabled);
+    else if (updates.enabled !== undefined) body.is_enabled = Boolean(updates.enabled);
+
+    const data = await apiClient.patch(`/api/v1/factories/current/notification-targets/${id}`, body);
+    return { success: true, ...mapNotificationTarget(data) };
+  },
+
+  async toggleNotificationTarget(id, currentEnabled = undefined) {
     if (isMockEnabled('factory')) {
       const target = initialNotificationTargets.find(t => t.id === id);
       if (target) {
         target.enabled = !target.enabled;
+        target.is_enabled = target.enabled;
       }
-      return { success: true, id };
+      return { success: true, ...(target ? mapNotificationTarget(target) : { id }) };
     }
-    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
+    const nextEnabled = currentEnabled === undefined ? false : !Boolean(currentEnabled);
+    return this.updateNotificationTarget(id, { is_enabled: nextEnabled });
   },
 
   async addNotificationTarget(targetPayload) {
     if (isMockEnabled('factory')) {
-      const newTarget = {
+      const newTarget = mapNotificationTarget({
         id: `notif-${Date.now()}`,
+        is_enabled: true,
         ...targetPayload
-      };
+      });
       initialNotificationTargets.push(newTarget);
       return { success: true, ...newTarget };
     }
-    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
+    const body = {
+      label: String(targetPayload.label || '').trim(),
+      channel: String(targetPayload.channel || 'dashboard').toLowerCase(),
+      address: String(targetPayload.address || '').trim(),
+      min_severity: String(targetPayload.min_severity || 'high').toLowerCase(),
+      is_enabled: targetPayload.is_enabled !== undefined ? Boolean(targetPayload.is_enabled) : true,
+    };
+    const data = await apiClient.post('/api/v1/factories/current/notification-targets', body);
+    return { success: true, ...mapNotificationTarget(data) };
   },
 
   async removeNotificationTarget(id) {
@@ -85,7 +134,8 @@ export const factoryService = {
       if (idx !== -1) initialNotificationTargets.splice(idx, 1);
       return { success: true, id };
     }
-    return { success: false, message: 'Notification target persistence endpoint pending backend support' };
+    const data = await apiClient.delete(`/api/v1/factories/current/notification-targets/${id}`);
+    return { success: true, id: data?.id || id };
   }
 };
 
