@@ -386,12 +386,12 @@ def test_phase6_alerts_targets_and_audit_logs_force_rls(alerts_pg_env, monkeypat
     al_f1 = client.get("/api/v1/audit-logs", headers=h1)
     assert al_f1.status_code == 200
     actions = {item["action"] for item in al_f1.json()["data"]["items"]}
-    assert "alert.read" in actions
-    assert "alert.acknowledged" in actions
-    assert "alert.resolved" in actions
-    assert "notification_target.created" in actions
-    assert "notification_target.updated" in actions
-    assert "notification_target.deleted" in actions
+    assert "alert.mark_read" in actions
+    assert "alert.acknowledge" in actions
+    assert "alert.resolve" in actions
+    assert "notification_target.create" in actions
+    assert "notification_target.update" in actions
+    assert "notification_target.delete" in actions
 
     al_f2 = client.get("/api/v1/audit-logs", headers=h2)
     assert al_f2.status_code == 200

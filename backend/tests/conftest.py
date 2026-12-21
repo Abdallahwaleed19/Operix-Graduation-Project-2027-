@@ -107,6 +107,9 @@ if os.environ.get("DATABASE_URL", "").startswith("sqlite"):
 
     @event.listens_for(Engine, "connect")
     def _sqlite_jsonb_mock_functions(dbapi_connection, connection_record):
+        # Only apply SQLite helpers to sqlite3 connections (never PostgreSQL engines)
+        if not hasattr(dbapi_connection, "create_function"):
+            return
         # Register mock functions for PostgreSQL-specific check constraints on SQLite
         try:
             dbapi_connection.create_function("jsonb_typeof", 1, lambda val: "array")

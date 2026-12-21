@@ -216,3 +216,31 @@ def test_stream_manager_auto_start_refresh_and_stop():
     mgr.sync_streams([], now=now)
     assert mgr.active_camera_ids == []
     assert events[-1] == ("stop", "cam-1", "rtsp://192.168.1.8:554/s2")
+
+
+def test_credential_redacting_filter_masks_args_and_tokens():
+    import logging
+    from EdgeAgent.app.logging.logger import CredentialRedactingFilter
+
+    flt = CredentialRedactingFilter()
+    rec = logging.LogRecord(
+        name="optiwork.edge_agent",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="Connecting %s key=%s auth=%s",
+        args=(
+            "rtsp://admin:SuperSecretPass@192.168.1.50:554/stream1",
+            "opx_edge_1234567890abcdef",
+            "Bearer synthetic_token_header.payload_part.sig_part",
+        ),
+        exc_info=None,
+    )
+    assert flt.filter(rec) is True
+    rendered = rec.getMessage()
+    assert "SuperSecretPass" not in rendered
+    assert "1234567890abcdef" not in rendered
+    assert "synthetic_token_header" not in rendered
+    assert "rtsp://***:***@192.168.1.50:554/stream1" in rendered
+    assert "opx_edge_[REDACTED]" in rendered
+    assert "Bearer [REDACTED]" in rendered

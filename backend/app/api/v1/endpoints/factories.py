@@ -121,10 +121,11 @@ def create_notification_target(
         actor_role=user.role,
         target_in=target_in,
     )
+    target_resp = NotificationTargetResponse.model_validate(target)
     db.commit()
     return APIResponse(
         status="success",
-        data=NotificationTargetResponse.model_validate(target),
+        data=target_resp,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
@@ -154,10 +155,11 @@ def update_notification_target(
         actor_role=user.role,
         target_in=target_in,
     )
+    target_resp = NotificationTargetResponse.model_validate(target)
     db.commit()
     return APIResponse(
         status="success",
-        data=NotificationTargetResponse.model_validate(target),
+        data=target_resp,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

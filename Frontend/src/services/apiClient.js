@@ -285,32 +285,55 @@ export const apiClient = {
   delete: (endpoint, options) => request(endpoint, { ...options, method: 'DELETE' }),
 
   /**
-   * Protected binary file download with Authorization token
+   * Protected binary file download with Authorization token, timeout, and 401 refresh retry
    */
-  downloadBlob: async (endpoint, filename) => {
+  downloadBlob: async (endpoint, filename, _retried = false) => {
     const url = buildUrl(endpoint);
-    const authHeaders = getAuthHeaders();
-    const res = await fetch(url, { headers: authHeaders });
+    const timeoutMs = API_CONFIG.timeout ?? 15000;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const authHeaders = getAuthHeaders();
+      const res = await fetch(url, {
+        headers: authHeaders,
+        ...(controller ? { signal: controller.signal } : {})
+      });
 
-    if (!res.ok) {
-      let errDetail = `HTTP ${res.status}`;
-      try {
-        const errJson = await res.json();
-        errDetail = errJson.message || errJson.detail || errDetail;
-      } catch {}
-      throw new Error(`Download failed: ${errDetail}`);
+      if (res.status === 401 && !_retried) {
+        const refreshed = await attemptTokenRefresh();
+        if (refreshed) {
+          return apiClient.downloadBlob(endpoint, filename, true);
+        }
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('operix_token');
+          localStorage.removeItem('operix_auth_session');
+          sessionStorage.removeItem('operix_auth_session');
+          window.dispatchEvent(new CustomEvent('operix:unauthorized'));
+        }
+      }
+
+      if (!res.ok) {
+        let errDetail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          errDetail = errJson.message || errJson.detail || errDetail;
+        } catch {}
+        throw new Error(`Download failed: ${errDetail}`);
+      }
+
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      if (filename) a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      return true;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
-
-    const blob = await res.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    if (filename) a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    return true;
   },
 
   buildUrl,

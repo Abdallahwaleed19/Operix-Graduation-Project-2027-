@@ -115,11 +115,12 @@ def create_incident(
         factory_id=user.factory_id,
         incident_in=incident_in,
     )
+    incident_resp = IncidentResponse.model_validate(incident)
     db.commit()
     background_tasks.add_task(IncidentService.broadcast_event, user.factory_id, payload)
     return APIResponse(
         status="success",
-        data=IncidentResponse.model_validate(incident),
+        data=incident_resp,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
@@ -179,11 +180,12 @@ def acknowledge_incident(
         resource_id=incident.id,
         details={"state": incident.state.value},
     )
+    incident_resp = IncidentResponse.model_validate(incident)
     db.commit()
     background_tasks.add_task(IncidentService.broadcast_event, user.factory_id, payload)
     return APIResponse(
         status="success",
-        data=IncidentResponse.model_validate(incident),
+        data=incident_resp,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 
@@ -220,10 +222,11 @@ def resolve_incident(
         resource_id=incident.id,
         details={"state": incident.state.value, "has_note": bool(note)},
     )
+    incident_resp = IncidentResponse.model_validate(incident)
     db.commit()
     background_tasks.add_task(IncidentService.broadcast_event, user.factory_id, payload)
     return APIResponse(
         status="success",
-        data=IncidentResponse.model_validate(incident),
+        data=incident_resp,
         meta=APIResponseMeta(factory_id=user.factory_id),
     )

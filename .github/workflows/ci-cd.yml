@@ -66,6 +66,10 @@ jobs:
       - name: Run pytest suite
         run: pytest -q
 
+      - name: Run Edge Agent & AI Orchestrator tests
+        working-directory: .
+        run: pytest EdgeAgent/tests AI/tests -q
+
   frontend-build:
     name: Frontend Build & Check
     runs-on: ubuntu-latest
@@ -85,6 +89,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run frontend unit & contract tests
+        run: node --test src/services/__tests__/*.test.js
 
       - name: Production build check
         env:

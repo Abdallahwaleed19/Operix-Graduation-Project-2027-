@@ -169,9 +169,11 @@ class ZoneService:
                 "vertex_count": len(polygon_json),
             },
         )
-        db.commit()
+        db.flush()
         db.refresh(zone)
-        return cls._serialize(zone, camera.name)
+        serialized = cls._serialize(zone, camera.name)
+        db.commit()
+        return serialized
 
     @classmethod
     def update_zone(
@@ -231,14 +233,15 @@ class ZoneService:
                 "is_active": zone.is_active,
             },
         )
-        db.commit()
+        db.flush()
         db.refresh(zone)
-
         if camera_name is None:
             camera_name = db.execute(
                 select(Camera.name).where(Camera.factory_id == factory_id, Camera.id == zone.camera_id)
             ).scalar_one_or_none()
-        return cls._serialize(zone, camera_name)
+        serialized = cls._serialize(zone, camera_name)
+        db.commit()
+        return serialized
 
     @classmethod
     def delete_zone(
