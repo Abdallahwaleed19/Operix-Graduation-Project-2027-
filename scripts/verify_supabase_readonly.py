@@ -148,17 +148,56 @@ def inspect_readonly(raw_url: str, *, require_vector: bool = True) -> Dict[str, 
             if missing_tables:
                 report["overall_ok"] = False
 
-            # 3. Alembic revision (if alembic_version exists)
+            # 3. Alembic revision (if alembic_version exists and role has SELECT)
             has_alembic = "alembic_version" in pg_tables
             alembic_rev = None
+            alembic_restricted = False
             if has_alembic:
-                alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar_one_or_none()
+                try:
+                    conn.execute(text("SAVEPOINT sp_alembic_check"))
+                    alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar_one_or_none()
+                    conn.execute(text("RELEASE SAVEPOINT sp_alembic_check"))
+                except Exception:
+                    conn.execute(text("ROLLBACK TO SAVEPOINT sp_alembic_check"))
+                    alembic_restricted = True
             report["checks"]["alembic_revision"] = {
                 "alembic_table_present": has_alembic,
+                "alembic_version_restricted_for_app_role": alembic_restricted,
                 "version_num": alembic_rev,
                 "at_head_0005": alembic_rev == "0005_fix_discovered_camera_fk",
                 "at_head_0006": alembic_rev == "0006_alerts_lifecycle_audit",
             }
+
+            # 3b. Least-privilege audit (no TRUNCATE, no public CREATE, no anon/authenticated table grants)
+            has_public_create = bool(
+                conn.execute(text("SELECT has_schema_privilege(current_user, 'public', 'CREATE')")).scalar_one()
+            )
+            dangerous_self_grants = int(
+                conn.execute(
+                    text(
+                        "SELECT count(*) FROM information_schema.role_table_grants "
+                        "WHERE table_schema = 'public' AND grantee = current_user "
+                        "AND privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER')"
+                    )
+                ).scalar_one()
+            )
+            public_anon_auth_grants = int(
+                conn.execute(
+                    text(
+                        "SELECT count(*) FROM information_schema.role_table_grants "
+                        "WHERE table_schema = 'public' AND grantee IN ('PUBLIC', 'anon', 'authenticated')"
+                    )
+                ).scalar_one()
+            )
+            least_priv_ok = (not has_public_create) and (dangerous_self_grants == 0) and (public_anon_auth_grants == 0)
+            report["checks"]["least_privilege"] = {
+                "has_public_create": has_public_create,
+                "dangerous_self_grants_count": dangerous_self_grants,
+                "public_anon_authenticated_table_grants": public_anon_auth_grants,
+                "ok": least_priv_ok,
+            }
+            if not least_priv_ok:
+                report["overall_ok"] = False
 
             # 4. Required extensions (citext, vector)
             exts = {

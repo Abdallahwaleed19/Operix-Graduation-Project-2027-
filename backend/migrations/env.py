@@ -16,8 +16,13 @@ target_metadata = Base.metadata
 
 
 def get_sync_database_url() -> str:
-    """Resolve synchronous database URL using the project's psycopg v3 driver."""
-    url = os.getenv("DATABASE_URL", "").strip()
+    """Resolve synchronous database URL using the project's psycopg v3 driver.
+
+    Prefers MIGRATION_DATABASE_URL (privileged schema/owner role) over DATABASE_URL
+    so runtime application roles (e.g., least-privilege operix_app with NOBYPASSRLS)
+    never require DDL privileges.
+    """
+    url = os.getenv("MIGRATION_DATABASE_URL", "").strip() or os.getenv("DATABASE_URL", "").strip()
     if not url:
         from app.core.config import get_settings
 

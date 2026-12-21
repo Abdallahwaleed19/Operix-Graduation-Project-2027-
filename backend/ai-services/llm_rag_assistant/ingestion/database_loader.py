@@ -45,6 +45,24 @@ class DatabaseKnowledgeLoader:
             connect_args={"connect_timeout": 5},
         )
 
+    def _execute_tenant_query(
+        self,
+        query: str,
+        params: dict[str, Any],
+        factory_id: Optional[UUID] = None,
+    ) -> List[Any]:
+        """Execute a read-only query with PostgreSQL transaction-local RLS context when factory_id is supplied."""
+        with self.engine.connect() as conn:
+            is_postgres = getattr(conn.dialect, "name", "") == "postgresql"
+            if is_postgres and factory_id is not None:
+                conn.execute(
+                    text("SELECT set_config('app.factory_id', :rls_factory_id, true)"),
+                    {"rls_factory_id": str(factory_id)},
+                )
+            rows = conn.execute(text(query), params).mappings().all()
+            conn.rollback()
+            return rows
+
     def extract_safety_rules(self, factory_id: Optional[UUID] = None) -> List[RawDocument]:
         """Extract safety rules and their enforcement criteria."""
         params: dict[str, Any] = {}
@@ -68,8 +86,7 @@ class DatabaseKnowledgeLoader:
         """
 
         docs: List[RawDocument] = []
-        with self.engine.connect() as conn:
-            rows = conn.execute(text(query), params).mappings().all()
+        rows = self._execute_tenant_query(query, params, factory_id=factory_id)
 
         for row in rows:
             content = (
@@ -117,8 +134,7 @@ class DatabaseKnowledgeLoader:
         """
 
         docs: List[RawDocument] = []
-        with self.engine.connect() as conn:
-            rows = conn.execute(text(query), params).mappings().all()
+        rows = self._execute_tenant_query(query, params, factory_id=factory_id)
 
         for row in rows:
             content = (
@@ -174,8 +190,7 @@ class DatabaseKnowledgeLoader:
         """
 
         docs: List[RawDocument] = []
-        with self.engine.connect() as conn:
-            rows = conn.execute(text(query), params).mappings().all()
+        rows = self._execute_tenant_query(query, params, factory_id=factory_id)
 
         for row in rows:
             status_text = "RESOLVED" if row["state"] == "resolved" else f"OPEN ({row['state']})"
@@ -228,8 +243,7 @@ class DatabaseKnowledgeLoader:
         """
 
         docs: List[RawDocument] = []
-        with self.engine.connect() as conn:
-            rows = conn.execute(text(query), params).mappings().all()
+        rows = self._execute_tenant_query(query, params, factory_id=factory_id)
 
         for row in rows:
             content = (

@@ -717,3 +717,146 @@ VALUES (
     30
 )
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================================= PHASE 5: LEAST-PRIVILEGE ROLE & PRIVILEGE HARDENING
+-- Password is NEVER stored in SQL or Git. Provision login credentials separately
+-- via an authorized secret manager and ALTER ROLE operix_app WITH LOGIN PASSWORD ...
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'operix_app') THEN
+        CREATE ROLE operix_app WITH
+            NOLOGIN
+            NOSUPERUSER
+            NOCREATEDB
+            NOCREATEROLE
+            NOREPLICATION
+            NOINHERIT
+            NOBYPASSRLS;
+    ELSE
+        ALTER ROLE operix_app WITH
+            NOSUPERUSER
+            NOCREATEDB
+            NOCREATEROLE
+            NOREPLICATION
+            NOINHERIT
+            NOBYPASSRLS;
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT has_schema_privilege('operix_app', 'public', 'USAGE') THEN
+        EXECUTE 'GRANT USAGE ON SCHEMA public TO operix_app';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions')
+       AND NOT has_schema_privilege('operix_app', 'extensions', 'USAGE') THEN
+        EXECUTE 'GRANT USAGE ON SCHEMA extensions TO operix_app';
+    END IF;
+END $$;
+
+DO $$
+DECLARE
+    tbl text;
+BEGIN
+    FOR tbl IN
+        SELECT tablename
+        FROM pg_tables
+        WHERE schemaname = 'public'
+    LOOP
+        EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%I FROM PUBLIC, anon, authenticated, operix_app', tbl);
+    END LOOP;
+END $$;
+
+-- Read-only RBAC catalog tables
+GRANT SELECT ON TABLE
+    public.roles,
+    public.permissions,
+    public.role_permissions
+TO operix_app;
+
+-- Append-only security audit tables
+GRANT SELECT, INSERT ON TABLE
+    public.audit_logs,
+    public.ai_audit_logs
+TO operix_app;
+
+-- Factories (no runtime DELETE)
+GRANT SELECT, INSERT, UPDATE ON TABLE
+    public.factories
+TO operix_app;
+
+-- Operational, auth, incident, edge, and AI tables (DML only; zero TRUNCATE/REFERENCES/TRIGGER/DDL)
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    public.users,
+    public.auth_tokens,
+    public.factory_memberships,
+    public.departments,
+    public.cameras,
+    public.sensors,
+    public.monitoring_zones,
+    public.safety_rules,
+    public.unobserved_gaps,
+    public.sensor_readings,
+    public.sensor_readings_default,
+    public.incidents,
+    public.events,
+    public.evidence_files,
+    public.alerts,
+    public.notification_targets,
+    public.alert_deliveries,
+    public.edge_agents,
+    public.camera_discovery_sessions,
+    public.discovered_cameras,
+    public.edge_pairing_requests,
+    public.ai_conversations,
+    public.ai_messages,
+    public.ai_documents,
+    public.ai_document_chunks
+TO operix_app;
+
+-- Lock down Operix functions and grant EXECUTE to operix_app
+REVOKE ALL ON FUNCTION public.app_factory_id() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.app_factory_id() TO operix_app;
+
+REVOKE ALL ON FUNCTION public.app_user_id() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.app_user_id() TO operix_app;
+
+REVOKE ALL ON FUNCTION public.authenticate_edge_agent(uuid, varchar) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.authenticate_edge_agent(uuid, varchar) TO operix_app;
+
+-- Prevent future auto-grants from postgres to PUBLIC, anon, authenticated in public
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+
+-- Enforce RLS + FORCE RLS on all sensor_readings child partitions (including sensor_readings_default)
+DO $$
+DECLARE
+    part text;
+BEGIN
+    FOR part IN
+        SELECT c.relname
+        FROM pg_inherits i
+        JOIN pg_class c ON c.oid = i.inhrelid
+        JOIN pg_class p ON p.oid = i.inhparent
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND p.relname = 'sensor_readings'
+    LOOP
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', part);
+        EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', part);
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public' AND tablename = part AND policyname = 'tenant_isolation'
+        ) THEN
+            EXECUTE format(
+                'CREATE POLICY tenant_isolation ON public.%I USING (factory_id = public.app_factory_id()) WITH CHECK (factory_id = public.app_factory_id())',
+                part
+            );
+        END IF;
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO operix_app', part);
+    END LOOP;
+END $$;
