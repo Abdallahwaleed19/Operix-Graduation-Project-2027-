@@ -20,8 +20,11 @@ SAFETY:
 
   The guard parses the URL only. It does not open a connection.
 """
+import atexit
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 # ─── 1. sys.path setup ─────────────────────────────────────────────────────────
@@ -45,6 +48,18 @@ else:
     os.environ.setdefault("WS_TICKET_KEY", "test-ws-ticket-key-32bytes-min!!")
     os.environ.setdefault("SECRET_KEY", "test-secret-key-change-in-prod-32b!")
     os.environ.setdefault("ALLOW_TEST_AUTH_FALLBACK", "true")
+
+# Isolate the default local SQLite test database into a fresh per-session temp directory
+# so stale backend/test_operix.db files from earlier schemas cannot pollute pytest runs.
+if os.environ.get("DATABASE_URL", "").strip() in ("sqlite:///./test_operix.db", "sqlite:///test_operix.db"):
+    _PYTEST_SQLITE_DIR = Path(tempfile.mkdtemp(prefix="operix_pytest_"))
+    _PYTEST_SQLITE_FILE = (_PYTEST_SQLITE_DIR / "test_operix.db").as_posix()
+    os.environ["DATABASE_URL"] = f"sqlite:///{_PYTEST_SQLITE_FILE}"
+
+    def _cleanup_pytest_sqlite_dir() -> None:
+        shutil.rmtree(_PYTEST_SQLITE_DIR, ignore_errors=True)
+
+    atexit.register(_cleanup_pytest_sqlite_dir)
 
 
 # ─── 3. Pre-engine guard — after .env.test, before any app import ─────────────
@@ -75,6 +90,7 @@ if os.environ.get("DATABASE_URL", "").startswith("sqlite"):
     from sqlalchemy.ext.compiler import compiles
     from sqlalchemy import event
     from sqlalchemy.engine import Engine
+    from sqlalchemy.schema import CheckConstraint
 
     @compiles(CITEXT, "sqlite")
     def _compile_citext_sqlite(type_, compiler, **kw):
@@ -83,6 +99,11 @@ if os.environ.get("DATABASE_URL", "").startswith("sqlite"):
     @compiles(JSONB, "sqlite")
     def _compile_jsonb_sqlite(type_, compiler, **kw):
         return "TEXT"
+
+    @compiles(CheckConstraint, "sqlite")
+    def _compile_check_constraint_sqlite(element, compiler, **kw):
+        sql = compiler.visit_check_constraint(element, **kw)
+        return sql.replace("::text", "")
 
     @event.listens_for(Engine, "connect")
     def _sqlite_jsonb_mock_functions(dbapi_connection, connection_record):
@@ -124,8 +145,15 @@ from typing import Generator
 
 import pytest
 from fastapi.testclient import TestClient
+import app.models  # noqa: F401 — register all ORM models on Base.metadata
+from app.core.database import engine as _test_engine
 from app.main import create_application
+from app.models.base import Base
 from app.core.config import Settings
+
+if os.environ.get("DATABASE_URL", "").startswith("sqlite"):
+    Base.metadata.create_all(bind=_test_engine)
+    atexit.register(_test_engine.dispose)
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────

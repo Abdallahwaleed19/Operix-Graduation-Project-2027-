@@ -14,6 +14,11 @@ env/
 .env
 .env.local
 .env.*.local
+vercel-recovery-codes-*.txt
+*recovery-codes*.txt
+*.pem
+*.key
+*.local-backup/
 
 # Large media files and datasets (too big for git)
 *.mp4
@@ -48,6 +53,7 @@ backend/ai-services/storage/reports/*
 *.log
 
 EdgeAgent/.agent_credentials.json
+EdgeAgent/.agent_credentials.json.*
 EdgeAgent/.edge_offline_queue.db*
 
 infra/mediamtx/bin/

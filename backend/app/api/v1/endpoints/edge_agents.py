@@ -9,7 +9,7 @@ from typing import Deque, Dict, Optional
 from urllib.parse import parse_qs
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -504,6 +504,7 @@ def _check_edge_event_rate_limit(agent_id: uuid.UUID) -> None:
 )
 async def ingest_edge_agent_event(
     event_in: CVEventIngest,
+    background_tasks: BackgroundTasks,
     agent: EdgeAgent = Depends(require_edge_agent_auth),
     db: Session = Depends(get_db),
 ) -> APIResponse[EventIngestResponse]:
@@ -540,6 +541,7 @@ async def ingest_edge_agent_event(
         factory_id=agent_factory_id,
         db=db,
         broadcast=True,
+        background_tasks=background_tasks,
     )
     return APIResponse[EventIngestResponse](
         status="success",

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Optional
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from ....core.database import get_db, set_tenant_context
@@ -229,6 +229,7 @@ _AI_EVENT_ALIAS = {
 async def ingest_camera_detection(
     camera_id: uuid.UUID,
     req: CameraDetectionIngestRequest,
+    background_tasks: BackgroundTasks,
     user: AuthenticatedUser = Depends(get_current_user_context),
     db: Session = Depends(_get_scoped_db),
 ) -> APIResponse[CameraDetectionIngestResponse]:
@@ -255,7 +256,13 @@ async def ingest_camera_detection(
         confidence=req.confidence,
         attributes=attrs,
     )
-    ingest_res = await EventService.ingest_event(cv_in, user.factory_id, db, broadcast=True)
+    ingest_res = await EventService.ingest_event(
+        cv_in,
+        user.factory_id,
+        db,
+        broadcast=True,
+        background_tasks=background_tasks,
+    )
     return APIResponse(
         status="success",
         data=CameraDetectionIngestResponse(

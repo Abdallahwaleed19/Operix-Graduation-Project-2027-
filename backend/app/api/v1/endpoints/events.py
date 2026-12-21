@@ -5,7 +5,7 @@ REST API endpoints for Computer Vision event ingestion and historical queries.
 from typing import List, Optional
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,7 @@ router = APIRouter(prefix="/events", tags=["Events & CV Ingestion"])
 )
 async def ingest_single_event(
     event_in: CVEventIngest,
+    background_tasks: BackgroundTasks,
     factory_id: uuid.UUID = Depends(require_cv_producer_auth),
     db: Session = Depends(get_db),
 ) -> APIResponse[EventIngestResponse]:
@@ -47,6 +48,7 @@ async def ingest_single_event(
         factory_id=factory_id,
         db=db,
         broadcast=True,
+        background_tasks=background_tasks,
     )
 
     meta = APIResponseMeta(factory_id=factory_id, api_version="v1")
@@ -66,6 +68,7 @@ async def ingest_single_event(
 )
 async def ingest_frame_result(
     frame_result: CVFrameResultIngest,
+    background_tasks: BackgroundTasks,
     factory_id: uuid.UUID = Depends(require_cv_producer_auth),
     db: Session = Depends(get_db),
 ) -> APIResponse[EventBatchIngestResponse]:
@@ -75,6 +78,7 @@ async def ingest_frame_result(
         frame_result=frame_result,
         factory_id=factory_id,
         db=db,
+        background_tasks=background_tasks,
     )
 
     meta = APIResponseMeta(factory_id=factory_id, api_version="v1")

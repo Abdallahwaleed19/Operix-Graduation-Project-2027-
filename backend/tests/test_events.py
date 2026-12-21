@@ -334,9 +334,13 @@ async def test_event_service_atomic_upsert_duplicate():
     from unittest.mock import MagicMock
 
     mock_session = MagicMock()
+    mock_session.get_bind.return_value.dialect.name = "postgresql"
     mock_result = MagicMock()
     mock_result.rowcount = 0
-    mock_session.execute.return_value = mock_result
+    mock_result.scalar_one_or_none.return_value = None
+    # Call 1: set_tenant_context (SELECT set_config ...); Call 2: INSERT ... ON CONFLICT DO NOTHING
+    mock_session.execute.side_effect = [MagicMock(), mock_result]
+    mock_session.get.return_value = None
 
     event_in = CVEventIngest(
         event_id=uuid.uuid4(),
@@ -357,13 +361,20 @@ async def test_event_service_atomic_upsert_duplicate():
 
 
 @pytest.mark.anyio
-async def test_event_service_persistence_error_not_swallowed():
-    """Verify EventService propagates unexpected SQLAlchemy errors rather than swallowing them."""
+async def test_event_service_persistence_error_not_swallowed(monkeypatch):
+    """Verify EventService propagates unexpected SQLAlchemy persistence errors (even when DEBUG=False)."""
     from unittest.mock import MagicMock
     from sqlalchemy.exc import IntegrityError
+    from app.core import database as db_mod
 
+    monkeypatch.setattr(db_mod.settings, "DEBUG", False)
     mock_session = MagicMock()
-    mock_session.execute.side_effect = IntegrityError("violates foreign key", params=None, orig=Exception())
+    mock_session.get_bind.return_value.dialect.name = "postgresql"
+    # Call 1: set_tenant_context succeeds; Call 2: Event INSERT raises IntegrityError
+    mock_session.execute.side_effect = [
+        MagicMock(),
+        IntegrityError("violates foreign key", params=None, orig=Exception()),
+    ]
 
     event_in = CVEventIngest(
         event_id=uuid.uuid4(),
@@ -379,3 +390,34 @@ async def test_event_service_persistence_error_not_swallowed():
             db=mock_session,
             broadcast=True,
         )
+    mock_session.rollback.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_event_service_fails_closed_when_tenant_context_fails_in_non_debug(monkeypatch):
+    """Verify fail-closed RLS: if set_tenant_context fails with DEBUG=False, TenantAccessDeniedException is raised."""
+    from unittest.mock import MagicMock
+    from sqlalchemy.exc import IntegrityError
+    from app.core import database as db_mod
+    from app.core.errors import TenantAccessDeniedException
+
+    monkeypatch.setattr(db_mod.settings, "DEBUG", False)
+    mock_session = MagicMock()
+    mock_session.get_bind.return_value.dialect.name = "postgresql"
+    mock_session.execute.side_effect = IntegrityError("set_config failed", params=None, orig=Exception())
+
+    event_in = CVEventIngest(
+        event_id=uuid.uuid4(),
+        event_type="ppe_violation",
+        module="ppe_detection",
+        camera_id="cam_01",
+        timestamp=datetime.now(timezone.utc),
+    )
+    with pytest.raises(TenantAccessDeniedException):
+        await EventService.ingest_event(
+            event_in=event_in,
+            factory_id=uuid.uuid4(),
+            db=mock_session,
+            broadcast=True,
+        )
+    mock_session.rollback.assert_called_once()

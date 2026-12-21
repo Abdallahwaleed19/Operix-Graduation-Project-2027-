@@ -12,6 +12,7 @@ export { eventService } from './eventService';
 export { cameraService } from './cameraService';
 export { sensorService } from './sensorService';
 export { ruleService } from './ruleService';
+export { zoneService } from './zoneService';
 export { userService } from './userService';
 export { analyticsService } from './analyticsService';
 export { reportService } from './reportService';

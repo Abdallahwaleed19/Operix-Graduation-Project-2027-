@@ -298,3 +298,133 @@ def test_notification_delivery_idempotency_retries_smtp_and_telegram(phase6_env,
         assert alert_obj.dispatched_at is not None
     finally:
         db.close()
+
+
+def test_automatic_background_dispatch_on_event_ingest(phase6_env, monkeypatch):
+    """Verify EventService automatically schedules NotificationDeliveryService.run_background_dispatch post-commit."""
+    from sqlalchemy import select
+    from app.core.config import settings
+    from app.services import notification_delivery_service as nds_mod
+
+    monkeypatch.setattr(nds_mod, "SessionLocal", phase6_env["SessionLocal"])
+    f1 = phase6_env["f1_id"]
+    f2 = phase6_env["f2_id"]
+
+    db = phase6_env["SessionLocal"]()
+    try:
+        rule = SafetyRule(
+            id=uuid.uuid4(),
+            factory_id=f1,
+            name="Auto Dispatch Fall Rule",
+            event_type=EventType.FALL,
+            severity=SeverityLevel.CRITICAL,
+            notify=True,
+            is_enabled=True,
+        )
+        target = NotificationTarget(
+            id=uuid.uuid4(),
+            factory_id=f1,
+            label="Control Room Dashboard",
+            channel=NotificationChannel.DASHBOARD,
+            address="dashboard",
+            min_severity=SeverityLevel.HIGH,
+            is_enabled=True,
+        )
+        db.add_all([rule, target])
+        db.commit()
+    finally:
+        db.close()
+
+    # Override DEFAULT_FACTORY_ID so CV camera key scopes to f1
+    monkeypatch.setattr(settings, "DEFAULT_FACTORY_ID", f1)
+    c = phase6_env["client"]
+    ev_id = str(uuid.uuid4())
+    resp = c.post(
+        "/api/v1/events/ingest",
+        json={
+            "event_id": ev_id,
+            "event_type": "potential_fall",
+            "event_state": "started",
+            "module": "fall_detection",
+            "camera_id": "cam_auto_dispatch",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "confidence": 0.94,
+        },
+        headers={"X-Camera-Key": settings.DEFAULT_CV_API_KEY},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["data"]["should_notify"] is True
+
+    # TestClient executes FastAPI BackgroundTasks before returning: delivery must already be SENT
+    db_verify = phase6_env["SessionLocal"]()
+    try:
+        alerts = db_verify.execute(
+            select(Alert).where(Alert.factory_id == f1, Alert.message.like("%fall detected%"))
+        ).scalars().all()
+        assert len(alerts) == 1
+        assert alerts[0].status == AlertStatus.DISPATCHED
+        assert alerts[0].dispatched_at is not None
+
+        deliveries = db_verify.execute(
+            select(AlertDelivery).where(AlertDelivery.factory_id == f1, AlertDelivery.alert_id == alerts[0].id)
+        ).scalars().all()
+        assert len(deliveries) == 1
+        assert deliveries[0].status == DeliveryStatus.SENT
+        assert deliveries[0].attempt_count == 1
+
+        # Tenant isolation: Factory 2 has zero deliveries
+        f2_deliveries = db_verify.execute(
+            select(AlertDelivery).where(AlertDelivery.factory_id == f2)
+        ).scalars().all()
+        assert len(f2_deliveries) == 0
+    finally:
+        db_verify.close()
+
+
+def test_telegram_transport_error_redacts_bot_token(phase6_env, monkeypatch):
+    """Verify Telegram bot token never leaks into AlertDelivery.error_detail on transport failures."""
+    from app.core.config import settings
+
+    secret_token = "999999:SUPER-SECRET-TG-TOKEN-XYZ"
+    monkeypatch.setattr(settings, "TELEGRAM_BOT_TOKEN", secret_token)
+
+    db = phase6_env["SessionLocal"]()
+    f1 = phase6_env["f1_id"]
+    a2 = phase6_env["a2_id"]
+    try:
+        target = NotificationTarget(
+            id=uuid.uuid4(),
+            factory_id=f1,
+            label="Ops TG",
+            channel=NotificationChannel.TELEGRAM,
+            address="-100123",
+            min_severity=SeverityLevel.LOW,
+            is_enabled=True,
+        )
+        db.add(target)
+        db.flush()
+        delivery = AlertDelivery(
+            id=uuid.uuid4(),
+            factory_id=f1,
+            alert_id=a2,
+            target_id=target.id,
+            channel=NotificationChannel.TELEGRAM,
+            status=DeliveryStatus.QUEUED,
+        )
+        db.add(delivery)
+        db.commit()
+
+        with patch(
+            "app.services.notification_delivery_service.httpx.post",
+            side_effect=RuntimeError(f"Connection failed for https://api.telegram.org/bot{secret_token}/sendMessage"),
+        ):
+            NotificationDeliveryService.dispatch_pending_for_factory(db, factory_id=f1, alert_id=a2, max_retries=2)
+            db.commit()
+
+        db.refresh(delivery)
+        assert delivery.status == DeliveryStatus.FAILED
+        assert delivery.error_detail is not None
+        assert secret_token not in delivery.error_detail
+        assert "[REDACTED]" in delivery.error_detail
+    finally:
+        db.close()

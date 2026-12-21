@@ -23,7 +23,7 @@ Run `DataBase/DDL/Operix_Supabase_Setup.sql` once in a clean Supabase SQL Editor
 - RLS + `FORCE ROW LEVEL SECURITY` policies and initial role/permission/default factory seeds.
 
 ### Option B — Alembic Migrations (`backend/migrations/`)
-Apply sequential migrations `0000` through `0005`:
+Apply sequential migrations `0000` through `0006`:
 ```powershell
 cd backend
 python -m alembic upgrade head
@@ -57,10 +57,10 @@ python scripts/verify_supabase_readonly.py
 ```
 This script verifies:
 1. Runtime role (`rolsuper = false` and `rolbypassrls = false`).
-2. Schema parity against all `29` SQLAlchemy ORM tables.
-3. Applied `alembic_version` (`0005_fix_discovered_camera_fk`).
+2. Schema parity against all `30` SQLAlchemy ORM tables.
+3. Applied `alembic_version` (`0006_alerts_lifecycle_audit` after owner approval; `0005_fix_discovered_camera_fk` prior to 0006).
 4. Required PostgreSQL extensions (`citext` and `vector`).
-5. `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` and policies across all `21` tenant tables.
+5. `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` and policies across all `22` tenant tables (including `audit_logs`).
 6. Helper functions (`app_factory_id`, `app_user_id`, `authenticate_edge_agent`).
 7. Read-only zero-leak tenant isolation when `app.factory_id` is unset.
 8. `fk_discovered_matched_camera` definition (`ON DELETE SET NULL (matched_camera_id)`).

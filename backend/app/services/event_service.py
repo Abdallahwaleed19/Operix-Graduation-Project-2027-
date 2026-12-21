@@ -33,6 +33,7 @@ from ..schemas.events import (
 )
 from ..schemas.incidents import IncidentCreate
 from .incident_service import IncidentService
+from .notification_delivery_service import NotificationDeliveryService
 from .rule_evaluation_service import RuleEvaluationResult, RuleEvaluationService
 
 _SEVERITY_RANK: Dict[SeverityLevel, int] = {
@@ -95,6 +96,7 @@ class EventService:
         factory_id: uuid.UUID,
         db: Optional[Session] = None,
         broadcast: bool = True,
+        background_tasks: Optional[Any] = None,
     ) -> EventIngestResponse:
         """
         Process a single Computer Vision event with idempotency and real-time broadcast.
@@ -250,6 +252,23 @@ class EventService:
                 db.rollback()
                 logger.error(f"Event lifecycle failure for {event_in.event_id}: {exc}")
                 raise
+
+        # 4d. Schedule background notification delivery post-commit for newly queued alert deliveries
+        if persisted and background_tasks is not None and staged_ws_payloads:
+            for extra_ws in staged_ws_payloads:
+                if extra_ws.get("type") == "alert_created":
+                    alert_data = extra_ws.get("data") or {}
+                    alert_id_raw = alert_data.get("alert_id")
+                    if alert_id_raw and int(alert_data.get("deliveries_queued") or 0) > 0:
+                        try:
+                            alert_uuid = uuid.UUID(str(alert_id_raw))
+                            background_tasks.add_task(
+                                NotificationDeliveryService.run_background_dispatch,
+                                factory_id,
+                                alert_uuid,
+                            )
+                        except (ValueError, TypeError):
+                            pass
 
         # 5. Broadcast to factory-specific WebSocket room in real time (post-commit)
         broadcast_sent = False
@@ -448,6 +467,7 @@ class EventService:
         frame_result: CVFrameResultIngest,
         factory_id: uuid.UUID,
         db: Optional[Session] = None,
+        background_tasks: Optional[Any] = None,
     ) -> EventBatchIngestResponse:
         """
         Process a batch of events originating from a single video frame.
@@ -468,6 +488,7 @@ class EventService:
                 factory_id=factory_id,
                 db=db,
                 broadcast=True,
+                background_tasks=background_tasks,
             )
             results.append(res)
             if res.status == "ingested":

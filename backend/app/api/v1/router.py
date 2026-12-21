@@ -21,6 +21,7 @@ from .endpoints import (
     rules,
     users,
     websockets,
+    zones,
 )
 
 api_router = APIRouter()
@@ -38,6 +39,7 @@ api_router.include_router(users.router)
 api_router.include_router(roles.router)
 api_router.include_router(factories.router)
 api_router.include_router(rules.router)
+api_router.include_router(zones.router)
 api_router.include_router(websockets.router)
 
 # Register AI service endpoints (Phase 4.2)

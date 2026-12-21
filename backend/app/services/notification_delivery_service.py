@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 import uuid
 
 import httpx
@@ -42,9 +42,11 @@ class NotificationDeliveryService:
                 data = resp.json()
                 msg_id = str(data.get("result", {}).get("message_id", "ok"))
                 return True, f"tg:{msg_id}", None
-            return False, None, f"Telegram API HTTP {resp.status_code}: {resp.text[:200]}"
+            safe_body = (resp.text or "")[:200].replace(token, "[REDACTED]")
+            return False, None, f"Telegram API HTTP {resp.status_code}: {safe_body}"
         except Exception as exc:
-            return False, None, f"Telegram transport error: {exc}"
+            safe_err = str(exc).replace(token, "[REDACTED]")
+            return False, None, f"Telegram transport error: {safe_err}"
 
     @staticmethod
     def _send_email(address: str, alert: Alert) -> Tuple[bool, Optional[str], Optional[str]]:
@@ -210,9 +212,11 @@ class NotificationDeliveryService:
         cls,
         factory_id: uuid.UUID,
         alert_id: Optional[uuid.UUID] = None,
+        session_factory: Optional[Callable[[], Session]] = None,
     ) -> Dict[str, int]:
         """Independent background worker entry point owning its own DB session and RLS context."""
-        db = SessionLocal()
+        maker = session_factory or SessionLocal
+        db = maker()
         try:
             set_tenant_context(db, factory_id=factory_id)
             summary = cls.dispatch_pending_for_factory(db, factory_id=factory_id, alert_id=alert_id)

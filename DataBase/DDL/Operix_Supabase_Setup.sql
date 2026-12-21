@@ -73,8 +73,9 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-    CREATE TYPE notification_channel AS ENUM ('dashboard', 'sms', 'whatsapp', 'telegram');
+    CREATE TYPE notification_channel AS ENUM ('dashboard', 'email', 'sms', 'whatsapp', 'telegram');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+ALTER TYPE notification_channel ADD VALUE IF NOT EXISTS 'email';
 
 DO $$ BEGIN
     CREATE TYPE delivery_status AS ENUM ('queued', 'sent', 'failed', 'abandoned');
@@ -375,19 +376,27 @@ CREATE INDEX IF NOT EXISTS evidence_expiry_idx ON evidence_files (expires_at) WH
 
 -- ============================================================================= ALERTS & NOTIFICATIONS
 CREATE TABLE IF NOT EXISTS alerts (
-    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    factory_id    uuid NOT NULL REFERENCES factories (id) ON DELETE CASCADE,
-    incident_id   uuid NOT NULL,
-    severity      severity_level NOT NULL,
-    message       text           NOT NULL,
-    status        alert_status   NOT NULL DEFAULT 'pending',
-    created_at    timestamptz    NOT NULL DEFAULT now(),
-    dispatched_at timestamptz,
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    factory_id      uuid NOT NULL REFERENCES factories (id) ON DELETE CASCADE,
+    incident_id     uuid NOT NULL,
+    severity        severity_level NOT NULL,
+    message         text           NOT NULL,
+    status          alert_status   NOT NULL DEFAULT 'pending',
+    created_at      timestamptz    NOT NULL DEFAULT now(),
+    dispatched_at   timestamptz,
+    read_at         timestamptz,
+    read_by         uuid,
+    acknowledged_at timestamptz,
+    acknowledged_by uuid,
+    resolved_at     timestamptz,
+    resolved_by     uuid,
+    resolution_note text,
     UNIQUE (factory_id, id),
     FOREIGN KEY (factory_id, incident_id) REFERENCES incidents (factory_id, id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS alerts_time_idx     ON alerts (factory_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS alerts_incident_idx ON alerts (factory_id, incident_id);
+CREATE INDEX IF NOT EXISTS alerts_unread_idx   ON alerts (factory_id, created_at DESC) WHERE read_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS notification_targets (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -569,6 +578,25 @@ CREATE INDEX IF NOT EXISTS ai_audit_logs_factory_idx
 CREATE INDEX IF NOT EXISTS ai_audit_logs_user_idx
     ON ai_audit_logs (user_id, created_at DESC);
 
+-- ============================================================================= GENERAL AUDIT LOGS (Migration 0006)
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    factory_id      uuid NOT NULL REFERENCES factories (id) ON DELETE CASCADE,
+    actor_user_id   uuid REFERENCES users (id) ON DELETE SET NULL,
+    actor_role      varchar(40),
+    action          varchar(80) NOT NULL,
+    resource_type   varchar(60) NOT NULL,
+    resource_id     varchar(120),
+    outcome         varchar(20) NOT NULL DEFAULT 'success',
+    details         jsonb,
+    ip_address      varchar(64),
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_logs_factory_time_idx
+    ON audit_logs (factory_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS audit_logs_resource_idx
+    ON audit_logs (factory_id, resource_type, resource_id);
+
 -- ============================================================================= HELPER FUNCTIONS & RLS
 CREATE OR REPLACE FUNCTION public.app_factory_id() RETURNS uuid LANGUAGE sql STABLE AS
 $$ SELECT NULLIF(current_setting('app.factory_id', true), '')::uuid $$;
@@ -604,7 +632,8 @@ BEGIN
         'departments','cameras','sensors','monitoring_zones','safety_rules','unobserved_gaps',
         'sensor_readings','incidents','events','evidence_files','alerts','notification_targets',
         'alert_deliveries','edge_agents','camera_discovery_sessions','discovered_cameras',
-        'ai_conversations','ai_messages','ai_documents','ai_document_chunks','ai_audit_logs'
+        'ai_conversations','ai_messages','ai_documents','ai_document_chunks','ai_audit_logs',
+        'audit_logs'
     ]
     LOOP
         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
