@@ -3,8 +3,9 @@ hf_app.py — Hugging Face Spaces entrypoint for Operix Main Backend.
 
 Starts an embedded localhost Redis server when REDIS_URL points to loopback
 (enabling zero-cost WebSocket tickets with no external Redis dependency),
-mounts a minimal Gradio status page at /ui while keeping /, /health, /health/live,
-/docs, /api/v1/*, and /ws/* handled natively by FastAPI, and serves on port 7860.
+registers a ZeroGPU-compatible Gradio status probe mounted at /ui while keeping
+/, /health, /health/live, /docs, /api/v1/*, and /ws/* handled natively by
+FastAPI, and serves on port 7860.
 """
 import os
 import shutil
@@ -12,6 +13,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import spaces
 
 _ROOT = Path(__file__).resolve().parent
 _AI_SERVICES = _ROOT / "ai-services"
@@ -86,6 +89,12 @@ import gradio as gr
 import uvicorn
 from app.main import app as operix_app
 
+
+@spaces.GPU
+def operix_status_probe(query: str = "ping") -> str:
+    return f"Operix Cloud Backend online ({query})"
+
+
 with gr.Blocks(title="Operix Cloud Backend") as _status_ui:
     gr.Markdown(
         "# Operix — Industrial AI Safety Platform Cloud Backend\n"
@@ -94,6 +103,10 @@ with gr.Blocks(title="Operix Cloud Backend") as _status_ui:
         "- **Interactive API Docs:** [`/docs`](/docs)\n"
         "- **WebSocket Endpoint:** `/ws/live`\n"
     )
+    _probe_in = gr.Textbox(value="ping", label="Status Probe")
+    _probe_out = gr.Textbox(label="Response")
+    _probe_btn = gr.Button("Check Backend")
+    _probe_btn.click(fn=operix_status_probe, inputs=_probe_in, outputs=_probe_out)
 
 app = gr.mount_gradio_app(operix_app, _status_ui, path="/ui", ssr_mode=False)
 
