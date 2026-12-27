@@ -1782,15 +1782,20 @@ select.form-input option {
   }
 }
 
-/* Operix Animated Gear Logo Loader (Sign-In / Auth Submit) */
+/* Operix 3D Metallic Animated Gear Logo Loader (Sign-In / Register Submit) */
 @keyframes operix-gear-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
+@keyframes operix-bearing-spin-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
 @keyframes operix-logo-core-pulse {
-  0%, 100% { opacity: 1; filter: drop-shadow(0 0 2px currentColor); }
-  50% { opacity: 0.88; filter: drop-shadow(0 0 7px currentColor); }
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.45)); }
+  50% { filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.8)); }
 }
 
 @keyframes operix-btn-sheen {
@@ -1804,6 +1809,7 @@ select.form-input option {
   justify-content: center;
   flex-shrink: 0;
   line-height: 1;
+  filter: drop-shadow(0 2px 5px rgba(2, 12, 27, 0.55));
 }
 
 .operix-gear-loader-svg {
@@ -1813,20 +1819,28 @@ select.form-input option {
 
 .operix-gear-rotor {
   transform-box: view-box;
-  transform-origin: 32px 32px;
-  animation: operix-gear-spin 1.45s linear infinite;
+  transform-origin: 50px 50px;
+  animation: operix-gear-spin 2.2s linear infinite;
+  will-change: transform;
+}
+
+.operix-gear-bearing {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: operix-bearing-spin-ccw 3.6s linear infinite;
+  will-change: transform;
 }
 
 .operix-logo-core-mark {
-  animation: operix-logo-core-pulse 1.5s ease-in-out infinite;
+  animation: operix-logo-core-pulse 1.8s ease-in-out infinite;
 }
 
 .btn.operix-auth-submit.is-loading {
   position: relative;
   overflow: hidden;
-  opacity: 0.96;
-  gap: 10px;
-  box-shadow: 0 0 0 2px var(--primary-glow), 0 8px 24px -6px var(--primary-glow);
+  opacity: 0.98;
+  gap: 11px;
+  box-shadow: 0 0 0 2px var(--primary-glow), 0 10px 26px -6px var(--primary-glow);
 }
 
 .btn.operix-auth-submit.is-loading::after {
@@ -1852,6 +1866,7 @@ select.form-input option {
   .responsive-grid-3 > *,
   .page-ambient-photo,
   .operix-gear-rotor,
+  .operix-gear-bearing,
   .operix-logo-core-mark,
   .btn.operix-auth-submit.is-loading::after {
     animation: none !important;

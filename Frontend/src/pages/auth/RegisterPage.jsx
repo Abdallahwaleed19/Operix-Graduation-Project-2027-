@@ -643,7 +643,7 @@ export default function RegisterPage() {
               >
                 {isLoading ? (
                   <>
-                    <OperixGearLoader size={24} />
+                    <OperixGearLoader size={30} />
                     <span>{t('auth.register.submitting')}</span>
                   </>
                 ) : (

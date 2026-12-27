@@ -193,7 +193,7 @@ export default function LoginPage() {
             >
               {isLoading ? (
                 <>
-                  <OperixGearLoader size={24} />
+                  <OperixGearLoader size={30} />
                   <span>{t('auth.signingIn')}</span>
                 </>
               ) : (
