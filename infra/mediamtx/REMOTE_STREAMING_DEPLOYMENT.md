@@ -6,7 +6,7 @@
 Factory IP Camera (RTSP on LAN)
   └─> Local Edge Agent (FFmpeg WHIP over HTTPS)
         └─> Public MediaMTX v1.9.3 Server (HTTPS :443 -> 127.0.0.1:8889 + UDP :8189)
-              ├─ Auth Webhook ──> Operix FastAPI Backend (Fly.io)
+              ├─ Auth Webhook ──> Operix FastAPI Backend (Hugging Face Spaces)
               └─ WHEP over HTTPS + UDP/TURN ICE ──> React Frontend (Vercel)
 ```
 
@@ -100,10 +100,10 @@ Deploy on a single Ubuntu 22.04/24.04 VPS with a static public IPv4:
 
 ---
 
-## 5. Fly.io & Vercel Environment Variables
+## 5. Hugging Face Spaces & Vercel Environment Variables
 
-### Fly.io Backend (`operix-backend`)
-Set via `flyctl secrets set` (never commit values):
+### Hugging Face Spaces Backend (`Abdallah20/operix-backend`)
+Set under Space **Settings → Variables and secrets** (never commit secret values):
 - `MEDIAMTX_PUBLIC_URL=https://stream.<YOUR_DOMAIN>`
 - `MEDIAMTX_WHIP_BASE_URL=https://stream.<YOUR_DOMAIN>`
 - `WEBRTC_STUN_URL=stun:stun.l.google.com:19302` (or `stun:stream.<YOUR_DOMAIN>:3478`)
@@ -113,8 +113,8 @@ Set via `flyctl secrets set` (never commit values):
 - `ALLOWED_ORIGINS=https://operix-graduation-project-2027.vercel.app`
 
 ### Vercel Frontend
-- `VITE_API_BASE_URL=https://operix-backend.fly.dev`
-- `VITE_WS_URL=wss://operix-backend.fly.dev`
+- `VITE_API_BASE_URL=https://abdallah20-operix-backend.hf.space`
+- `VITE_WS_URL=wss://abdallah20-operix-backend.hf.space`
 - `VITE_USE_MOCK_DATA=false`
 *(No MediaMTX URL is hardcoded in Frontend; `WebRTCPlayer.jsx` reads `whep_url`, `stream_token`, and `ice_servers` dynamically from `/api/v1/devices/cameras/{id}/stream-info`.)*
 
@@ -123,10 +123,10 @@ Set via `flyctl secrets set` (never commit values):
 ## 6. Edge Agent Remote Connectivity
 
 On the factory PC (`EdgeAgent/.env`):
-- `OPERIX_BACKEND_URL=https://operix-backend.fly.dev`
+- `OPERIX_BACKEND_URL=https://abdallah20-operix-backend.hf.space`
 - `EDGE_AGENT_ID=<UUID>`
 - `EDGE_AGENT_KEY=<SECRET_KEY>`
-- Outbound HTTPS (`443/tcp`) to `operix-backend.fly.dev` and `stream.<YOUR_DOMAIN>`
+- Outbound HTTPS (`443/tcp`) to `abdallah20-operix-backend.hf.space` and `stream.<YOUR_DOMAIN>`
 - Outbound UDP (`8189/udp`, `3478/udp`, `49152-65535/udp`) for WebRTC media & TURN fallback.
 - No inbound ports required on the factory network.
 

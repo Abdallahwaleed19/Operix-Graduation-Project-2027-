@@ -36,9 +36,9 @@ webrtcAdditionalHosts:
 #     username: <TURN_USERNAME>
 #     password: <TURN_CREDENTIAL>
 
-# Short-lived JWT authorization via Operix FastAPI webhook (Fly.io or local backend)
+# Short-lived JWT authorization via Operix FastAPI webhook (Hugging Face Spaces or local backend)
 authMethod: http
-authHTTPAddress: https://<OPERIX_BACKEND_DOMAIN>/api/v1/edge/streams/authorize
+authHTTPAddress: https://abdallah20-operix-backend.hf.space/api/v1/edge/streams/authorize
 authHTTPExclude:
   - action: api
   - action: metrics
