@@ -4,7 +4,7 @@ emoji: 🛡️
 colorFrom: blue
 colorTo: green
 sdk: gradio
-sdk_version: 5.23.1
+sdk_version: 6.34.0
 python_version: 3.12
 app_file: hf_app.py
 pinned: false
