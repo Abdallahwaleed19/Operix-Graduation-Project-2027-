@@ -20,6 +20,7 @@ from EdgeAgent.monitoring.reconnect_manager import ReconnectManager
 from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, redact_url
 
 logger = get_logger("optiwork.edge_agent.whip")
+_SUBPROCESS_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def build_ffmpeg_whip_command(
@@ -124,7 +125,7 @@ class WHIPCameraPublisher:
         self._proc_lock = threading.Lock()
         self._proc: Optional[subprocess.Popen] = None
         self._thread: Optional[threading.Thread] = None
-        self._reconnect = ReconnectManager(base_delay_s=2.0, max_delay_s=30.0)
+        self._reconnect = ReconnectManager(base_delay_s=2.0, max_delay_s=8.0)
         self._force_transcode: bool = False
         self.frames_emitted: int = 0
         self.is_streaming: bool = False
@@ -246,6 +247,7 @@ class WHIPCameraPublisher:
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
                         bufsize=0,
+                        creationflags=_SUBPROCESS_NO_WINDOW,
                     )
                     with self._proc_lock:
                         self._proc = proc
@@ -270,6 +272,7 @@ class WHIPCameraPublisher:
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.PIPE,
                         bufsize=0,
+                        creationflags=_SUBPROCESS_NO_WINDOW,
                     )
                     with self._proc_lock:
                         self._proc = proc

@@ -59,3 +59,5 @@ EdgeAgent/.edge_offline_queue.db*
 infra/mediamtx/bin/
 infra/mediamtx/*.local.yml
 Frontend/dist/
+EdgeAgent/.edge_agent.log*
+EdgeAgent/.edge_agent.lock

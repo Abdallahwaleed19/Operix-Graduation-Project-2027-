@@ -1,6 +1,10 @@
 """Structured logger for OptiWork Edge Agent (redacts URL credentials and bearer/agent secrets)."""
 import logging
+from logging.handlers import RotatingFileHandler
+import os
+from pathlib import Path
 import re
+import sys
 from typing import Any
 
 _CRED_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/\s]+)@")
@@ -38,15 +42,43 @@ class CredentialRedactingFilter(logging.Filter):
         return True
 
 
+def _configure_root_file_handler(formatter: logging.Formatter) -> None:
+    """Attach one shared rotating log file handler on the parent optiwork.edge_agent logger."""
+    root_edge = logging.getLogger("optiwork.edge_agent")
+    if any(isinstance(h, RotatingFileHandler) for h in root_edge.handlers):
+        return
+    log_path_raw = os.getenv("EDGE_LOG_FILE", "").strip()
+    if not log_path_raw and (sys.stderr is None or os.getenv("EDGE_BACKGROUND_LOG", "").lower() in ("1", "true", "yes")):
+        log_path_raw = str(Path(__file__).resolve().parents[2] / ".edge_agent.log")
+    if not log_path_raw:
+        return
+    try:
+        log_path = Path(log_path_raw)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        fh = RotatingFileHandler(
+            log_path,
+            maxBytes=2 * 1024 * 1024,
+            backupCount=3,
+            encoding="utf-8",
+        )
+        fh.setFormatter(formatter)
+        fh.addFilter(CredentialRedactingFilter())
+        root_edge.addHandler(fh)
+    except OSError:
+        pass
+
+
 def get_logger(name: str = "optiwork.edge_agent") -> logging.Logger:
+    formatter = logging.Formatter(
+        "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
+    )
+    _configure_root_file_handler(formatter)
     logger = logging.getLogger(name)
     if not logger.handlers:
-        handler = logging.StreamHandler()
-        formatter = logging.Formatter(
-            "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
-        )
-        handler.setFormatter(formatter)
-        handler.addFilter(CredentialRedactingFilter())
-        logger.addHandler(handler)
+        if sys.stderr is not None:
+            handler = logging.StreamHandler()
+            handler.setFormatter(formatter)
+            handler.addFilter(CredentialRedactingFilter())
+            logger.addHandler(handler)
         logger.setLevel(logging.INFO)
     return logger

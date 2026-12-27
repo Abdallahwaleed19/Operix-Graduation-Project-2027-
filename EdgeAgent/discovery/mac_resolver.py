@@ -93,6 +93,7 @@ def read_arp_table() -> Dict[str, str]:
                 text=True,
                 timeout=2.5,
                 check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if proc.stdout:
                 table = parse_full_arp_table(proc.stdout)
@@ -115,6 +116,7 @@ def resolve_mac_for_ip(ip_address: str) -> Tuple[Optional[str], str]:
             text=True,
             timeout=2.0,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         mac = parse_arp_output(proc.stdout or "", ip_address)
         if mac and mac != "FF:FF:FF:FF:FF:FF":

@@ -39,7 +39,14 @@ def probe_rtsp_stream(rtsp_url: str, ffprobe_bin: str = "ffprobe", timeout_s: fl
         rtsp_url,
     ]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s, check=False)
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     except OSError as exc:
         raise RuntimeError(f"Failed to execute ffprobe for {redact_url(rtsp_url)}: {exc}") from exc
 
