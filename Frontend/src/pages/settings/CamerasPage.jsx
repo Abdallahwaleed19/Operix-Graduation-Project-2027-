@@ -121,7 +121,7 @@ export default function CamerasPage() {
   const handleDownloadEnv = () => {
     if (!issuedKeyInfo) return;
     const content = [
-      'OPERIX_BACKEND_URL=https://operix-backend.fly.dev',
+      'OPERIX_BACKEND_URL=https://abdallah20-operix-backend.hf.space',
       `EDGE_AGENT_ID=${issuedKeyInfo.agentId}`,
       `EDGE_AGENT_KEY=${issuedKeyInfo.agentKey}`,
       'EDGE_AGENT_VERSION=1.0.0',

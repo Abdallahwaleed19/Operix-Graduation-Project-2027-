@@ -1,5 +1,5 @@
 # =============================================================================
-# Operix Main Backend — Production Dockerfile (Fly.io)
+# Operix Main Backend — Production Dockerfile (Hugging Face Spaces / Docker)
 # =============================================================================
 FROM python:3.12-slim
 
@@ -7,14 +7,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PYTHONPATH=/app:/app/ai-services \
-    PORT=8080
+    PORT=7860
 
 WORKDIR /app
 
-# System packages required for psycopg, pymupdf, and healthcheck
+# System packages required for psycopg, healthcheck, and embedded Redis
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libpq5 \
+    redis-server \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies (core backend + AI services)
@@ -28,21 +29,24 @@ RUN pip install --upgrade pip && \
     pip install -r /app/ai-services/llm_rag_assistant/requirements.txt && \
     pip install openpyxl reportlab
 
-# Copy backend source and AI services
+# Copy backend source, AI services, and entrypoint
 COPY app /app/app
 COPY ai-services /app/ai-services
 COPY run.py /app/run.py
+COPY start.sh /app/start.sh
 
-# Ensure persistent storage mount points exist and run as non-root user
-RUN useradd --create-home --shell /bin/bash operix && \
-    mkdir -p /data/storage/evidence /data/storage/reports && \
-    chown -R operix:operix /app /data/storage
+# Normalize LF endings, create writable storage dirs, and run as UID 1000 non-root user
+RUN sed -i 's/\r$//' /app/start.sh && \
+    chmod +x /app/start.sh && \
+    useradd --create-home --uid 1000 --shell /bin/bash operix && \
+    mkdir -p /data/storage/evidence /data/storage/reports /tmp/operix_storage/evidence /tmp/operix_storage/reports && \
+    chown -R 1000:1000 /app /data/storage /tmp/operix_storage
 
 USER operix
 
-EXPOSE 8080
+EXPOSE 7860
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:8080/health/live || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD sh -c 'curl -fsS http://127.0.0.1:${PORT:-7860}/health/live || exit 1'
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips=*"]
+CMD ["/app/start.sh"]

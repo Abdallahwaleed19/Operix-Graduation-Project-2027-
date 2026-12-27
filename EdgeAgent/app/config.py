@@ -53,7 +53,7 @@ class EdgeAgentConfig:
         backend_url = (
             env_backend_url
             or stored_backend_url
-            or "https://operix-backend.fly.dev"
+            or "https://abdallah20-operix-backend.hf.space"
         ).rstrip("/")
         use_stored = not stored_backend_url or stored_backend_url == backend_url
         agent_id = os.getenv("EDGE_AGENT_ID", "").strip() or (stored.get("agent_id", "") if use_stored else "")

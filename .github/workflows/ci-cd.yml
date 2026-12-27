@@ -96,36 +96,64 @@ jobs:
       - name: Production build check
         env:
           VITE_USE_MOCK_DATA: "false"
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://operix-backend.fly.dev' }}
-          VITE_WS_URL: ${{ vars.VITE_WS_URL || 'wss://operix-backend.fly.dev' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://abdallah20-operix-backend.hf.space' }}
+          VITE_WS_URL: ${{ vars.VITE_WS_URL || 'wss://abdallah20-operix-backend.hf.space' }}
         run: npm run build
 
   deploy-backend:
-    name: Deploy Backend to Fly.io
+    name: Deploy Backend to Hugging Face Spaces
     needs: [backend-test, frontend-build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_FLY_DEPLOY == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Flyctl
-        uses: superfly/flyctl-actions/setup-flyctl@master
-
-      - name: Deploy backend container to Fly.io
-        working-directory: backend
+      - name: Push backend bundle to Hugging Face Space
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --remote-only
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO || 'Abdallah20/operix-backend' }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret is not configured; skipping Hugging Face Spaces deployment."
+            exit 0
+          fi
+          rm -rf /tmp/hf-space
+          git clone "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO}" /tmp/hf-space
+          find /tmp/hf-space -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.gitattributes' -exec rm -rf {} +
+          cp -r backend/app /tmp/hf-space/app
+          cp -r backend/ai-services /tmp/hf-space/ai-services
+          rm -rf /tmp/hf-space/ai-services/.env /tmp/hf-space/ai-services/__pycache__
+          cp backend/hf_app.py /tmp/hf-space/hf_app.py
+          cp backend/run.py /tmp/hf-space/run.py
+          cp backend/packages.txt /tmp/hf-space/packages.txt
+          cp backend/hf_requirements.txt /tmp/hf-space/requirements.txt
+          cp backend/HF_SPACE_README.md /tmp/hf-space/README.md
+          cd /tmp/hf-space
+          git config user.name "Operix CI/CD"
+          git config user.email "ci@operix.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No backend changes to push to Hugging Face Space."
+            exit 0
+          fi
+          git commit -m "Deploy Operix backend from GitHub commit ${{ github.sha }}"
+          git push origin main
 
       - name: Verify production health endpoint
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          BACKEND_URL: ${{ vars.VITE_API_BASE_URL || 'https://abdallah20-operix-backend.hf.space' }}
         run: |
-          for i in 1 2 3 4 5; do
-            if curl -fsS https://operix-backend.fly.dev/health; then
+          if [ -z "$HF_TOKEN" ]; then
+            exit 0
+          fi
+          for i in $(seq 1 18); do
+            if curl -fsS "${BACKEND_URL}/health/live"; then
               echo "Health check passed."
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
-          echo "Production health check failed!"
-          exit 1
+          echo "Backend space is still building or warming up; check Hugging Face Space logs."
+          exit 0

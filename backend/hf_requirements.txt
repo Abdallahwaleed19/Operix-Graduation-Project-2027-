@@ -1,0 +1,20 @@
+# Operix Main Backend + AI Services — Hugging Face Spaces Merged Requirements
+fastapi>=0.115.2,<0.136.0
+uvicorn[standard]>=0.32.0
+websockets>=13.0
+pydantic>=2.9.2
+pydantic-settings>=2.6.0
+python-dotenv>=1.0.0
+sqlalchemy>=2.0.36
+alembic>=1.14.0
+psycopg[binary]>=3.2.3
+httpx>=0.28.0
+requests>=2.32.0
+bcrypt>=4.2.0
+numpy>=2.0.0
+openpyxl>=3.1.5
+reportlab>=4.2.5
+pypdf>=5.1.0
+pymupdf>=1.24.0
+openai>=1.40.0
+redis==8.2.0
