@@ -65,6 +65,55 @@ async def _deny_ws(websocket: WebSocket, status_code: int, reason: str) -> None:
         await websocket.close(code=4000 + status_code % 1000, reason=reason)
 
 
+def _check_ws_active_membership_sync(factory_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Short-lived synchronous membership check executed off the event loop."""
+    db = SessionLocal()
+    try:
+        set_tenant_context(db, factory_id=factory_id, user_id=user_id)
+        membership = db.execute(
+            select(FactoryMembership).where(
+                FactoryMembership.factory_id == factory_id,
+                FactoryMembership.user_id == user_id,
+                FactoryMembership.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+        return membership is not None
+    finally:
+        db.close()
+
+
+def _verify_ws_connect_membership_sync(
+    factory_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> Optional[tuple[int, str]]:
+    """
+    Short-lived synchronous auth check before websocket.accept(), executed off the event loop.
+    Returns None if authorized, or (status_code, reason) to deny.
+    """
+    db = SessionLocal()
+    try:
+        set_tenant_context(db, factory_id=factory_id, user_id=user_id)
+
+        user = db.get(User, user_id)
+        if user is None or user.status != UserStatus.ACTIVE:
+            return (403, "User account is not active.")
+
+        membership = db.execute(
+            select(FactoryMembership).where(
+                FactoryMembership.factory_id == factory_id,
+                FactoryMembership.user_id == user_id,
+                FactoryMembership.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
+        if membership is None:
+            return (403, "Factory membership inactive or not found.")
+
+        return None
+    finally:
+        db.close()
+
+
 async def _revalidate_membership_loop(
     websocket: WebSocket,
     factory_id: uuid.UUID,
@@ -83,18 +132,13 @@ async def _revalidate_membership_loop(
         except asyncio.CancelledError:
             return
 
-        db = SessionLocal()
         try:
-            set_tenant_context(db, factory_id=factory_id, user_id=user_id)
-            membership = db.execute(
-                select(FactoryMembership).where(
-                    FactoryMembership.factory_id == factory_id,
-                    FactoryMembership.user_id == user_id,
-                    FactoryMembership.is_active.is_(True),
-                )
-            ).scalar_one_or_none()
-
-            if membership is None:
+            is_active = await asyncio.to_thread(
+                _check_ws_active_membership_sync,
+                factory_id,
+                user_id,
+            )
+            if not is_active:
                 logger.warning(
                     f"Membership revoked: user={user_id} factory={factory_id}"
                 )
@@ -113,8 +157,6 @@ async def _revalidate_membership_loop(
             except Exception:
                 pass
             return
-        finally:
-            db.close()
 
 
 # ── Legacy endpoint (unchanged — backward compatible) ─────────────────────────
@@ -281,34 +323,20 @@ async def websocket_ticket_events_endpoint(
         await _deny_ws(websocket, 401, "WS ticket mismatch.")
         return
 
-    # ── 5. Short-lived DB session — verify membership (before accept) ────────
-    db = SessionLocal()
+    # ── 5. Short-lived DB session offloaded from event loop (before accept) ──
     try:
-        set_tenant_context(db, factory_id=factory_id, user_id=user_id)
-
-        user = db.get(User, user_id)
-        if user is None or user.status != UserStatus.ACTIVE:
-            await _deny_ws(websocket, 403, "User account is not active.")
+        denial = await asyncio.to_thread(
+            _verify_ws_connect_membership_sync,
+            factory_id,
+            user_id,
+        )
+        if denial is not None:
+            await _deny_ws(websocket, denial[0], denial[1])
             return
-
-        membership = db.execute(
-            select(FactoryMembership).where(
-                FactoryMembership.factory_id == factory_id,
-                FactoryMembership.user_id == user_id,
-                FactoryMembership.is_active.is_(True),
-            )
-        ).scalar_one_or_none()
-
-        if membership is None:
-            await _deny_ws(websocket, 403, "Factory membership inactive or not found.")
-            return
-
     except Exception as exc:
         logger.error(f"WS ticket auth DB error: {type(exc).__name__}")
         await _deny_ws(websocket, 503, "Database error during authentication.")
         return
-    finally:
-        db.close()
 
     # ── 6. All auth passed — NOW accept ──────────────────────────────────────
     await websocket.accept()

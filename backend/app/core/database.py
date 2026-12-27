@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 import time
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -113,6 +113,7 @@ else:
         max_overflow=settings.DB_MAX_OVERFLOW,
         pool_pre_ping=settings.DB_POOL_PRE_PING,
         pool_recycle=300,
+        pool_timeout=15,
         echo=settings.DB_ECHO,
         connect_args=_build_postgres_connect_args(_database_url),
     )
@@ -122,6 +123,12 @@ SessionLocal = sessionmaker(
     autoflush=False,
     bind=engine,
 )
+
+
+@event.listens_for(SessionLocal, "after_transaction_end")
+def _clear_cached_rls_context(session: Session, transaction) -> None:
+    """Clear cached RLS context whenever a transaction commits or rolls back."""
+    session.info.pop("_rls_context", None)
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -174,6 +181,12 @@ def set_tenant_context(
                 "user_id": str(user_id) if user_id else "",
             },
         )
+        session_info = getattr(session, "info", None)
+        if isinstance(session_info, dict):
+            session_info["_rls_context"] = (
+                str(factory_id) if factory_id else "",
+                str(user_id) if user_id else "",
+            )
     except Exception as exc:
         logger.error(f"Security Alert: Failed to establish RLS tenant context for factory {factory_id}: {exc}")
         if not settings.DEBUG:

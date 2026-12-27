@@ -87,32 +87,21 @@ export function DataProvider({ children }) {
       const canReadUsers = !isViewer;
       const canReadRules = !isViewer;
 
-      const results = await Promise.allSettled([
+      // Wave 1: Primary dashboard & monitoring data first (keeps DB pool burst low over WAN)
+      const primaryResults = await Promise.allSettled([
         factoryService.getFactorySettings(),
         analyticsService.getOverviewMetrics(),
         incidentService.getIncidents(),
         cameraService.getCameras(),
-        sensorService.getSensors(),
-        canReadRules ? ruleService.getRules() : Promise.resolve([]),
-        canReadUsers ? userService.getUsers() : Promise.resolve([]),
-        factoryService.getNotificationTargets(),
-        reportService.getReports(),
-        eventService.getEvents({ limit: 30 }),
         alertService.getAlerts({ limit: 50 })
       ]);
 
-      const [factRes, metRes, incRes, camRes, senRes, rulRes, usrRes, notRes, repRes, evtRes, altRes] = results;
+      const [factRes, metRes, incRes, camRes, altRes] = primaryResults;
 
       if (factRes.status === 'fulfilled' && factRes.value) setFactory(factRes.value);
       if (metRes.status === 'fulfilled' && metRes.value) setMetrics(metRes.value);
       if (incRes.status === 'fulfilled' && incRes.value) setIncidents(unwrapList(incRes.value));
       if (camRes.status === 'fulfilled' && camRes.value) setCameras(unwrapList(camRes.value));
-      if (senRes.status === 'fulfilled' && senRes.value) setSensors(unwrapList(senRes.value));
-      if (rulRes.status === 'fulfilled' && rulRes.value) setRules(unwrapList(rulRes.value));
-      if (usrRes.status === 'fulfilled' && usrRes.value) setUsers(unwrapList(usrRes.value));
-      if (notRes.status === 'fulfilled' && notRes.value) setNotificationTargets(unwrapList(notRes.value));
-      if (repRes.status === 'fulfilled' && repRes.value) setReports(unwrapList(repRes.value));
-      if (evtRes.status === 'fulfilled' && evtRes.value) setEvents(unwrapList(evtRes.value));
       if (altRes.status === 'fulfilled' && altRes.value) {
         const alertItems = unwrapList(altRes.value);
         setAlerts(alertItems);
@@ -122,6 +111,27 @@ export function DataProvider({ children }) {
           setUnreadAlertsCount(alertItems.filter((a) => !a.is_read).length);
         }
       }
+
+      // Wave 2: Secondary settings, reports & event history
+      const secondaryResults = await Promise.allSettled([
+        sensorService.getSensors(),
+        canReadRules ? ruleService.getRules() : Promise.resolve([]),
+        canReadUsers ? userService.getUsers() : Promise.resolve([]),
+        factoryService.getNotificationTargets(),
+        reportService.getReports(),
+        eventService.getEvents({ limit: 30 })
+      ]);
+
+      const [senRes, rulRes, usrRes, notRes, repRes, evtRes] = secondaryResults;
+
+      if (senRes.status === 'fulfilled' && senRes.value) setSensors(unwrapList(senRes.value));
+      if (rulRes.status === 'fulfilled' && rulRes.value) setRules(unwrapList(rulRes.value));
+      if (usrRes.status === 'fulfilled' && usrRes.value) setUsers(unwrapList(usrRes.value));
+      if (notRes.status === 'fulfilled' && notRes.value) setNotificationTargets(unwrapList(notRes.value));
+      if (repRes.status === 'fulfilled' && repRes.value) setReports(unwrapList(repRes.value));
+      if (evtRes.status === 'fulfilled' && evtRes.value) setEvents(unwrapList(evtRes.value));
+
+      const results = [...primaryResults, ...secondaryResults];
 
       const networkFailures = results.filter(
         (r) => r.status === 'rejected' && (r.reason?.isNetworkError || r.reason?.status >= 500)

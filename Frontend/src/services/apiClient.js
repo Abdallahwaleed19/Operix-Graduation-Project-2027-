@@ -39,7 +39,7 @@ export const API_CONFIG = {
     users: env.VITE_USE_MOCK_USERS !== undefined ? env.VITE_USE_MOCK_USERS === 'true' : globalUseMock,
     factory: env.VITE_USE_MOCK_FACTORY !== undefined ? env.VITE_USE_MOCK_FACTORY === 'true' : globalUseMock,
   },
-  timeout: 15000,
+  timeout: 25000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'

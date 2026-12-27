@@ -4,6 +4,7 @@ Authentication endpoints — WS ticket issuance.
 """
 import base64
 import json as _json
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import uuid
@@ -396,6 +397,46 @@ def logout(
 
 # ── POST /api/v1/auth/ws-ticket ───────────────────────────────────────────────
 
+def _verify_ws_ticket_membership_sync(user_id: uuid.UUID, factory_id: uuid.UUID) -> None:
+    """Short-lived synchronous DB check run off the asyncio event loop via asyncio.to_thread."""
+    db = SessionLocal()
+    try:
+        # 4. Set both tenant context values before any query
+        set_tenant_context(db, factory_id=factory_id, user_id=user_id)
+
+        # 5. Verify user exists and is active
+        user = db.get(User, user_id)
+        if user is None or user.status != UserStatus.ACTIVE:
+            raise AuthorizationException("User account is not active.", error_code="USER_INACTIVE")
+
+        # 6. Verify active factory membership
+        membership = db.execute(
+            select(FactoryMembership).where(
+                FactoryMembership.factory_id == factory_id,
+                FactoryMembership.user_id == user_id,
+                FactoryMembership.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
+        if membership is None:
+            raise AuthorizationException(
+                "User does not have active membership in the requested factory.",
+                error_code="NOT_A_MEMBER",
+            )
+
+    except (AuthenticationException, AuthorizationException):
+        raise
+    except Exception as exc:
+        logger.error(f"WS ticket DB check failed: {type(exc).__name__}")
+        raise OperixException(
+            message="Database error during membership verification.",
+            status_code=503,
+            error_code="DB_UNAVAILABLE",
+        ) from exc
+    finally:
+        db.close()  # 7. Close session before any Redis operation
+
+
 @router.post(
     "/ws-ticket",
     response_model=APIResponse[WsTicketData],
@@ -448,43 +489,8 @@ async def issue_ws_ticket(
 
     factory_id = body.factory_id
 
-    # 3-7. Short-lived DB session — verify user + membership
-    db = SessionLocal()
-    try:
-        # 4. Set both tenant context values before any query
-        set_tenant_context(db, factory_id=factory_id, user_id=user_id)
-
-        # 5. Verify user exists and is active
-        user = db.get(User, user_id)
-        if user is None or user.status != UserStatus.ACTIVE:
-            raise AuthorizationException("User account is not active.", error_code="USER_INACTIVE")
-
-        # 6. Verify active factory membership
-        membership = db.execute(
-            select(FactoryMembership).where(
-                FactoryMembership.factory_id == factory_id,
-                FactoryMembership.user_id == user_id,
-                FactoryMembership.is_active.is_(True),
-            )
-        ).scalar_one_or_none()
-
-        if membership is None:
-            raise AuthorizationException(
-                "User does not have active membership in the requested factory.",
-                error_code="NOT_A_MEMBER",
-            )
-
-    except (AuthenticationException, AuthorizationException):
-        raise
-    except Exception as exc:
-        logger.error(f"WS ticket DB check failed: {type(exc).__name__}")
-        raise OperixException(
-            message="Database error during membership verification.",
-            status_code=503,
-            error_code="DB_UNAVAILABLE",
-        ) from exc
-    finally:
-        db.close()  # 7. Close session before any Redis operation
+    # 3-7. Short-lived DB session offloaded from event loop — verify user + membership
+    await asyncio.to_thread(_verify_ws_ticket_membership_sync, user_id, factory_id)
 
     # 8. Generate ticket (signed with WS_TICKET_KEY, never SECRET_KEY)
     ticket_token, exp_ts = create_ws_ticket(user_id=user_id, factory_id=factory_id)

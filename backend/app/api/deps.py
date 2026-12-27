@@ -258,7 +258,15 @@ def get_tenant_db(
     Yields an active DB session with Row-Level Security (RLS) tenant context bound
     to the verified authenticated user's factory_id and user_id.
     """
-    set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
+    expected_ctx = (str(user.factory_id), str(user.user_id))
+    db_info = getattr(db, "info", None)
+    if not (
+        callable(getattr(db, "in_transaction", None))
+        and db.in_transaction()
+        and isinstance(db_info, dict)
+        and db_info.get("_rls_context") == expected_ctx
+    ):
+        set_tenant_context(db, factory_id=user.factory_id, user_id=user.user_id)
     try:
         yield db
     finally:
