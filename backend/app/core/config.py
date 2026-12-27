@@ -4,11 +4,11 @@ Pydantic v2 configuration settings for Operix Main Backend.
 """
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Annotated, List, Optional, Union
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 _ENV_FILE = _BACKEND_DIR / ".env"
@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = _INSECURE_DEFAULT_SECRET_KEY
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    ALLOWED_ORIGINS: List[str] = Field(
+    ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
@@ -221,7 +221,7 @@ class Settings(BaseSettings):
     LOG_FORMAT: str = "json"
 
     # Authentication IP Rate Limiting & Trusted Proxies (SEC-04)
-    TRUSTED_PROXY_IPS: List[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
+    TRUSTED_PROXY_IPS: Annotated[List[str], NoDecode] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
     AUTH_LOGIN_RATE_LIMIT: int = Field(default=20, ge=1)
     AUTH_LOGIN_RATE_WINDOW_S: int = Field(default=60, ge=1)
     AUTH_REGISTER_RATE_LIMIT: int = Field(default=10, ge=1)
