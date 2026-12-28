@@ -28,21 +28,29 @@ const BEARING_BALLS = [
 ];
 
 /**
- * Photorealistic 3D Metallic Operix Gear Emblem Loader
- * - Luminous brushed silver-cyan-emerald 12-tooth machined industrial gear rotor
- * - Counter-rotating inner steel ball-bearing race for authentic mechanical motion
- * - Stationary 3D glossy Operix split O-ring + ascending chrome-mint safety pulse arrow
- * - Fixed top-left specular lighting highlight for realistic 3D metallic depth
+ * Photorealistic 3D Emerald-Green Metallic Operix Gear Emblem
+ * - Frameless transparent design that shines identically in Light & Dark modes
+ * - Rotating 12-tooth machined emerald-mint industrial gear + counter-rotating bearing race
+ * - Stationary 3D glossy split O-ring + ascending chrome-mint safety pulse arrow
+ * - Supports variant="loader" (brisk spin for submit buttons) and variant="brand" (calm continuous spin for app logo)
  */
-export default function OperixGearLoader({ size = 30, className = '' }) {
+export default function OperixGearLoader({
+  size = 30,
+  variant = 'loader',
+  className = '',
+  alt = '',
+}) {
   const uid = useId().replace(/:/g, '');
   const id = (name) => `opx-${uid}-${name}`;
+  const isBrand = variant === 'brand';
 
   return (
     <span
-      className={`operix-gear-loader ${className}`}
+      className={`operix-gear-loader ${isBrand ? 'operix-gear-brand' : 'operix-gear-active'} ${className}`.trim()}
       style={{ width: `${size}px`, height: `${size}px` }}
-      aria-hidden="true"
+      role={isBrand && alt ? 'img' : undefined}
+      aria-label={isBrand && alt ? alt : undefined}
+      aria-hidden={isBrand && alt ? undefined : 'true'}
     >
       <svg
         viewBox="0 0 100 100"
@@ -53,76 +61,74 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
         className="operix-gear-loader-svg"
       >
         <defs>
-          {/* Chamfered 3D extruded dark-steel outer rim */}
+          {/* Chamfered 3D extruded dark-emerald steel outer rim */}
           <linearGradient id={id('steelRim')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="35%" stopColor="#0E3A5C" />
-            <stop offset="100%" stopColor="#061629" />
+            <stop offset="0%" stopColor="#34D399" />
+            <stop offset="40%" stopColor="#047857" />
+            <stop offset="100%" stopColor="#022C22" />
           </linearGradient>
 
-          {/* Bright brushed metallic chrome → electric cyan → emerald gear face */}
+          {/* Brushed metallic mint -> luminous emerald -> rich jade gear face */}
           <linearGradient id={id('gearMetal')} x1="8%" y1="6%" x2="92%" y2="94%">
-            <stop offset="0%" stopColor="#F0F9FF" />
-            <stop offset="20%" stopColor="#7DD3FC" />
-            <stop offset="48%" stopColor="#22D3EE" />
-            <stop offset="76%" stopColor="#34D399" />
-            <stop offset="100%" stopColor="#059669" />
+            <stop offset="0%" stopColor="#ECFDF5" />
+            <stop offset="18%" stopColor="#6EE7B7" />
+            <stop offset="48%" stopColor="#10B981" />
+            <stop offset="78%" stopColor="#059669" />
+            <stop offset="100%" stopColor="#047857" />
           </linearGradient>
 
-          {/* Recessed sapphire-gunmetal bearing chamber */}
-          <radialGradient id={id('housing')} cx="38%" cy="34%" r="68%">
-            <stop offset="0%" stopColor="#1E4B78" />
-            <stop offset="58%" stopColor="#0C2340" />
-            <stop offset="100%" stopColor="#061326" />
+          {/* Deep forest-obsidian bearing chamber (high contrast on both white & dark themes) */}
+          <radialGradient id={id('housing')} cx="36%" cy="32%" r="70%">
+            <stop offset="0%" stopColor="#0F4C3A" />
+            <stop offset="56%" stopColor="#052E24" />
+            <stop offset="100%" stopColor="#021812" />
           </radialGradient>
 
-          {/* Luminous 3D Cyan O-ring arc */}
-          <linearGradient id={id('cyanArc')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F0F9FF" />
-            <stop offset="35%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#0284C7" />
-          </linearGradient>
-
-          {/* Luminous 3D Emerald O-ring arc */}
-          <linearGradient id={id('emeraldArc')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#A7F3D0" />
-            <stop offset="45%" stopColor="#34D399" />
+          {/* Luminous 3D Mint-Emerald upper O-ring arc */}
+          <linearGradient id={id('mintArc')} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ECFDF5" />
+            <stop offset="35%" stopColor="#34D399" />
             <stop offset="100%" stopColor="#059669" />
           </linearGradient>
 
-          {/* Bright chrome-mint rising safety/analytics arrow */}
+          {/* Luminous 3D Deep-Emerald lower O-ring arc */}
+          <linearGradient id={id('emeraldArc')} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#A7F3D0" />
+            <stop offset="45%" stopColor="#10B981" />
+            <stop offset="100%" stopColor="#047857" />
+          </linearGradient>
+
+          {/* Bright white-mint rising safety/telemetry arrow */}
           <linearGradient id={id('arrowFace')} x1="0%" y1="100%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="45%" stopColor="#A5F3FC" />
+            <stop offset="50%" stopColor="#D1FAE5" />
             <stop offset="100%" stopColor="#6EE7B7" />
           </linearGradient>
 
-          {/* Polished steel ball bearing */}
+          {/* Polished chrome-emerald ball bearing */}
           <radialGradient id={id('ball')} cx="32%" cy="28%" r="70%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="50%" stopColor="#BAE6FD" />
-            <stop offset="100%" stopColor="#0E3A5C" />
+            <stop offset="52%" stopColor="#A7F3D0" />
+            <stop offset="100%" stopColor="#065F46" />
           </radialGradient>
 
           {/* Stationary top-left metallic glass sheen */}
           <linearGradient id={id('specular')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
-            <stop offset="55%" stopColor="#E0F2FE" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.88" />
+            <stop offset="52%" stopColor="#D1FAE5" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Layer 1: Rotating 12-tooth precision machined metallic gear */}
+        {/* Layer 1: Rotating 12-tooth precision machined emerald gear */}
         <g className="operix-gear-rotor">
-          {/* Extruded chamfered steel edge */}
           <path
             d={OUTER_GEAR_PATH}
             fill={`url(#${id('steelRim')})`}
-            stroke="#061629"
-            strokeWidth="1.6"
+            stroke="#022C22"
+            strokeWidth="1.7"
             strokeLinejoin="round"
           />
-          {/* Brushed metallic cyan-emerald face */}
           <path
             d={INNER_GEAR_FACE_PATH}
             fill={`url(#${id('gearMetal')})`}
@@ -131,12 +137,11 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
             strokeWidth="0.9"
             strokeLinejoin="round"
           />
-          {/* Machined circular flange recess */}
           <circle
             cx="50"
             cy="50"
             r="33.4"
-            stroke="#082038"
+            stroke="#022C22"
             strokeOpacity="0.72"
             strokeWidth="2.0"
           />
@@ -144,11 +149,10 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
             cx="50"
             cy="50"
             r="31.6"
-            stroke="#FFFFFF"
-            strokeOpacity="0.5"
+            stroke="#ECFDF5"
+            strokeOpacity="0.52"
             strokeWidth="0.9"
           />
-          {/* Circuit trace pins on alternating teeth (signature Operix gear detail) */}
           {CIRCUIT_NODES.map((n, idx) => (
             <g key={idx}>
               <line
@@ -156,7 +160,7 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
                 y1={n.y1}
                 x2={n.cx}
                 y2={n.cy}
-                stroke="#0B2545"
+                stroke="#022C22"
                 strokeWidth="1.9"
                 strokeLinecap="round"
               />
@@ -164,21 +168,21 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
                 cx={n.cx}
                 cy={n.cy}
                 r="2.3"
-                fill="#FFFFFF"
-                stroke="#0B2545"
+                fill="#ECFDF5"
+                stroke="#022C22"
                 strokeWidth="1.1"
               />
             </g>
           ))}
         </g>
 
-        {/* Deep sapphire recessed bearing housing */}
+        {/* Deep forest-emerald recessed bearing housing */}
         <circle
           cx="50"
           cy="50"
           r="30.0"
           fill={`url(#${id('housing')})`}
-          stroke="#061629"
+          stroke="#022C22"
           strokeWidth="1.5"
         />
 
@@ -188,8 +192,8 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
             cx="50"
             cy="50"
             r="27.0"
-            stroke="#7DD3FC"
-            strokeOpacity="0.4"
+            stroke="#6EE7B7"
+            strokeOpacity="0.44"
             strokeWidth="1.2"
             strokeDasharray="6 4.5"
           />
@@ -200,34 +204,34 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
               cy={b.cy}
               r="1.9"
               fill={`url(#${id('ball')})`}
-              stroke="#071B30"
+              stroke="#022C22"
               strokeWidth="0.6"
             />
           ))}
         </g>
 
-        {/* Layer 3: Stationary 3D Operix Core Emblem (Glossy Split O-Ring + Rising Arrow) */}
+        {/* Layer 3: Stationary 3D Operix Core Emblem (Glossy Emerald O-Ring + Rising Arrow) */}
         <g className="operix-logo-core-mark">
           <circle
             cx="50"
             cy="50"
             r="22.4"
-            fill="#071A30"
-            stroke="#38BDF8"
-            strokeOpacity="0.42"
+            fill="#022219"
+            stroke="#34D399"
+            strokeOpacity="0.48"
             strokeWidth="1.1"
           />
 
-          {/* Upper-left 3D glossy Cyan arc */}
+          {/* Upper-left 3D glossy Mint-Emerald arc */}
           <path
             d="M 35.5 62.5 A 18.5 18.5 0 0 1 64.5 37.5"
-            stroke="#04101F"
+            stroke="#011711"
             strokeWidth="8.6"
             strokeLinecap="round"
           />
           <path
             d="M 35.5 62.5 A 18.5 18.5 0 0 1 64.5 37.5"
-            stroke={`url(#${id('cyanArc')})`}
+            stroke={`url(#${id('mintArc')})`}
             strokeWidth="6.0"
             strokeLinecap="round"
           />
@@ -242,7 +246,7 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
           {/* Lower-right 3D glossy Emerald arc */}
           <path
             d="M 67.2 46.8 A 18.5 18.5 0 0 1 42.8 67.2"
-            stroke="#04101F"
+            stroke="#011711"
             strokeWidth="8.6"
             strokeLinecap="round"
           />
@@ -263,14 +267,14 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
           {/* Signature Operix rising diagonal safety pulse arrow */}
           <path
             d="M 26.5 72.5 L 45.0 54.0 L 52.2 61.0 L 75.5 29.0"
-            stroke="#04101F"
+            stroke="#011711"
             strokeWidth="8.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d="M 62.0 27.8 L 77.5 26.8 L 76.5 42.2"
-            stroke="#04101F"
+            stroke="#011711"
             strokeWidth="7.8"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -291,7 +295,7 @@ export default function OperixGearLoader({ size = 30, className = '' }) {
           />
         </g>
 
-        {/* Layer 4: Fixed top-left glass-metal specular highlight (stays stationary while gear spins) */}
+        {/* Layer 4: Fixed top-left glass-metal specular highlight */}
         <path
           d="M 20.5 36.5 A 33.5 33.5 0 0 1 64.5 18.5"
           stroke={`url(#${id('specular')})`}

@@ -28,29 +28,16 @@ _GPU_ACCEL_CACHE: dict[str, tuple[Optional[str], str]] = {}
 
 def detect_gpu_video_accel(ffmpeg_bin: str = "ffmpeg") -> tuple[Optional[str], str]:
     """
-    Auto-detect working GPU hardware decode + H.264 hardware encode on this host.
-    Returns (hw_decode, video_encoder), e.g. ('cuda', 'h264_qsv') or (None, 'libx264').
+    Auto-detect working low-latency H.264 hardware encoder on this host.
+    Uses NVIDIA NVENC when driver supports it; otherwise prefers single-slice
+    ultra-low-latency libx264 (avoids Intel QSV multi-slice / IDR burst artifacts
+    and cross-GPU PCIe decode-copy latency).
     Cached per ffmpeg binary so probing runs only once per process.
     """
     if ffmpeg_bin in _GPU_ACCEL_CACHE:
         return _GPU_ACCEL_CACHE[ffmpeg_bin]
 
     hw_decode: Optional[str] = None
-    try:
-        hw_proc = subprocess.run(
-            [ffmpeg_bin, "-hide_banner", "-hwaccels"],
-            capture_output=True,
-            text=True,
-            timeout=4.0,
-            check=False,
-            creationflags=_SUBPROCESS_NO_WINDOW,
-        )
-        hw_list = {line.strip().lower() for line in (hw_proc.stdout or "").splitlines()}
-        if "cuda" in hw_list:
-            hw_decode = "cuda"
-    except (OSError, subprocess.SubprocessError):
-        hw_decode = None
-
     video_encoder = "libx264"
     probe_candidates = [
         (
@@ -59,19 +46,8 @@ def detect_gpu_video_accel(ffmpeg_bin: str = "ffmpeg") -> tuple[Optional[str], s
                 ffmpeg_bin, "-hide_banner", "-loglevel", "error",
                 "-f", "lavfi", "-i", "testsrc=duration=0.2:size=320x180:rate=10",
                 "-c:v", "h264_nvenc", "-preset", "p1", "-tune", "ull", "-zerolatency", "1",
-                "-profile:v", "baseline", "-bf", "0", "-g", "20", "-b:v", "650k",
+                "-profile:v", "baseline", "-bf", "0", "-g", "30", "-b:v", "420k",
                 "-f", "null", "-",
-            ],
-        ),
-        (
-            "h264_qsv",
-            [
-                ffmpeg_bin, "-hide_banner", "-loglevel", "error",
-                "-f", "lavfi", "-i", "testsrc=duration=0.2:size=320x180:rate=10",
-                "-c:v", "h264_qsv", "-preset", "veryfast", "-profile:v", "baseline",
-                "-bf", "0", "-g", "20", "-async_depth", "1", "-look_ahead", "0",
-                "-forced_idr", "1", "-repeat_pps", "1", "-max_slice_size", "1100",
-                "-b:v", "650k", "-f", "null", "-",
             ],
         ),
     ]
@@ -87,6 +63,7 @@ def detect_gpu_video_accel(ffmpeg_bin: str = "ffmpeg") -> tuple[Optional[str], s
             )
             if res.returncode == 0:
                 video_encoder = enc_name
+                hw_decode = "cuda"
                 break
         except (OSError, subprocess.SubprocessError):
             continue
@@ -118,7 +95,7 @@ def build_ffmpeg_whip_command(
         "-loglevel",
         "warning",
     ]
-    if hw_decode and not use_copy:
+    if hw_decode and not use_copy and video_encoder == "h264_nvenc":
         cmd.extend(["-hwaccel", hw_decode])
     cmd.extend([
         "-rtsp_transport",
@@ -127,10 +104,12 @@ def build_ffmpeg_whip_command(
         "+nobuffer+discardcorrupt",
         "-flags",
         "low_delay",
+        "-max_delay",
+        "0",
         "-analyzeduration",
-        "1500000",
+        "500000",
         "-probesize",
-        "1500000",
+        "500000",
         "-i",
         rtsp_url,
         "-an",
@@ -147,42 +126,30 @@ def build_ffmpeg_whip_command(
             "-profile:v", "baseline",
             "-bf", "0",
             "-rc", "cbr",
-            "-b:v", "650k",
-            "-maxrate", "800k",
-            "-bufsize", "350k",
-            "-g", "20",
+            "-b:v", "420k",
+            "-maxrate", "480k",
+            "-bufsize", "160k",
+            "-g", "30",
             "-forced-idr", "1",
         ])
-    elif video_encoder == "h264_qsv":
-        cmd.extend([
-            "-c:v", "h264_qsv",
-            "-pix_fmt", "nv12",
-            "-preset", "veryfast",
-            "-profile:v", "baseline",
-            "-bf", "0",
-            "-async_depth", "1",
-            "-look_ahead", "0",
-            "-forced_idr", "1",
-            "-repeat_pps", "1",
-            "-max_slice_size", "1100",
-            "-b:v", "650k",
-            "-maxrate", "800k",
-            "-bufsize", "350k",
-            "-g", "20",
-        ])
     else:
+        # Single-slice (slices=1:sliced-threads=0) + tight VBV eliminates partial-frame
+        # bottom green bars over WAN WebRTC while maintaining 0-frame lookahead latency.
         cmd.extend([
             "-c:v", "libx264",
             "-pix_fmt", "yuv420p",
             "-profile:v", "baseline",
+            "-level", "3.1",
             "-bf", "0",
             "-preset", "ultrafast",
             "-tune", "zerolatency",
-            "-x264-params", "repeat-headers=1:slice-max-size=1100:keyint=20:min-keyint=10:scenecut=0",
-            "-b:v", "650k",
-            "-maxrate", "800k",
-            "-bufsize", "350k",
-            "-g", "20",
+            "-threads", "2",
+            "-x264-params",
+            "repeat-headers=1:slices=1:sliced-threads=0:rc-lookahead=0:sync-lookahead=0:keyint=30:min-keyint=15:scenecut=0:vbv-maxrate=480:vbv-bufsize=160",
+            "-b:v", "420k",
+            "-maxrate", "480k",
+            "-bufsize", "160k",
+            "-g", "30",
         ])
 
     if bearer_token:
@@ -190,7 +157,15 @@ def build_ffmpeg_whip_command(
     elif basic_auth_header:
         cmd.extend(["-headers", f"Authorization: {basic_auth_header}\r\n"])
 
-    cmd.extend(["-ts_buffer_size", "4194304", "-handshake_timeout", "10000", "-f", "whip", whip_url])
+    cmd.extend([
+        "-flush_packets", "1",
+        "-pkt_size", "1100",
+        "-rtp_history", "1024",
+        "-ts_buffer_size", "262144",
+        "-handshake_timeout", "10000",
+        "-f", "whip",
+        whip_url,
+    ])
     if enable_ai_frames:
         clamped_fps = max(0.5, min(30.0, float(ai_fps)))
         cmd.extend([

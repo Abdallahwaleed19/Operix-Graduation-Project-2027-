@@ -5,7 +5,7 @@ import cameraService from '../../services/cameraService';
  * Wait briefly for ICE candidates (complete, or first srflx + 120ms, max 550ms)
  * so the WHEP POST SDP already includes reachable candidates for sub-second startup.
  */
-function waitForIceCandidatesFast(pc, maxWaitMs = 550) {
+function waitForIceCandidatesFast(pc, maxWaitMs = 380) {
   if (pc.iceGatheringState === 'complete') {
     return Promise.resolve();
   }
@@ -31,7 +31,7 @@ function waitForIceCandidatesFast(pc, maxWaitMs = 550) {
       }
       const c = ev.candidate.candidate || '';
       if ((c.includes(' typ srflx ') || c.includes(' typ relay ')) && !srflxTimer) {
-        srflxTimer = setTimeout(finish, 120);
+        srflxTimer = setTimeout(finish, 80);
       }
     };
     const hardTimer = setTimeout(finish, maxWaitMs);
@@ -40,7 +40,13 @@ function waitForIceCandidatesFast(pc, maxWaitMs = 550) {
   });
 }
 
-export default function WebRTCPlayer({ cameraId, isActive, onStateChange, onVideoDimensions }) {
+export default function WebRTCPlayer({
+  cameraId,
+  isActive,
+  onStateChange,
+  onVideoDimensions,
+  objectFit = 'cover',
+}) {
   const videoRef = useRef(null);
   const [playerState, setPlayerState] = useState(isActive ? 'connecting' : 'offline');
 
@@ -117,14 +123,15 @@ export default function WebRTCPlayer({ cameraId, isActive, onStateChange, onVide
 
         pc.ontrack = (event) => {
           if (cancelled || !videoRef.current) return;
-          // Minimize browser WebRTC playout/jitter buffer for instant real-time display
+          // 150ms playout/jitter target (~1.3x WAN RTT): keeps real-time responsiveness while
+          // giving WebRTC NACK time to recover dropped UDP packets cleanly with zero green artifacts.
           try {
             if (event.receiver) {
               if ('playoutDelayHint' in event.receiver) {
-                event.receiver.playoutDelayHint = 0;
+                event.receiver.playoutDelayHint = 0.15;
               }
               if ('jitterBufferTarget' in event.receiver) {
-                event.receiver.jitterBufferTarget = 0;
+                event.receiver.jitterBufferTarget = 150;
               }
             }
           } catch {
@@ -167,7 +174,7 @@ export default function WebRTCPlayer({ cameraId, isActive, onStateChange, onVide
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await waitForIceCandidatesFast(pc, 550);
+        await waitForIceCandidatesFast(pc, 380);
         if (cancelled || !pc) return;
 
         const localSdp = pc.localDescription?.sdp || offer.sdp;
@@ -219,7 +226,7 @@ export default function WebRTCPlayer({ cameraId, isActive, onStateChange, onVide
         inset: 0,
         width: '100%',
         height: '100%',
-        objectFit: 'cover',
+        objectFit,
         display: playerState === 'live' ? 'block' : 'none',
         zIndex: 1,
       }}

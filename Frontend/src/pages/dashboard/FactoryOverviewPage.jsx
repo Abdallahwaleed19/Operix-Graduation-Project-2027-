@@ -154,7 +154,7 @@ export default function FactoryOverviewPage() {
                 <span className="card-subtitle">{isArabic ? 'التوزيع عبر الحوادث المسجلة' : 'Distribution across recorded incidents'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                <span className="badge-dot" style={{ backgroundColor: '#22D3EE' }} />
+                <span className="badge-dot" style={{ backgroundColor: '#10B981' }} />
                 <span>{t('nav.incidents')} ({incidents.length})</span>
               </div>
             </div>
@@ -272,6 +272,9 @@ export default function FactoryOverviewPage() {
                     isThermal={cam.type === 'Thermal'}
                     timestamp={`${cam.location || t('common.factoryFloor')} · ${tStatus(cam.status)}`}
                     detections={buildLiveOverlayDetections(liveFrame, camEvents, Math.max(overlayNowMs, liveFrame?.receivedAtMs || 0))}
+                    onCardClick={() => navigate('/monitoring')}
+                    actionIcon="monitor"
+                    actionHint={isArabic ? 'فتح البث المباشر' : 'Open Live Monitor'}
                   />
                 );
               })}

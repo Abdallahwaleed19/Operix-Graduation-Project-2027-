@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Maximize2, ArrowUpRight } from 'lucide-react';
 import WebRTCPlayer from './WebRTCPlayer';
 import { useLanguage } from '../../context/LanguageContext';
 import { mapNormalizedBboxToViewport } from '../../utils/detectionGeometry';
@@ -31,7 +32,11 @@ export default function CameraFeedCard({
   minTemp = '—',
   maxTemp = '—',
   detections = [],
-  height = 180
+  height = 180,
+  objectFit = 'cover',
+  onCardClick = null,
+  actionIcon = null, // 'monitor' | 'expand' | null
+  actionHint = '',
 }) {
   const { isArabic } = useLanguage();
   const [streamState, setStreamState] = useState(isActive && isLive ? 'connecting' : 'offline');
@@ -54,14 +59,32 @@ export default function CameraFeedCard({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
   const labels = isArabic ? _STATE_LABEL_AR : _STATE_LABEL_EN;
   const badgeText = cameraUuid
     ? (labels[streamState] || labels.connecting)
     : (isLive ? (isArabic ? 'متصل' : 'ONLINE') : (isArabic ? 'غير متصل' : 'OFFLINE'));
   const isBadgeActive = streamState === 'live' || (!cameraUuid && isLive);
+  const isInteractive = typeof onCardClick === 'function';
+
+  const handleKeyDown = (e) => {
+    if (!isInteractive) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onCardClick();
+    }
+  };
 
   return (
-    <div className="camera-feed-card">
+    <div
+      className={`camera-feed-card ${isInteractive ? 'clickable' : ''}`}
+      onClick={isInteractive ? onCardClick : undefined}
+      onKeyDown={isInteractive ? handleKeyDown : undefined}
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={isInteractive ? `${title} — ${actionHint || (isArabic ? 'فتح العرض' : 'Open view')}` : undefined}
+      title={isInteractive ? (actionHint || title) : undefined}
+    >
       <div className="camera-feed-header">
         <span className="camera-feed-title">
           <span className={`camera-feed-lens-dot ${isBadgeActive ? 'live' : ''}`} />
@@ -69,22 +92,29 @@ export default function CameraFeedCard({
             {camId} · {title}
           </span>
         </span>
-        {isBadgeActive ? (
-          <span className="camera-live-badge active">
-            <span className="badge-dot pulse" />
-            {badgeText}
-          </span>
-        ) : (
-          <span className="camera-live-badge">
-            <span
-              className="badge-dot"
-              style={{
-                backgroundColor: streamState === 'reconnecting' || streamState === 'connecting' ? '#F59E0B' : '#94A3B8'
-              }}
-            />
-            {badgeText}
-          </span>
-        )}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          {isBadgeActive ? (
+            <span className="camera-live-badge active">
+              <span className="badge-dot pulse" />
+              {badgeText}
+            </span>
+          ) : (
+            <span className="camera-live-badge">
+              <span
+                className="badge-dot"
+                style={{
+                  backgroundColor: streamState === 'reconnecting' || streamState === 'connecting' ? '#F59E0B' : '#94A3B8'
+                }}
+              />
+              {badgeText}
+            </span>
+          )}
+          {isInteractive && (
+            <span className="camera-header-action-icon" aria-hidden="true">
+              {actionIcon === 'expand' ? <Maximize2 size={13} /> : <ArrowUpRight size={14} />}
+            </span>
+          )}
+        </div>
       </div>
 
       <div
@@ -103,6 +133,7 @@ export default function CameraFeedCard({
             isActive={Boolean(isActive && isLive)}
             onStateChange={setStreamState}
             onVideoDimensions={setVideoSize}
+            objectFit={objectFit}
           />
         )}
         {!isThermal ? (
@@ -123,7 +154,7 @@ export default function CameraFeedCard({
             {detections.map((d, i) => {
               const coords =
                 d.bbox_x != null
-                  ? mapNormalizedBboxToViewport(d, containerSize, videoSize, 'cover')
+                  ? mapNormalizedBboxToViewport(d, containerSize, videoSize, objectFit)
                   : d.left && d.top && d.width && d.height
                     ? { left: d.left, top: d.top, width: d.width, height: d.height }
                     : null;
@@ -183,6 +214,13 @@ export default function CameraFeedCard({
 
             <div className="thermal-temp-display">{temperature}</div>
           </>
+        )}
+
+        {isInteractive && actionHint && (
+          <div className="camera-click-hint" aria-hidden="true">
+            {actionIcon === 'expand' ? <Maximize2 size={12} /> : <ArrowUpRight size={13} />}
+            <span>{actionHint}</span>
+          </div>
         )}
       </div>
 
