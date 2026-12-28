@@ -91,14 +91,12 @@
   }
 }
 
-/* Camera Feeds */
+/* Camera Feeds — Unified Glassmorphic Frame with Cyan-Emerald Top Accent */
 .camera-feed-card {
-  background: linear-gradient(165deg, rgba(15, 23, 42, 0.96) 0%, rgba(11, 18, 32, 0.98) 100%);
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  box-shadow:
-    0 16px 34px -14px rgba(2, 6, 23, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(165deg, rgba(15, 25, 42, 0.96) 0%, rgba(10, 17, 30, 0.98) 100%);
+  border-radius: 18px;
+  border: 1px solid var(--frame-border);
+  box-shadow: var(--frame-shadow);
   overflow: hidden;
   position: relative;
   display: flex;
@@ -106,19 +104,57 @@
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.camera-feed-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--frame-top-accent);
+  opacity: 0.8;
+  z-index: 12;
+  pointer-events: none;
+}
+
 .camera-feed-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(34, 211, 238, 0.45);
-  box-shadow:
-    0 20px 38px -14px rgba(6, 182, 212, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  border-color: var(--frame-border-hover);
+  box-shadow: var(--frame-shadow-hover);
 }
 
 [data-theme='light'] .camera-feed-card {
-  border-color: rgba(14, 116, 144, 0.24);
-  box-shadow:
-    0 14px 28px -14px rgba(15, 23, 42, 0.28),
-    0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 251, 249, 0.96) 100%);
+  border-color: var(--frame-border);
+  box-shadow: var(--frame-shadow);
+}
+
+[data-theme='light'] .camera-feed-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 249, 248, 0.94) 100%);
+  border-bottom: 1px solid rgba(8, 145, 178, 0.16);
+  color: #062032;
+}
+
+[data-theme='light'] .camera-feed-footer {
+  background: rgba(242, 251, 249, 0.98);
+  border-top: 1px solid rgba(8, 145, 178, 0.16);
+  color: #2B4C62;
+}
+
+[data-theme='light'] .camera-header-action-icon {
+  background: rgba(8, 145, 178, 0.1);
+  color: #0891B2;
+}
+
+[data-theme='light'] .camera-live-badge {
+  background: rgba(8, 145, 178, 0.1);
+  border-color: rgba(8, 145, 178, 0.24);
+  color: #1B3B50;
+}
+
+[data-theme='light'] .camera-live-badge.active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.36);
+  color: #047857;
 }
 
 .camera-feed-header {
@@ -807,14 +843,15 @@
 }
 
 [data-theme='light'] .chat-bubble.assistant {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--frame-border);
 }
 
 .chat-bubble.user {
   align-self: flex-end;
-  background: linear-gradient(135deg, var(--primary) 0%, #0284C7 100%);
-  color: #FFFFFF;
+  background: var(--brand-gradient);
+  color: var(--primary-text);
+  font-weight: 600;
   border-end-end-radius: 5px;
   box-shadow: 0 8px 22px -8px rgba(6, 182, 212, 0.45);
 }
@@ -1234,22 +1271,34 @@
 }
 
 .auth-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 500px;
-  background: rgba(15, 23, 42, 0.84);
+  background: linear-gradient(165deg, rgba(14, 24, 42, 0.86) 0%, rgba(10, 18, 32, 0.9) 100%);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(56, 189, 248, 0.26);
+  border: 1px solid var(--frame-border);
   border-radius: 22px;
-  box-shadow: 0 26px 60px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 26px 60px -20px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(20, 217, 160, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 2.25rem;
   animation: operix-fade-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2.5px;
+  background: var(--frame-top-accent);
+  pointer-events: none;
+}
+
 [data-theme='light'] .auth-card {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(15, 23, 42, 0.12);
-  box-shadow: 0 24px 50px -18px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 251, 249, 0.94) 100%);
+  border-color: var(--frame-border);
+  box-shadow: 0 24px 54px -18px rgba(6, 52, 72, 0.2), 0 0 0 1px rgba(16, 185, 129, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .auth-card .form-label {

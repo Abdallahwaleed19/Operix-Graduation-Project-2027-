@@ -1,20 +1,43 @@
-/* Cards */
+/* Cards — Unified Timeline-Style Glassmorphic Frames (Light & Dark) */
 .operix-card {
+  position: relative;
+  overflow: hidden;
   background-color: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--frame-border);
   border-radius: 18px;
-  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: var(--frame-shadow);
   padding: 1.5rem;
   transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   animation: operix-fade-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.operix-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--frame-top-accent);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.operix-card:hover {
+  border-color: var(--frame-border-hover);
+  box-shadow: var(--frame-shadow-hover);
+}
+
+.operix-card:hover::before {
+  opacity: 1;
+}
+
 [data-theme='light'] .operix-card {
-  background-color: rgba(255, 255, 255, 0.82);
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 252, 251, 0.92) 100%);
+  border-color: var(--frame-border);
+  box-shadow: var(--frame-shadow);
 }
 
 .metrics-grid > .metric-card {
@@ -117,19 +140,25 @@
   100% { background-position: -200% 0; }
 }
 
-/* Metric KPI Card */
+/* Metric KPI Card — Unified Glass Frame */
 .metric-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--frame-border);
+  border-radius: 18px;
+  box-shadow: var(--frame-shadow);
   padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='light'] .metric-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 251, 249, 0.92) 100%);
 }
 
 .metric-card::after {
@@ -138,15 +167,15 @@
   top: 0;
   inset-inline: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--primary), transparent);
-  opacity: 0;
+  background: var(--frame-top-accent);
+  opacity: 0.75;
   transition: opacity 0.2s ease;
 }
 
 .metric-card:hover {
-  border-color: var(--border-focus);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
+  border-color: var(--frame-border-hover);
+  box-shadow: var(--frame-shadow-hover);
+  transform: translateY(-2px);
 }
 
 .metric-card:hover::after {
@@ -230,34 +259,53 @@
 }
 
 .btn-primary {
-  background-color: var(--primary);
+  background: var(--brand-gradient);
   color: var(--primary-text);
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-weight: 700;
+  box-shadow: 0 6px 18px -6px rgba(6, 182, 212, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  background: var(--brand-gradient-hover);
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
 .btn-secondary {
   background-color: var(--bg-card);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--frame-border);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='light'] .btn-secondary {
+  background: rgba(255, 255, 255, 0.94);
+  color: #062032;
+  border-color: rgba(8, 145, 178, 0.32);
+}
+
+[data-theme='dark'] .btn-secondary {
+  background: rgba(21, 35, 56, 0.88);
+  color: #F8FAFC;
+  border-color: rgba(34, 211, 238, 0.26);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: var(--bg-card-subtle);
-  border-color: var(--border-focus);
+  background-color: var(--bg-active-nav);
+  border-color: var(--frame-border-hover);
+  box-shadow: 0 6px 16px -8px rgba(6, 182, 212, 0.36);
 }
 
 .btn-outline {
   background-color: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border: 1px solid var(--frame-border);
 }
 
 .btn-outline:hover:not(:disabled) {
   background-color: var(--bg-active-nav);
+  border-color: var(--frame-border-hover);
   color: var(--text-primary);
 }
 
@@ -290,16 +338,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border: 1px solid var(--frame-border);
   background-color: var(--bg-card);
-  transition: all 0.15s ease;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.16s ease;
   flex-shrink: 0;
 }
 
 .btn-icon:hover:not(:disabled) {
   color: var(--text-primary);
+  border-color: var(--frame-border-hover);
   background-color: var(--bg-active-nav);
+  box-shadow: 0 4px 12px -4px var(--primary-glow);
 }
 
 /* Status Badges */
@@ -582,16 +633,36 @@ select.form-input option {
   transform: translateX(-20px);
 }
 
-/* Tables */
+/* Tables — Unified Glass Frame */
 .operix-table-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  position: relative;
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--frame-border);
+  border-radius: 18px;
+  box-shadow: var(--frame-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   width: 100%;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.operix-table-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--frame-top-accent);
+  opacity: 0.78;
+  z-index: 2;
+  pointer-events: none;
+}
+
+[data-theme='light'] .operix-table-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 252, 251, 0.92) 100%);
 }
 
 .table-responsive {
@@ -657,7 +728,7 @@ select.form-input option {
   background-color: var(--bg-pill);
   padding: 3px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--frame-border);
   gap: 2px;
   flex-wrap: wrap;
 }
@@ -666,27 +737,28 @@ select.form-input option {
   padding: 5px 12px;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition: all 0.15s ease;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
 }
 
 .tab-pill-btn:hover {
   color: var(--text-primary);
+  background: rgba(6, 182, 212, 0.08);
 }
 
 .tab-pill-btn.active {
-  background-color: var(--primary);
-  color: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  background: var(--brand-gradient);
+  color: var(--primary-text);
+  box-shadow: 0 3px 10px -3px rgba(6, 182, 212, 0.45);
 }
 
 /* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
+  background-color: rgba(6, 18, 32, 0.68);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -695,14 +767,25 @@ select.form-input option {
 }
 
 .modal-dialog {
+  position: relative;
   background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--frame-border-hover);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 540px;
   overflow: hidden;
   animation: modal-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-dialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--frame-top-accent);
+  pointer-events: none;
 }
 
 @keyframes modal-pop {
@@ -865,7 +948,7 @@ select.form-input option {
 }
 
 /* ==========================================================================
-   Modern Post-Login Splash Screen
+   Next-Gen 2026 Futuristic 3D Splash Screens (Light & Dark Adaptive)
    ========================================================================== */
 @keyframes splash-spin-cw {
   from { transform: rotate(0deg); }
@@ -878,20 +961,37 @@ select.form-input option {
 }
 
 @keyframes splash-progress {
-  0% { width: 8%; }
-  45% { width: 64%; }
+  0% { width: 6%; }
+  42% { width: 62%; }
   100% { width: 100%; }
 }
 
 @keyframes splash-card-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: translateY(18px) scale(0.96);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+@keyframes splash-aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(28px, -18px, 0) scale(1.08); }
+}
+
+@keyframes splash-scanbeam {
+  0% { transform: translateY(-20vh); opacity: 0; }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.7; }
+  100% { transform: translateY(115vh); opacity: 0; }
+}
+
+@keyframes splash-title-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
 .operix-login-splash {
@@ -902,87 +1002,189 @@ select.form-input option {
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.16), transparent 55%),
-    linear-gradient(145deg, #0b1320 0%, #0f172a 55%, #111c2e 100%);
-  color: #f8fafc;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(6, 182, 212, 0.2), transparent 50%),
+    radial-gradient(circle at 78% 78%, rgba(20, 217, 160, 0.18), transparent 52%),
+    linear-gradient(145deg, #060D1A 0%, #0B1526 52%, #071923 100%);
+  color: #F8FAFC;
   opacity: 1;
   transition: opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+[data-theme='light'] .operix-login-splash {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(6, 182, 212, 0.22), transparent 52%),
+    radial-gradient(circle at 80% 82%, rgba(16, 185, 129, 0.2), transparent 52%),
+    linear-gradient(145deg, #EAF9F8 0%, #F4FCFB 52%, #E1F5F3 100%);
+  color: #062032;
+}
+
 .operix-login-splash.exiting {
   opacity: 0;
-  transform: scale(1.025);
+  transform: scale(1.03);
   pointer-events: none;
+}
+
+.operix-splash-bg-photo {
+  position: absolute;
+  inset: -4%;
+  background-image: url('/backgrounds/login-hero.jpg');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.24;
+  mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 12%, rgba(0, 0, 0, 0.25) 58%, transparent 86%);
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 12%, rgba(0, 0, 0, 0.25) 58%, transparent 86%);
+  animation: bg-ambient-drift 22s ease-in-out infinite;
+  pointer-events: none;
+}
+
+[data-theme='light'] .operix-splash-bg-photo {
+  opacity: 0.12;
+}
+
+.operix-splash-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(54px);
+  pointer-events: none;
+  animation: splash-aurora-drift 9s ease-in-out infinite;
+}
+
+.operix-splash-aurora.a1 {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.26) 0%, transparent 70%);
+}
+
+.operix-splash-aurora.a2 {
+  width: 440px;
+  height: 440px;
+  bottom: -140px;
+  right: -90px;
+  background: radial-gradient(circle, rgba(20, 217, 160, 0.24) 0%, transparent 70%);
+  animation-delay: -4.5s;
 }
 
 .operix-splash-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-  background-size: 38px 38px;
-  mask-image: radial-gradient(circle at center, black 30%, transparent 78%);
+    linear-gradient(rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 217, 160, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
   pointer-events: none;
 }
 
-.operix-splash-glow {
+[data-theme='light'] .operix-splash-grid {
+  background-image:
+    linear-gradient(rgba(8, 145, 178, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 185, 129, 0.09) 1px, transparent 1px);
+}
+
+.operix-splash-scanbeam {
   position: absolute;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 72%);
-  filter: blur(22px);
+  inset-inline: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, rgba(34, 211, 238, 0.55) 40%, rgba(20, 217, 160, 0.75) 60%, transparent 95%);
+  box-shadow: 0 0 18px rgba(20, 217, 160, 0.45);
   pointer-events: none;
+  animation: splash-scanbeam 3.6s linear infinite;
 }
 
 .operix-splash-card {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
-  max-width: 380px;
-  padding: 2.25rem 2rem;
-  border-radius: 22px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(18px);
+  max-width: 460px;
+  padding: 2.5rem 2.25rem 2.15rem;
+  border-radius: 26px;
+  background: linear-gradient(165deg, rgba(13, 24, 42, 0.78) 0%, rgba(8, 19, 32, 0.86) 100%);
+  border: 1px solid rgba(34, 211, 238, 0.26);
+  box-shadow:
+    0 32px 76px -18px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(20, 217, 160, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  animation: splash-card-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  overflow: hidden;
+  animation: splash-card-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+.operix-splash-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 6%, #22D3EE 35%, #14D9A0 65%, transparent 94%);
+}
+
+[data-theme='light'] .operix-splash-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 251, 249, 0.88) 100%);
+  border-color: rgba(8, 145, 178, 0.28);
+  box-shadow:
+    0 28px 64px -18px rgba(6, 52, 72, 0.22),
+    0 0 0 1px rgba(16, 185, 129, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.splash-hud-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(20, 217, 160, 0.55);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.splash-hud-corner.tl { top: 14px; left: 14px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
+.splash-hud-corner.tr { top: 14px; right: 14px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
+.splash-hud-corner.bl { bottom: 14px; left: 14px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
+.splash-hud-corner.br { bottom: 14px; right: 14px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
 
 .operix-splash-logo-stage {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 152px;
+  height: 152px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 
-.operix-splash-ring {
+.operix-splash-halo {
   position: absolute;
+  inset: 14px;
   border-radius: 50%;
-  border: 1.5px solid transparent;
+  background: radial-gradient(circle, rgba(20, 217, 160, 0.28) 0%, rgba(34, 211, 238, 0.14) 52%, transparent 74%);
+  filter: blur(12px);
+  pointer-events: none;
 }
 
-.operix-splash-ring.outer {
+.operix-splash-hud-svg {
+  position: absolute;
   inset: 0;
-  border-top-color: rgba(56, 189, 248, 0.85);
-  border-right-color: rgba(37, 99, 235, 0.35);
-  animation: splash-spin-cw 2.4s linear infinite;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.operix-splash-ring.inner {
-  inset: 10px;
-  border-bottom-color: rgba(96, 165, 250, 0.75);
-  border-left-color: rgba(56, 189, 248, 0.25);
-  animation: splash-spin-ccw 1.8s linear infinite;
+.operix-splash-hud-svg.outer {
+  animation: splash-spin-cw 14s linear infinite;
+}
+
+.operix-splash-hud-svg.inner {
+  animation: splash-spin-ccw 9.5s linear infinite;
 }
 
 .operix-splash-logo-core {
@@ -993,144 +1195,211 @@ select.form-input option {
   justify-content: center;
 }
 
-.operix-splash-brand {
-  display: flex;
+.operix-splash-eyebrow {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 0.6rem;
-}
-
-.operix-splash-title {
-  font-size: 24px;
+  gap: 7px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: -0.025em;
-  color: #ffffff;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5EEAD4;
+  background: rgba(20, 217, 160, 0.12);
+  border: 1px solid rgba(20, 217, 160, 0.34);
+  padding: 5px 13px;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
 }
 
-.operix-splash-badge {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #7dd3fc;
+[data-theme='light'] .operix-splash-eyebrow {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.splash-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #14D9A0;
+  box-shadow: 0 0 10px rgba(20, 217, 160, 0.9);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+.operix-splash-welcome-heading {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #38BDF8 0%, #22D3EE 35%, #14D9A0 70%, #38BDF8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 0.45rem;
+  line-height: 1.15;
+  animation: splash-title-shimmer 4s linear infinite;
+}
+
+[data-theme='light'] .operix-splash-welcome-heading {
+  background: linear-gradient(90deg, #0284C7 0%, #0891B2 40%, #059669 75%, #0284C7 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.operix-splash-welcome-sub {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #CBD5E1;
+  margin-bottom: 1.15rem;
+  max-width: 340px;
+}
+
+[data-theme='light'] .operix-splash-welcome-sub {
+  color: #27475C;
+  font-weight: 500;
 }
 
 .operix-splash-greeting {
-  font-size: 15px;
-  color: #cbd5e1;
+  font-size: 22px;
+  font-weight: 600;
+  color: #CBD5E1;
   margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
 }
 
 .operix-splash-greeting strong {
-  color: #ffffff;
-  font-weight: 700;
+  color: #FFFFFF;
+  font-weight: 800;
+}
+
+[data-theme='light'] .operix-splash-greeting {
+  color: #1E3F54;
+}
+
+[data-theme='light'] .operix-splash-greeting strong {
+  color: #062032;
 }
 
 .operix-splash-role-pill {
   font-size: 11.5px;
-  font-weight: 600;
-  color: #93c5fd;
-  background: rgba(37, 99, 235, 0.18);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  font-weight: 700;
+  color: #22D3EE;
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.34);
   border-radius: 999px;
-  padding: 3px 12px;
-  margin-bottom: 1.5rem;
+  padding: 4px 14px;
+  margin-bottom: 1.15rem;
+}
+
+[data-theme='light'] .operix-splash-role-pill {
+  color: #0891B2;
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(8, 145, 178, 0.32);
+}
+
+.operix-splash-modules {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.operix-splash-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94A3B8;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  transition: all 0.28s ease;
+}
+
+.operix-splash-chip.ready {
+  color: #5EEAD4;
+  background: rgba(20, 217, 160, 0.14);
+  border-color: rgba(20, 217, 160, 0.42);
+  box-shadow: 0 0 12px rgba(20, 217, 160, 0.18);
+}
+
+[data-theme='light'] .operix-splash-chip {
+  color: #47657C;
+  background: rgba(8, 145, 178, 0.07);
+  border-color: rgba(8, 145, 178, 0.18);
+}
+
+[data-theme='light'] .operix-splash-chip.ready {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.38);
 }
 
 .operix-splash-progress-track {
   width: 100%;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
   overflow: hidden;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.9rem;
+  position: relative;
+}
+
+[data-theme='light'] .operix-splash-progress-track {
+  background: rgba(8, 145, 178, 0.14);
 }
 
 .operix-splash-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
-  animation: splash-progress 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  background: linear-gradient(90deg, #06B6D4 0%, #22D3EE 45%, #14D9A0 100%);
+  box-shadow: 0 0 14px rgba(20, 217, 160, 0.72);
+  animation: splash-progress 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .operix-splash-status {
-  font-size: 12px;
-  color: #94a3b8;
-  font-weight: 500;
-  min-height: 18px;
+  font-size: 12.5px;
+  color: #94A3B8;
+  font-weight: 600;
+  min-height: 20px;
 }
 
-.operix-splash-bg-photo {
-  position: absolute;
-  inset: -4%;
-  background-image: url('/backgrounds/login-hero.jpg');
-  background-size: cover;
-  background-position: center;
-  opacity: 0.34;
-  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.35) 60%, transparent 88%);
-  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.35) 60%, transparent 88%);
-  animation: bg-ambient-drift 22s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.operix-splash-glow.secondary {
-  width: 280px;
-  height: 280px;
-  transform: translate(160px, 110px);
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.18) 0%, transparent 70%);
-}
-
-.operix-splash-eyebrow {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  padding: 4px 12px;
-  border-radius: 999px;
-  margin-bottom: 0.85rem;
-}
-
-.operix-splash-welcome-heading {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-  margin-bottom: 0.5rem;
-  line-height: 1.15;
-}
-
-.operix-splash-welcome-sub {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #cbd5e1;
-  margin-bottom: 1.35rem;
-  max-width: 310px;
+[data-theme='light'] .operix-splash-status {
+  color: #3A5D72;
 }
 
 .operix-splash-skip-btn {
-  margin-top: 0.35rem;
-  font-size: 12px;
+  margin-top: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #041A28;
+  background: linear-gradient(135deg, #22D3EE 0%, #14D9A0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
-  padding: 6px 16px;
+  padding: 8px 20px;
   cursor: pointer;
-  transition: background-color 0.18s ease, transform 0.16s ease, border-color 0.18s ease;
+  box-shadow: 0 8px 22px -6px rgba(20, 217, 160, 0.55);
+  transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+[data-theme='light'] .operix-splash-skip-btn {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #0284C7 0%, #059669 100%);
 }
 
 .operix-splash-skip-btn:hover {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: rgba(56, 189, 248, 0.55);
   transform: translateY(-1px);
+  box-shadow: 0 12px 26px -6px rgba(20, 217, 160, 0.68);
+  filter: brightness(1.05);
 }
 
 /* ==========================================================================
