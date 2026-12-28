@@ -23,6 +23,77 @@ from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, probe_rtsp_str
 
 logger = get_logger("optiwork.edge_agent.whip")
 _SUBPROCESS_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_GPU_ACCEL_CACHE: dict[str, tuple[Optional[str], str]] = {}
+
+
+def detect_gpu_video_accel(ffmpeg_bin: str = "ffmpeg") -> tuple[Optional[str], str]:
+    """
+    Auto-detect working GPU hardware decode + H.264 hardware encode on this host.
+    Returns (hw_decode, video_encoder), e.g. ('cuda', 'h264_qsv') or (None, 'libx264').
+    Cached per ffmpeg binary so probing runs only once per process.
+    """
+    if ffmpeg_bin in _GPU_ACCEL_CACHE:
+        return _GPU_ACCEL_CACHE[ffmpeg_bin]
+
+    hw_decode: Optional[str] = None
+    try:
+        hw_proc = subprocess.run(
+            [ffmpeg_bin, "-hide_banner", "-hwaccels"],
+            capture_output=True,
+            text=True,
+            timeout=4.0,
+            check=False,
+            creationflags=_SUBPROCESS_NO_WINDOW,
+        )
+        hw_list = {line.strip().lower() for line in (hw_proc.stdout or "").splitlines()}
+        if "cuda" in hw_list:
+            hw_decode = "cuda"
+    except (OSError, subprocess.SubprocessError):
+        hw_decode = None
+
+    video_encoder = "libx264"
+    probe_candidates = [
+        (
+            "h264_nvenc",
+            [
+                ffmpeg_bin, "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=duration=0.2:size=320x180:rate=10",
+                "-c:v", "h264_nvenc", "-preset", "p1", "-tune", "ull", "-zerolatency", "1",
+                "-profile:v", "baseline", "-bf", "0", "-g", "20", "-b:v", "650k",
+                "-f", "null", "-",
+            ],
+        ),
+        (
+            "h264_qsv",
+            [
+                ffmpeg_bin, "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=duration=0.2:size=320x180:rate=10",
+                "-c:v", "h264_qsv", "-preset", "veryfast", "-profile:v", "baseline",
+                "-bf", "0", "-g", "20", "-async_depth", "1", "-look_ahead", "0",
+                "-forced_idr", "1", "-repeat_pps", "1", "-max_slice_size", "1100",
+                "-b:v", "650k", "-f", "null", "-",
+            ],
+        ),
+    ]
+    for enc_name, test_cmd in probe_candidates:
+        try:
+            res = subprocess.run(
+                test_cmd,
+                capture_output=True,
+                text=True,
+                timeout=6.0,
+                check=False,
+                creationflags=_SUBPROCESS_NO_WINDOW,
+            )
+            if res.returncode == 0:
+                video_encoder = enc_name
+                break
+        except (OSError, subprocess.SubprocessError):
+            continue
+
+    _GPU_ACCEL_CACHE[ffmpeg_bin] = (hw_decode, video_encoder)
+    logger.info("Detected FFmpeg video acceleration: hw_decode=%s, video_encoder=%s", hw_decode or "cpu", video_encoder)
+    return hw_decode, video_encoder
 
 
 def build_ffmpeg_whip_command(
@@ -36,6 +107,8 @@ def build_ffmpeg_whip_command(
     ai_fps: float = 15.0,
     ai_width: int = 640,
     ai_height: int = 360,
+    hw_decode: Optional[str] = None,
+    video_encoder: str = "libx264",
 ) -> List[str]:
     """Build an FFmpeg command publishing RTSP to MediaMTX WHIP (plus optional AI pipe:1)."""
     use_copy = probe.is_h264_passthrough_compatible if probe is not None else True
@@ -44,22 +117,59 @@ def build_ffmpeg_whip_command(
         "-hide_banner",
         "-loglevel",
         "warning",
+    ]
+    if hw_decode and not use_copy:
+        cmd.extend(["-hwaccel", hw_decode])
+    cmd.extend([
         "-rtsp_transport",
         "tcp",
         "-fflags",
-        "nobuffer",
+        "+nobuffer+discardcorrupt",
         "-flags",
         "low_delay",
         "-analyzeduration",
-        "500000",
+        "1500000",
         "-probesize",
-        "500000",
+        "1500000",
         "-i",
         rtsp_url,
         "-an",
-    ]
+    ])
     if use_copy:
         cmd.extend(["-c:v", "copy"])
+    elif video_encoder == "h264_nvenc":
+        cmd.extend([
+            "-c:v", "h264_nvenc",
+            "-pix_fmt", "yuv420p",
+            "-preset", "p1",
+            "-tune", "ull",
+            "-zerolatency", "1",
+            "-profile:v", "baseline",
+            "-bf", "0",
+            "-rc", "cbr",
+            "-b:v", "650k",
+            "-maxrate", "800k",
+            "-bufsize", "350k",
+            "-g", "20",
+            "-forced-idr", "1",
+        ])
+    elif video_encoder == "h264_qsv":
+        cmd.extend([
+            "-c:v", "h264_qsv",
+            "-pix_fmt", "nv12",
+            "-preset", "veryfast",
+            "-profile:v", "baseline",
+            "-bf", "0",
+            "-async_depth", "1",
+            "-look_ahead", "0",
+            "-forced_idr", "1",
+            "-repeat_pps", "1",
+            "-max_slice_size", "1100",
+            "-b:v", "650k",
+            "-maxrate", "800k",
+            "-bufsize", "350k",
+            "-g", "20",
+        ])
     else:
         cmd.extend([
             "-c:v", "libx264",
@@ -68,10 +178,11 @@ def build_ffmpeg_whip_command(
             "-bf", "0",
             "-preset", "ultrafast",
             "-tune", "zerolatency",
-            "-b:v", "1500k",
-            "-maxrate", "2000k",
-            "-bufsize", "1000k",
-            "-g", "30",
+            "-x264-params", "repeat-headers=1:slice-max-size=1100:keyint=20:min-keyint=10:scenecut=0",
+            "-b:v", "650k",
+            "-maxrate", "800k",
+            "-bufsize", "350k",
+            "-g", "20",
         ])
 
     if bearer_token:
@@ -135,6 +246,7 @@ class WHIPCameraPublisher:
         self.last_exit_code: Optional[int] = None
         self._probe_fn = probe_rtsp_stream
         self._port_check_fn = check_tcp_port
+        self._gpu_failed: bool = False
 
     def update_publish_token(self, bearer_token: Optional[str]) -> None:
         """Store a refreshed WHIP publish token for the next reconnect without stopping the active stream."""
@@ -278,6 +390,10 @@ class WHIPCameraPublisher:
                 if self._force_transcode
                 else self.probe
             )
+            if self._gpu_failed:
+                hw_decode, video_encoder = None, "libx264"
+            else:
+                hw_decode, video_encoder = detect_gpu_video_accel(self.ffmpeg_bin)
             cmd = build_ffmpeg_whip_command(
                 rtsp_url=self.rtsp_url,
                 whip_url=self.whip_url,
@@ -289,8 +405,17 @@ class WHIPCameraPublisher:
                 ai_fps=self.ai_fps,
                 ai_width=self.ai_width,
                 ai_height=self.ai_height,
+                hw_decode=hw_decode,
+                video_encoder=video_encoder,
             )
-            logger.info("Starting WHIP publish for camera=%s source=%s target=%s", self.camera_id, safe_rtsp, self.whip_url)
+            logger.info(
+                "Starting WHIP publish for camera=%s source=%s target=%s (hw_decode=%s encoder=%s)",
+                self.camera_id,
+                safe_rtsp,
+                self.whip_url,
+                hw_decode or "cpu",
+                "copy" if (effective_probe is None or effective_probe.is_h264_passthrough_compatible) else video_encoder,
+            )
             stdout_thread: Optional[threading.Thread] = None
             stderr_thread: Optional[threading.Thread] = None
             stderr_tail: deque = deque(maxlen=30)
@@ -370,8 +495,15 @@ class WHIPCameraPublisher:
                 if stderr:
                     logger.warning("WHIP publisher stderr (camera=%s): %s", self.camera_id, redact_url(stderr.strip()))
                     if "supports only codec h264" in stderr.lower() and not self._force_transcode:
-                        logger.info("Switching camera=%s to libx264 transcode after non-H.264 WHIP rejection", self.camera_id)
+                        logger.info("Switching camera=%s to H.264 transcode after non-H.264 WHIP rejection", self.camera_id)
                         self._force_transcode = True
+                    elif (
+                        not self._gpu_failed
+                        and self.frames_emitted == 0
+                        and any(k in stderr.lower() for k in ("h264_qsv", "h264_nvenc", "mfx", "cuvid", "cuda", "hwaccel"))
+                    ):
+                        logger.warning("GPU video pipeline error on camera=%s; falling back to libx264.", self.camera_id)
+                        self._gpu_failed = True
             except OSError as exc:
                 self.is_streaming = False
                 self._notify_stream_reset()
