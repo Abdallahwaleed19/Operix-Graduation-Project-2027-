@@ -16,8 +16,10 @@ except ImportError:  # pragma: no cover - optional when AI frames are disabled
     np = None
 
 from EdgeAgent.app.logging.logger import get_logger
+from EdgeAgent.discovery.mac_resolver import extract_rtsp_host_port
+from EdgeAgent.discovery.network_scanner import check_tcp_port
 from EdgeAgent.monitoring.reconnect_manager import ReconnectManager
-from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, redact_url
+from EdgeAgent.streaming.ffprobe_helper import StreamProbeResult, probe_rtsp_stream, redact_url
 
 logger = get_logger("optiwork.edge_agent.whip")
 _SUBPROCESS_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -44,14 +46,16 @@ def build_ffmpeg_whip_command(
         "warning",
         "-rtsp_transport",
         "tcp",
+        "-rw_timeout",
+        "5000000",
         "-fflags",
         "nobuffer",
         "-flags",
         "low_delay",
         "-analyzeduration",
-        "2000000",
+        "500000",
         "-probesize",
-        "2000000",
+        "500000",
         "-i",
         rtsp_url,
         "-an",
@@ -128,8 +132,11 @@ class WHIPCameraPublisher:
         self._reconnect = ReconnectManager(base_delay_s=2.0, max_delay_s=8.0)
         self._force_transcode: bool = False
         self.frames_emitted: int = 0
+        self._last_frame_at: float = 0.0
         self.is_streaming: bool = False
         self.last_exit_code: Optional[int] = None
+        self._probe_fn = probe_rtsp_stream
+        self._port_check_fn = check_tcp_port
 
     def update_publish_token(self, bearer_token: Optional[str]) -> None:
         """Store a refreshed WHIP publish token for the next reconnect without stopping the active stream."""
@@ -179,6 +186,7 @@ class WHIPCameraPublisher:
                 if self.frames_emitted == 0 or not self.is_streaming:
                     self.is_streaming = True
                     self._reconnect.record_success(self.camera_id)
+                self._last_frame_at = time.monotonic()
                 self.frames_emitted += 1
                 if self.on_frame is not None:
                     if np is not None:
@@ -214,12 +222,61 @@ class WHIPCameraPublisher:
             except Exception as exc:
                 logger.warning("Stream reset callback error for camera=%s: %s", self.camera_id, exc)
 
+    def _wait_until_rtsp_reachable(self) -> bool:
+        """Fast 1.5s poll until LAN RTSP port opens so powered-off cameras never hang FFmpeg."""
+        if not self.rtsp_url.lower().startswith("rtsp://"):
+            return True
+        host, port = extract_rtsp_host_port(self.rtsp_url)
+        if not host or host in ("127.0.0.1", "localhost", "::1"):
+            return True
+        logged_wait = False
+        while not self._stop_event.is_set():
+            if self._port_check_fn(host, port, 0.45):
+                if logged_wait:
+                    logger.info("Camera=%s RTSP port %s:%d is now ONLINE; starting stream immediately.", self.camera_id, host, port)
+                return True
+            if not logged_wait:
+                logger.info("Camera=%s RTSP %s:%d offline; waiting for power-on (1.5s check)...", self.camera_id, host, port)
+                logged_wait = True
+            self._stop_event.wait(1.5)
+        return False
+
+    def _terminate_proc(self, proc: subprocess.Popen) -> None:
+        if proc.poll() is not None:
+            return
+        proc.terminate()
+        try:
+            proc.wait(timeout=2.0)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                pass
+
     def _run_loop(self) -> None:
         enable_ai = self.on_frame is not None
         safe_rtsp = redact_url(self.rtsp_url)
         while not self._stop_event.is_set():
+            if not self._wait_until_rtsp_reachable():
+                break
+
+            # Re-probe codec once camera comes online if initial probe ran while camera was off
+            if self.probe is None and not self._force_transcode:
+                try:
+                    self.probe = self._probe_fn(self.rtsp_url, timeout_s=5.0)
+                    logger.info(
+                        "Probed camera=%s codec=%s (h264_passthrough=%s)",
+                        self.camera_id,
+                        self.probe.video_codec,
+                        self.probe.is_h264_passthrough_compatible,
+                    )
+                except Exception as exc:
+                    logger.warning("Pre-publish probe failed for camera=%s (%s); defaulting to libx264 transcode.", self.camera_id, exc)
+                    self._force_transcode = True
+
             effective_probe = (
-                StreamProbeResult(codec_name="non_h264", is_h264_passthrough_compatible=False)
+                StreamProbeResult(video_codec="non_h264")
                 if self._force_transcode
                 else self.probe
             )
@@ -242,6 +299,7 @@ class WHIPCameraPublisher:
             proc: Optional[subprocess.Popen] = None
             try:
                 if enable_ai:
+                    self._last_frame_at = 0.0
                     proc = subprocess.Popen(
                         cmd,
                         stdout=subprocess.PIPE,
@@ -265,7 +323,18 @@ class WHIPCameraPublisher:
                     )
                     stdout_thread.start()
                     stderr_thread.start()
-                    proc.wait()
+                    started_at = time.monotonic()
+                    while proc.poll() is None and not self._stop_event.is_set():
+                        now_m = time.monotonic()
+                        if self._last_frame_at == 0.0:
+                            if (now_m - started_at) >= 12.0:
+                                logger.warning("WHIP startup stalled (>12s without first frame) for camera=%s; restarting...", self.camera_id)
+                                break
+                        elif (now_m - self._last_frame_at) >= 10.0:
+                            logger.warning("WHIP frame stream stalled (>10s) for camera=%s; restarting...", self.camera_id)
+                            break
+                        self._stop_event.wait(0.25)
+                    self._terminate_proc(proc)
                 else:
                     proc = subprocess.Popen(
                         cmd,
@@ -289,16 +358,7 @@ class WHIPCameraPublisher:
                             self.is_streaming = True
                             self._reconnect.record_success(self.camera_id)
                         self._stop_event.wait(0.25)
-                    if proc.poll() is None and self._stop_event.is_set():
-                        proc.terminate()
-                        try:
-                            proc.wait(timeout=2.0)
-                        except subprocess.TimeoutExpired:
-                            proc.kill()
-                            try:
-                                proc.wait(timeout=2.0)
-                            except subprocess.TimeoutExpired:
-                                pass
+                    self._terminate_proc(proc)
 
                 stderr = "\n".join(stderr_tail)
                 if stdout_thread is not None:

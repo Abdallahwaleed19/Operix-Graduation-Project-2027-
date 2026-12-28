@@ -33,7 +33,11 @@ if ($existingTask) {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
 }
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*run_background.pyw*" -or $_.CommandLine -like "*EdgeAgent.app.main*" } |
+    Where-Object {
+        $_.CommandLine -like "*run_background.pyw*" -or
+        $_.CommandLine -like "*EdgeAgent.app.main*" -or
+        ($_.Name -eq "ffmpeg.exe" -and $_.CommandLine -like "*-f whip*")
+    } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 $action = New-ScheduledTaskAction `
