@@ -1803,6 +1803,51 @@ select.form-input option {
   100% { transform: translateX(240%) skewX(-18deg); }
 }
 
+@keyframes operix-3d-gyro-float {
+  0% {
+    transform: rotateX(10deg) rotateY(-12deg) translateY(0px);
+  }
+  25% {
+    transform: rotateX(-8deg) rotateY(13deg) translateY(-1.2px);
+  }
+  50% {
+    transform: rotateX(-11deg) rotateY(-9deg) translateY(0.6px);
+  }
+  75% {
+    transform: rotateX(9deg) rotateY(14deg) translateY(-1px);
+  }
+  100% {
+    transform: rotateX(10deg) rotateY(-12deg) translateY(0px);
+  }
+}
+
+@keyframes operix-3d-loader-tilt {
+  0%, 100% {
+    transform: rotateX(12deg) rotateY(-10deg);
+  }
+  50% {
+    transform: rotateX(-10deg) rotateY(12deg);
+  }
+}
+
+@keyframes operix-3d-glint-sweep {
+  0%, 55% {
+    background-position: -160% 0%;
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.72;
+  }
+  88% {
+    background-position: 220% 0%;
+    opacity: 0;
+  }
+  100% {
+    background-position: 220% 0%;
+    opacity: 0;
+  }
+}
+
 .operix-gear-loader {
   position: relative;
   display: inline-flex;
@@ -1812,20 +1857,40 @@ select.form-input option {
   line-height: 1;
   background: transparent;
   border: none;
-  filter: drop-shadow(0 2px 6px rgba(8, 30, 54, 0.42));
-  transition: filter 0.25s ease, transform 0.25s ease;
+  perspective: 360px;
+  perspective-origin: 50% 45%;
+  transition: filter 0.25s ease;
 }
 
 .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 0 10px rgba(20, 217, 160, 0.3)) drop-shadow(0 2px 5px rgba(8, 28, 52, 0.4));
+  filter: drop-shadow(0 6px 12px rgba(6, 24, 46, 0.45)) drop-shadow(0 0 10px rgba(20, 217, 160, 0.28));
 }
 
 [data-theme='light'] .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 2px 5px rgba(14, 53, 88, 0.22));
+  filter: drop-shadow(0 5px 10px rgba(10, 42, 74, 0.26)) drop-shadow(0 1px 3px rgba(16, 185, 129, 0.22));
 }
 
 .operix-brand-unit:hover .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.55)) drop-shadow(0 2px 6px rgba(8, 28, 52, 0.4));
+  filter: drop-shadow(0 9px 16px rgba(6, 24, 46, 0.5)) drop-shadow(0 0 16px rgba(34, 211, 238, 0.52));
+}
+
+.operix-3d-stage {
+  --opx-depth: 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.operix-gear-brand .operix-3d-stage {
+  animation: operix-3d-gyro-float 7.5s ease-in-out infinite;
+}
+
+.operix-gear-active .operix-3d-stage {
+  animation: operix-3d-loader-tilt 2.4s ease-in-out infinite;
 }
 
 .operix-official-gear-layer,
@@ -1838,24 +1903,95 @@ select.form-input option {
   display: block;
   user-select: none;
   pointer-events: none;
+  backface-visibility: visible;
+  transform-origin: 50% 50%;
+}
+
+/* Shared 3D rotation keyframes that preserve each layer's real Z-depth */
+@keyframes operix-gear-spin-3d {
+  from {
+    transform: translateZ(var(--opx-z, 0px)) rotateZ(0deg);
+  }
+  to {
+    transform: translateZ(var(--opx-z, 0px)) rotateZ(360deg);
+  }
 }
 
 .operix-official-gear-layer {
-  transform-origin: 50% 50%;
-  animation: operix-gear-spin 2.0s linear infinite;
+  animation: operix-gear-spin-3d 2.0s linear infinite;
   will-change: transform;
 }
 
 .operix-gear-brand .operix-official-gear-layer {
-  animation: operix-gear-spin 11s linear infinite;
+  animation: operix-gear-spin-3d 11s linear infinite;
 }
 
-.operix-official-core-layer {
-  z-index: 2;
+/* Multi-slice real 3D metallic thickness along Z-axis */
+.operix-3d-shadow-layer {
+  --opx-z: calc(-7.5px * var(--opx-depth));
+  filter: brightness(0.08) blur(2.6px);
+  opacity: 0.42;
 }
 
-.operix-gear-active .operix-official-core-layer {
+.operix-3d-gear-depth-2 {
+  --opx-z: calc(-4.2px * var(--opx-depth));
+  filter: brightness(0.32) saturate(1.15);
+  opacity: 0.96;
+}
+
+.operix-3d-gear-depth-1 {
+  --opx-z: calc(-2.1px * var(--opx-depth));
+  filter: brightness(0.54) saturate(1.15);
+  opacity: 0.98;
+}
+
+.operix-3d-gear-front {
+  --opx-z: 0px;
+  filter: contrast(1.06) saturate(1.08);
+}
+
+.operix-3d-core-depth-2 {
+  transform: translateZ(calc(2.6px * var(--opx-depth)));
+  filter: brightness(0.28) saturate(1.1);
+  opacity: 0.95;
+}
+
+.operix-3d-core-depth-1 {
+  transform: translateZ(calc(4.6px * var(--opx-depth)));
+  filter: brightness(0.52) saturate(1.15);
+  opacity: 0.98;
+}
+
+.operix-3d-core-front {
+  transform: translateZ(calc(6.8px * var(--opx-depth)));
+  filter: contrast(1.06) saturate(1.1) drop-shadow(0 2px 3px rgba(4, 18, 36, 0.5));
+}
+
+.operix-gear-active .operix-3d-core-front {
   animation: operix-logo-core-pulse 1.8s ease-in-out infinite;
+}
+
+.operix-3d-specular-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateZ(calc(7.6px * var(--opx-depth)));
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  background: linear-gradient(
+    118deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.68) 48%,
+    rgba(167, 243, 208, 0.55) 54%,
+    transparent 72%
+  );
+  background-size: 240% 100%;
+  mix-blend-mode: screen;
+  animation: operix-3d-glint-sweep 5.2s ease-in-out infinite;
 }
 
 .btn.operix-auth-submit.is-loading {
@@ -2185,6 +2321,8 @@ select.form-input option {
   .page-ambient-photo,
   .operix-official-gear-layer,
   .operix-official-core-layer,
+  .operix-3d-stage,
+  .operix-3d-specular-glint,
   .incident-spline-draw,
   .incident-spline-flow,
   .incident-area-rise,
