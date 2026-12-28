@@ -1,34 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
     <linearGradient id="opxRim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="45%" stop-color="#047857" />
-      <stop offset="100%" stop-color="#022C22" />
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="50%" stop-color="#0F3558" />
+      <stop offset="100%" stop-color="#0B223B" />
     </linearGradient>
-    <linearGradient id="opxFace" x1="8%" y1="6%" x2="92%" y2="94%">
-      <stop offset="0%" stop-color="#ECFDF5" />
-      <stop offset="22%" stop-color="#6EE7B7" />
-      <stop offset="55%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#047857" />
+    <linearGradient id="opxCyanGreen" x1="6%" y1="20%" x2="94%" y2="80%">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="35%" stop-color="#22D3EE" />
+      <stop offset="72%" stop-color="#14D9A0" />
+      <stop offset="100%" stop-color="#10B981" />
     </linearGradient>
-    <radialGradient id="opxCore" cx="38%" cy="32%" r="70%">
-      <stop offset="0%" stop-color="#0F4C3A" />
-      <stop offset="60%" stop-color="#052E24" />
-      <stop offset="100%" stop-color="#021812" />
-    </radialGradient>
     <linearGradient id="opxArrow" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="55%" stop-color="#D1FAE5" />
-      <stop offset="100%" stop-color="#6EE7B7" />
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="52%" stop-color="#5EEAD4" />
+      <stop offset="100%" stop-color="#34D399" />
     </linearGradient>
   </defs>
 
-  <path d="M 44.39 12.92 L 45.79 3.69 L 54.21 3.69 L 55.61 12.92 L 63.68 15.09 L 69.50 7.79 L 76.80 12.00 L 73.40 20.69 L 79.31 26.60 L 88.00 23.20 L 92.21 30.50 L 84.91 36.32 L 87.08 44.39 L 96.31 45.79 L 96.31 54.21 L 87.08 55.61 L 84.91 63.68 L 92.21 69.50 L 88.00 76.80 L 79.31 73.40 L 73.40 79.31 L 76.80 88.00 L 69.50 92.21 L 63.68 84.91 L 55.61 87.08 L 54.21 96.31 L 45.79 96.31 L 44.39 87.08 L 36.32 84.91 L 30.50 92.21 L 23.20 88.00 L 26.60 79.31 L 20.69 73.40 L 12.00 76.80 L 7.79 69.50 L 15.09 63.68 L 12.92 55.61 L 3.69 54.21 L 3.69 45.79 L 12.92 44.39 L 15.09 36.32 L 7.79 30.50 L 12.00 23.20 L 20.69 26.60 L 26.60 20.69 L 23.20 12.00 L 30.50 7.79 L 36.32 15.09 Z" fill="url(#opxRim)" stroke="#022C22" stroke-width="1.8" stroke-linejoin="round" />
-  <path d="M 45.27 14.51 L 46.60 5.83 L 53.40 5.83 L 54.73 14.51 L 63.64 16.90 L 69.14 10.05 L 75.03 13.45 L 71.84 21.64 L 78.36 28.16 L 86.55 24.97 L 89.95 30.86 L 83.10 36.36 L 85.49 45.27 L 94.17 46.60 L 94.17 53.40 L 85.49 54.73 L 83.10 63.64 L 89.95 69.14 L 86.55 75.03 L 78.36 71.84 L 71.84 78.36 L 75.03 86.55 L 69.14 89.95 L 63.64 83.10 L 54.73 85.49 L 53.40 94.17 L 46.60 94.17 L 45.27 85.49 L 36.36 83.10 L 30.86 89.95 L 24.97 86.55 L 28.16 78.36 L 21.64 71.84 L 13.45 75.03 L 10.05 69.14 L 16.90 63.64 L 14.51 54.73 L 5.83 53.40 L 5.83 46.60 L 14.51 45.27 L 16.90 36.36 L 10.05 30.86 L 13.45 24.97 L 21.64 28.16 L 28.16 21.64 L 24.97 13.45 L 30.86 10.05 L 36.36 16.90 Z" fill="url(#opxFace)" />
-  <circle cx="50" cy="50" r="29" fill="url(#opxCore)" stroke="#022C22" stroke-width="1.8" />
-  <circle cx="50" cy="50" r="19" stroke="#34D399" stroke-width="6" fill="none" />
-  <path d="M 26 73 L 45 54 L 52 61 L 76 28" stroke="#011711" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 62 27 L 78 26 L 77 42" stroke="#011711" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 26 73 L 45 54 L 52 61 L 76 28" stroke="url(#opxArrow)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 62 27 L 78 26 L 77 42" stroke="url(#opxArrow)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 44.39 12.92 L 45.79 3.69 L 54.21 3.69 L 55.61 12.92 L 63.68 15.09 L 69.50 7.79 L 76.80 12.00 L 73.40 20.69 L 79.31 26.60 L 88.00 23.20 L 92.21 30.50 L 84.91 36.32 L 87.08 44.39 L 96.31 45.79 L 96.31 54.21 L 87.08 55.61 L 84.91 63.68 L 92.21 69.50 L 88.00 76.80 L 79.31 73.40 L 73.40 79.31 L 76.80 88.00 L 69.50 92.21 L 63.68 84.91 L 55.61 87.08 L 54.21 96.31 L 45.79 96.31 L 44.39 87.08 L 36.32 84.91 L 30.50 92.21 L 23.20 88.00 L 26.60 79.31 L 20.69 73.40 L 12.00 76.80 L 7.79 69.50 L 15.09 63.68 L 12.92 55.61 L 3.69 54.21 L 3.69 45.79 L 12.92 44.39 L 15.09 36.32 L 7.79 30.50 L 12.00 23.20 L 20.69 26.60 L 26.60 20.69 L 23.20 12.00 L 30.50 7.79 L 36.32 15.09 Z" fill="url(#opxRim)" stroke="#0B223B" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 45.4 14.5 L 46.7 6.0 L 53.3 6.0 L 54.6 14.5 L 63.6 16.9 L 69.1 10.1 L 75.0 13.5 L 71.8 21.6 L 78.4 28.2 L 86.5 25.0 L 89.9 30.9 L 83.1 36.4 L 85.5 45.3 L 94.0 46.7 L 94.0 53.3 L 85.5 54.7 L 83.1 63.6 L 89.9 69.1 L 86.5 75.0 L 78.4 71.8 L 71.8 78.4 L 75.0 86.5 L 69.1 89.9 L 63.6 83.1 L 54.7 85.5 L 53.3 94.0 L 46.7 94.0 L 45.3 85.5 L 36.4 83.1 L 30.9 89.9 L 25.0 86.5 L 28.2 78.4 L 21.6 71.8 L 13.5 75.0 L 10.1 69.1 L 16.9 63.6 L 14.5 54.7 L 6.0 53.3 L 6.0 46.7 L 14.5 45.3 L 16.9 36.4 L 10.1 30.9 L 13.5 25.0 L 21.6 28.2 L 28.2 21.6 L 25.0 13.5 L 30.9 10.1 L 36.4 16.9 Z" fill="url(#opxCyanGreen)" />
+  <circle cx="50" cy="50" r="24" stroke="#0B223B" stroke-width="11" fill="none" />
+  <circle cx="50" cy="50" r="24" stroke="url(#opxCyanGreen)" stroke-width="7.5" fill="none" />
+  <path d="M 20 80 L 44 54 L 53 63 L 82 22" stroke="#0B223B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 65 21 L 85 19 L 83 39" stroke="#0B223B" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 20 80 L 44 54 L 53 63 L 82 22" stroke="url(#opxArrow)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 65 21 L 85 19 L 83 39" stroke="url(#opxArrow)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

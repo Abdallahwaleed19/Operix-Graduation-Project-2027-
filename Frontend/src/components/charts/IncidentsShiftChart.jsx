@@ -78,9 +78,11 @@ function computeNiceYAxis(maxCount) {
 }
 
 /**
- * Modern executive Incidents Timeline chart
- * - Hybrid smooth monotone spline + ambient volume bars (with switchable Bars / Curve view)
- * - Clean integer Y-axis intervals, peak callouts, summary micro-KPIs, and interactive hover tooltip
+ * Animated Executive Incidents Timeline Chart
+ * - Smooth progressive left-to-right spline draw-in + staggered spring-up columns
+ * - Live continuous telemetry pulse orb gliding along the curve + flowing energy dash
+ * - Breathing radar halo ripples on peak & active nodes + vertical shimmer on columns
+ * - Switchable Trend / Bars view, clean integer Y-axis ticks, KPI micro-pills & glass tooltips
  */
 export default function IncidentsShiftChart({ incidents = [] }) {
   const { t, isArabic } = useLanguage();
@@ -208,6 +210,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
 
   const hovered = hoveredIdx !== null ? points[hoveredIdx] : null;
   const tooltipLeftPct = hovered ? Math.min(82, Math.max(18, (hovered.x / viewW) * 100)) : 50;
+  const animKey = `${chartMode}-${stats.total}-${buckets.length}`;
 
   return (
     <div className="incident-chart-shell">
@@ -260,7 +263,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
         </div>
       </div>
 
-      {/* Main Responsive Chart Canvas */}
+      {/* Main Responsive Animated Chart Canvas */}
       <div
         className="incident-chart-canvas-wrap"
         onMouseLeave={() => setHoveredIdx(null)}
@@ -294,6 +297,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
         )}
 
         <svg
+          key={animKey}
           viewBox={`0 0 ${viewW} ${viewH}`}
           className="incident-chart-svg"
           role="img"
@@ -301,36 +305,64 @@ export default function IncidentsShiftChart({ incidents = [] }) {
         >
           <defs>
             <linearGradient id={`incArea-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.34" />
+              <stop offset="0%" stopColor="#14D9A0" stopOpacity="0.34" />
               <stop offset="48%" stopColor="#22D3EE" stopOpacity="0.14" />
               <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.01" />
             </linearGradient>
 
             <linearGradient id={`incStroke-${uid}`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#34D399" />
-              <stop offset="50%" stopColor="#22D3EE" />
-              <stop offset="100%" stopColor="#10B981" />
+              <stop offset="0%" stopColor="#22D3EE" />
+              <stop offset="50%" stopColor="#14D9A0" />
+              <stop offset="100%" stopColor="#34D399" />
+            </linearGradient>
+
+            <linearGradient id={`incFlow-${uid}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.1" />
+              <stop offset="50%" stopColor="#A7F3D0" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.95" />
             </linearGradient>
 
             <linearGradient id={`incBar-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#34D399" stopOpacity="0.95" />
-              <stop offset="60%" stopColor="#06B6D4" stopOpacity="0.78" />
+              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.96" />
+              <stop offset="55%" stopColor="#14D9A0" stopOpacity="0.82" />
               <stop offset="100%" stopColor="#0E7490" stopOpacity="0.45" />
             </linearGradient>
 
             <linearGradient id={`incBarSoft-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#14D9A0" stopOpacity="0.04" />
             </linearGradient>
 
             <linearGradient id={`incBarPeak-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#34D399" stopOpacity="1" />
-              <stop offset="55%" stopColor="#10B981" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#047857" stopOpacity="0.55" />
+              <stop offset="55%" stopColor="#14D9A0" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#0284C7" stopOpacity="0.58" />
+            </linearGradient>
+
+            <linearGradient id={`incBarSheen-${uid}`} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="50%" stopColor="#ECFDF5" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+              <animateTransform
+                attributeName="gradientTransform"
+                type="translate"
+                from="0 1"
+                to="0 -1"
+                dur="2.8s"
+                repeatCount="indefinite"
+              />
             </linearGradient>
 
             <filter id={`incGlow-${uid}`} x="-20%" y="-30%" width="140%" height="160%">
               <feGaussianBlur stdDeviation="2.6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <filter id={`incOrbGlow-${uid}`} x="-120%" y="-120%" width="340%" height="340%">
+              <feGaussianBlur stdDeviation="3.4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -380,7 +412,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                   width={p.barW}
                   height={plotH}
                   rx="7"
-                  fill={isActive ? 'rgba(34, 211, 238, 0.08)' : 'rgba(148, 163, 184, 0.035)'}
+                  fill={isActive ? 'rgba(34, 211, 238, 0.09)' : 'rgba(148, 163, 184, 0.035)'}
                   className="incident-slot-track"
                 />
                 {isActive && (
@@ -390,16 +422,16 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                     x2={p.x}
                     y2={bottomY}
                     stroke="#22D3EE"
-                    strokeWidth="1.2"
+                    strokeWidth="1.3"
                     strokeDasharray="3 3"
-                    opacity="0.7"
+                    opacity="0.75"
                   />
                 )}
               </g>
             );
           })}
 
-          {/* MODE 1: Hybrid Smooth Area Spline + Soft Backing Bars */}
+          {/* MODE 1: Animated Hybrid Smooth Area Spline + Live Traveling Energy Pulse */}
           {chartMode === 'area' && (
             <>
               {points.map((p) =>
@@ -413,43 +445,110 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                     rx="6"
                     fill={`url(#incBarSoft-${uid})`}
                     opacity={hoveredIdx === p.index ? 0.95 : 0.65}
+                    className="incident-bar-rise"
+                    style={{
+                      transformOrigin: `${p.x}px ${bottomY}px`,
+                      animationDelay: `${p.index * 70}ms`
+                    }}
                   />
                 ) : null
               )}
 
-              {areaPath && <path d={areaPath} fill={`url(#incArea-${uid})`} />}
+              {areaPath && (
+                <path
+                  d={areaPath}
+                  fill={`url(#incArea-${uid})`}
+                  className="incident-area-rise"
+                  style={{ transformOrigin: `50% ${bottomY}px` }}
+                />
+              )}
 
               {points.length > 1 && (
-                <path
-                  d={splinePath}
-                  fill="none"
-                  stroke={`url(#incStroke-${uid})`}
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  filter={`url(#incGlow-${uid})`}
-                />
+                <>
+                  {/* Main spline with smooth draw-in animation */}
+                  <path
+                    d={splinePath}
+                    pathLength="100"
+                    fill="none"
+                    stroke={`url(#incStroke-${uid})`}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    filter={`url(#incGlow-${uid})`}
+                    className="incident-spline-draw"
+                  />
+
+                  {/* Continuous flowing telemetry energy highlight stream */}
+                  <path
+                    d={splinePath}
+                    pathLength="100"
+                    fill="none"
+                    stroke={`url(#incFlow-${uid})`}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeDasharray="14 86"
+                    className="incident-spline-flow"
+                  />
+
+                  {/* Glowing live telemetry orb traveling smoothly along the timeline curve */}
+                  <g className="incident-pulse-orb" filter={`url(#incOrbGlow-${uid})`}>
+                    <circle r="4.2" fill="#FFFFFF" stroke="#14D9A0" strokeWidth="1.8">
+                      <animateMotion
+                        dur="3.6s"
+                        repeatCount="indefinite"
+                        path={splinePath}
+                        calcMode="spline"
+                        keySplines="0.42 0 0.58 1"
+                        keyTimes="0;1"
+                      />
+                    </circle>
+                  </g>
+                </>
               )}
 
               {points.map((p) => {
                 const isActive = hoveredIdx === p.index;
                 const hasValue = p.count > 0;
                 return (
-                  <g key={`pt-${p.index}`}>
+                  <g
+                    key={`pt-${p.index}`}
+                    className="incident-node-pop"
+                    style={{
+                      transformOrigin: `${p.x}px ${p.y}px`,
+                      animationDelay: `${220 + p.index * 70}ms`
+                    }}
+                  >
+                    {/* Continuous breathing radar ripple on Peak & active non-zero nodes */}
+                    {hasValue && (
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={p.isPeak ? 7 : 5.5}
+                        fill="none"
+                        stroke={p.isPeak ? '#14D9A0' : '#22D3EE'}
+                        strokeWidth="1.6"
+                        className="incident-radar-ping"
+                        style={{
+                          transformOrigin: `${p.x}px ${p.y}px`,
+                          animationDelay: `${p.index * 320}ms`
+                        }}
+                      />
+                    )}
+
                     {(isActive || p.isPeak) && (
                       <circle
                         cx={p.x}
                         cy={p.y}
                         r={isActive ? 10 : 8}
-                        fill={p.isPeak ? 'rgba(52, 211, 153, 0.22)' : 'rgba(34, 211, 238, 0.2)'}
+                        fill={p.isPeak ? 'rgba(20, 217, 160, 0.22)' : 'rgba(34, 211, 238, 0.2)'}
                       />
                     )}
                     <circle
                       cx={p.x}
                       cy={p.y}
-                      r={isActive ? 5.5 : hasValue ? 4.8 : 3.4}
+                      r={isActive ? 5.6 : hasValue ? 4.8 : 3.4}
                       fill="var(--bg-card)"
-                      stroke={p.isPeak ? '#34D399' : hasValue ? '#22D3EE' : 'var(--text-light)'}
+                      stroke={p.isPeak ? '#14D9A0' : hasValue ? '#22D3EE' : 'var(--text-light)'}
                       strokeWidth={isActive ? '3' : hasValue ? '2.5' : '1.8'}
                     />
                     {hasValue && (
@@ -458,8 +557,9 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                         y={Math.max(14, p.y - 11)}
                         fontSize="11"
                         fontWeight="800"
-                        fill={p.isPeak ? '#34D399' : '#22D3EE'}
+                        fill={p.isPeak ? '#14D9A0' : '#22D3EE'}
                         textAnchor="middle"
+                        className="incident-value-label"
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {p.count}
@@ -471,7 +571,7 @@ export default function IncidentsShiftChart({ incidents = [] }) {
             </>
           )}
 
-          {/* MODE 2: Executive Gradient Columns */}
+          {/* MODE 2: Animated Executive Gradient Columns with Rising Shimmer */}
           {chartMode === 'bars' &&
             points.map((p) => {
               const isActive = hoveredIdx === p.index;
@@ -479,7 +579,13 @@ export default function IncidentsShiftChart({ incidents = [] }) {
               return (
                 <g key={`bar-${p.index}`}>
                   {hasValue ? (
-                    <>
+                    <g
+                      className="incident-bar-rise"
+                      style={{
+                        transformOrigin: `${p.x}px ${bottomY}px`,
+                        animationDelay: `${p.index * 75}ms`
+                      }}
+                    >
                       <rect
                         x={p.barX}
                         y={p.barY}
@@ -488,7 +594,17 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                         rx="7"
                         fill={p.isPeak ? `url(#incBarPeak-${uid})` : `url(#incBar-${uid})`}
                         filter={isActive || p.isPeak ? `url(#incGlow-${uid})` : undefined}
-                        opacity={hoveredIdx === null || isActive ? 1 : 0.62}
+                        opacity={hoveredIdx === null || isActive ? 1 : 0.65}
+                      />
+                      {/* Live upward shimmer sheen inside active bar */}
+                      <rect
+                        x={p.barX}
+                        y={p.barY}
+                        width={p.barW}
+                        height={p.barH}
+                        rx="7"
+                        fill={`url(#incBarSheen-${uid})`}
+                        pointerEvents="none"
                       />
                       <rect
                         x={p.barX + 2}
@@ -497,20 +613,20 @@ export default function IncidentsShiftChart({ incidents = [] }) {
                         height="3"
                         rx="1.5"
                         fill="#ECFDF5"
-                        opacity="0.7"
+                        opacity="0.78"
                       />
                       <text
                         x={p.x}
                         y={Math.max(14, p.barY - 8)}
                         fontSize="11"
                         fontWeight="800"
-                        fill={p.isPeak ? '#34D399' : 'var(--text-primary)'}
+                        fill={p.isPeak ? '#14D9A0' : 'var(--text-primary)'}
                         textAnchor="middle"
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {p.count}
                       </text>
-                    </>
+                    </g>
                   ) : (
                     <rect
                       x={p.barX + 4}

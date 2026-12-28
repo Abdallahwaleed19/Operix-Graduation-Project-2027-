@@ -3,10 +3,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import OperixGearLoader from './OperixGearLoader';
 
 /**
- * Operix Unified Frameless Animated Brand Logo Component
+ * Operix Unified Frameless Animated Official Brand Logo
  * - Frameless (no box, border, or square backdrop)
- * - Consistent Emerald-Green 3D rotating gear emblem in BOTH Light & Dark modes
- * - Smooth continuous gear rotation with stationary upright Operix core & arrow
+ * - Uses the official cyan-to-emerald 3D rotating gear emblem in BOTH Light & Dark modes
  */
 export default function Logo({
   size = 40,

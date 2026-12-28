@@ -1804,6 +1804,7 @@ select.form-input option {
 }
 
 .operix-gear-loader {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1811,55 +1812,50 @@ select.form-input option {
   line-height: 1;
   background: transparent;
   border: none;
-  filter: drop-shadow(0 2px 6px rgba(2, 44, 34, 0.45));
+  filter: drop-shadow(0 2px 6px rgba(8, 30, 54, 0.42));
   transition: filter 0.25s ease, transform 0.25s ease;
 }
 
 .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.34)) drop-shadow(0 2px 5px rgba(2, 24, 18, 0.45));
+  filter: drop-shadow(0 0 10px rgba(20, 217, 160, 0.3)) drop-shadow(0 2px 5px rgba(8, 28, 52, 0.4));
 }
 
 [data-theme='light'] .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 2px 5px rgba(4, 120, 87, 0.28));
+  filter: drop-shadow(0 2px 5px rgba(14, 53, 88, 0.22));
 }
 
 .operix-brand-unit:hover .operix-gear-loader.operix-gear-brand {
-  filter: drop-shadow(0 0 14px rgba(52, 211, 153, 0.6)) drop-shadow(0 2px 6px rgba(2, 24, 18, 0.45));
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.55)) drop-shadow(0 2px 6px rgba(8, 28, 52, 0.4));
 }
 
-.operix-gear-loader-svg {
+.operix-official-gear-layer,
+.operix-official-core-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   display: block;
-  overflow: visible;
+  user-select: none;
+  pointer-events: none;
 }
 
-.operix-gear-rotor {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+.operix-official-gear-layer {
+  transform-origin: 50% 50%;
   animation: operix-gear-spin 2.0s linear infinite;
   will-change: transform;
 }
 
-.operix-gear-bearing {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  animation: operix-bearing-spin-ccw 3.4s linear infinite;
-  will-change: transform;
+.operix-gear-brand .operix-official-gear-layer {
+  animation: operix-gear-spin 11s linear infinite;
 }
 
-.operix-gear-brand .operix-gear-rotor {
-  animation: operix-gear-spin 10s linear infinite;
+.operix-official-core-layer {
+  z-index: 2;
 }
 
-.operix-gear-brand .operix-gear-bearing {
-  animation: operix-bearing-spin-ccw 16s linear infinite;
-}
-
-.operix-logo-core-mark {
-  animation: operix-logo-core-pulse 2.4s ease-in-out infinite;
-}
-
-.operix-gear-brand .operix-logo-core-mark {
-  animation: none;
+.operix-gear-active .operix-official-core-layer {
+  animation: operix-logo-core-pulse 1.8s ease-in-out infinite;
 }
 
 .btn.operix-auth-submit.is-loading {
@@ -2073,6 +2069,108 @@ select.form-input option {
   font-weight: 600;
 }
 
+/* Timeline Chart Live Animations */
+@keyframes operix-spline-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes operix-spline-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes operix-area-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0.08);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes operix-bar-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0.04);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes operix-node-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes operix-radar-ping {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.78;
+  }
+  75% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+.incident-spline-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: operix-spline-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.incident-spline-flow {
+  opacity: 0.85;
+  animation: operix-spline-flow 3.2s linear infinite;
+}
+
+.incident-area-rise {
+  animation: operix-area-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.incident-bar-rise {
+  animation: operix-bar-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.incident-node-pop {
+  animation: operix-node-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.incident-radar-ping {
+  animation: operix-radar-ping 2.4s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.incident-slot-track {
+  transition: fill 0.2s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .industrial-banner,
   .industrial-banner-photo,
@@ -2085,10 +2183,18 @@ select.form-input option {
   .metrics-grid > .metric-card,
   .responsive-grid-3 > *,
   .page-ambient-photo,
-  .operix-gear-rotor,
-  .operix-gear-bearing,
-  .operix-logo-core-mark,
+  .operix-official-gear-layer,
+  .operix-official-core-layer,
+  .incident-spline-draw,
+  .incident-spline-flow,
+  .incident-area-rise,
+  .incident-bar-rise,
+  .incident-node-pop,
+  .incident-radar-ping,
   .btn.operix-auth-submit.is-loading::after {
     animation: none !important;
+  }
+  .incident-pulse-orb {
+    display: none;
   }
 }
