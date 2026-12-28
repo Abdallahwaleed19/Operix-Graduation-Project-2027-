@@ -11,7 +11,7 @@ import { alertService } from '../../services';
 const PAGE_SIZE = 20;
 
 export default function AlertsPage() {
-  const { cameras, alerts: liveAlerts, unreadAlertsCount, refreshUnreadAlerts } = useData();
+  const { cameras, alerts: liveAlerts, unreadAlertsCount, refreshUnreadAlerts, markAlertAsRead, markAllAlertsAsRead } = useData();
   const { hasPermission } = useAuth();
   const { isArabic } = useLanguage();
   const canManageAlertLifecycle = hasPermission('incident.resolve');
@@ -138,11 +138,13 @@ export default function AlertsPage() {
     setDetailError('');
     setActionFeedback('');
     try {
-      const updated = await alertService.markAlertRead(alertId);
-      applyAlertUpdate(updated);
+      const updated = markAlertAsRead
+        ? await markAlertAsRead(alertId)
+        : await alertService.markAlertRead(alertId);
+      applyAlertUpdate(updated || { id: alertId, is_read: true, read_at: new Date().toISOString() });
       await refreshUnreadAlerts();
       await fetchAlerts();
-      setActionFeedback('Alert marked as read.');
+      setActionFeedback(isArabic ? 'تم تحديد التنبيه كمقروء ✓' : 'Alert marked as read ✓');
     } catch (err) {
       setDetailError(err?.message || 'Failed to mark alert as read.');
     } finally {
@@ -155,14 +157,18 @@ export default function AlertsPage() {
     setError('');
     setActionFeedback('');
     try {
-      await alertService.markAllAlertsRead();
+      if (markAllAlertsAsRead) {
+        await markAllAlertsAsRead();
+      } else {
+        await alertService.markAllAlertsRead();
+      }
       await refreshUnreadAlerts();
       await fetchAlerts();
       if (selectedId) {
         const refreshed = await alertService.getAlertById(selectedId);
         setDetail(refreshed);
       }
-      setActionFeedback('All factory alerts marked as read.');
+      setActionFeedback(isArabic ? 'تم تحديد جميع التنبيهات كمقروءة ✓' : 'All factory alerts marked as read ✓');
     } catch (err) {
       setError(err?.message || 'Failed to mark all alerts as read.');
     } finally {
@@ -346,13 +352,12 @@ export default function AlertsPage() {
               <table className="operix-table" style={{ width: '100%' }}>
                 <thead>
                   <tr>
-                    <th>Severity</th>
-                    <th>Delivery</th>
-                    <th>Lifecycle</th>
-                    <th>Message</th>
-                    <th>Camera</th>
-                    <th>Deliveries</th>
-                    <th>Created At</th>
+                    <th>{isArabic ? 'الخطورة' : 'Severity'}</th>
+                    <th>{isArabic ? 'الحالة' : 'Lifecycle'}</th>
+                    <th>{isArabic ? 'الرسالة' : 'Message'}</th>
+                    <th>{isArabic ? 'الكاميرا' : 'Camera'}</th>
+                    <th>{isArabic ? 'الوقت' : 'Created At'}</th>
+                    <th>{isArabic ? 'القراءة' : 'Read Status'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -364,20 +369,17 @@ export default function AlertsPage() {
                       <tr
                         key={al.id}
                         onClick={() => handleSelectAlert(al.id)}
+                        className={isUnread ? 'alert-row-unread' : 'alert-row-read'}
                         style={{
                           cursor: 'pointer',
-                          backgroundColor: selectedId === al.id ? 'var(--bg-card-subtle)' : undefined,
+                          backgroundColor: selectedId === al.id ? 'var(--bg-active-nav)' : undefined,
                           fontWeight: isUnread ? 600 : 400,
                         }}
                       >
                         <td>
                           <span className={`status-pill ${al.severity === 'critical' || al.severity === 'high' ? 'danger' : 'warning'}`}>
+                            <span className="badge-dot" />
                             {al.severity}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`status-pill ${al.status === 'failed' ? 'danger' : al.status === 'dispatched' ? 'dispatched' : al.status === 'pending' ? 'pending' : 'neutral'}`}>
-                            {al.status}
                           </span>
                         </td>
                         <td>
@@ -386,16 +388,41 @@ export default function AlertsPage() {
                           </span>
                         </td>
                         <td>
-                          {isUnread && (
-                            <span className="status-pill warning" style={{ marginRight: '6px', fontSize: '10px', padding: '1px 6px' }}>
-                              Unread
-                            </span>
-                          )}
-                          {al.message}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            {isUnread ? (
+                              <span className="status-pill warning" style={{ fontSize: '10px', padding: '2px 7px' }}>
+                                {isArabic ? 'جديد' : 'New'}
+                              </span>
+                            ) : (
+                              <span className="notif-inline-check" title={isArabic ? 'تمت القراءة' : 'Read'}>
+                                <CheckCheck size={14} />
+                              </span>
+                            )}
+                            <span>{al.message}</span>
+                          </div>
                         </td>
                         <td>{camLabel}</td>
-                        <td>{al.deliveries_count ?? al.deliveries_queued ?? 0}</td>
-                        <td>{al.created_at ? new Date(al.created_at).toLocaleString() : '—'}</td>
+                        <td style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                          {al.created_at ? new Date(al.created_at).toLocaleString() : '—'}
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+                          {isUnread ? (
+                            <button
+                              type="button"
+                              className="notif-mark-read-btn"
+                              disabled={actionBusy}
+                              onClick={() => handleMarkRead(al.id)}
+                            >
+                              <Check size={12} />
+                              <span>{isArabic ? 'تحديد كمقروء' : 'Mark as read'}</span>
+                            </button>
+                          ) : (
+                            <span className="notif-read-check-badge">
+                              <CheckCheck size={13} />
+                              <span>{isArabic ? 'تمت القراءة' : 'Read'}</span>
+                            </span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}

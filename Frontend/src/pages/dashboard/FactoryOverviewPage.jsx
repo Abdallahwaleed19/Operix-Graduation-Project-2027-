@@ -11,7 +11,7 @@ import { buildLiveOverlayDetections } from '../../utils/detectionGeometry';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock } from 'lucide-react';
+import { ArrowRight, Download, RefreshCw, AlertCircle, Camera, AlertTriangle, Users, Clock, ShieldAlert, CheckCircle2, MapPin } from 'lucide-react';
 
 export default function FactoryOverviewPage() {
   const { factory, metrics, incidents, cameras, sensors, events, liveDetectionsByCamera, isLoading, syncError, refreshData } = useData();
@@ -181,7 +181,7 @@ export default function FactoryOverviewPage() {
               </Link>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '0.25rem' }}>
+            <div className="incident-feed-list">
               {recentIncidents.length === 0 ? (
                 <div className="empty-state-box" style={{ padding: '2rem 1rem' }}>
                   <Factory3DIcon size={54} variant="safety" />
@@ -190,35 +190,59 @@ export default function FactoryOverviewPage() {
               ) : (
                 recentIncidents.map((inc) => {
                   const sev = String(inc.severity || '').toLowerCase();
-                  const color = sev === 'critical' || sev === 'high' ? '#EF4444' : sev === 'medium' ? '#F59E0B' : '#10B981';
+                  const statusLower = String(inc.status || '').toLowerCase();
+                  const isResolved = statusLower === 'resolved';
+                  const tone = isResolved
+                    ? 'success'
+                    : sev === 'critical' || sev === 'high'
+                      ? 'danger'
+                      : sev === 'medium'
+                        ? 'warning'
+                        : 'info';
                   return (
                     <div
                       key={inc.id}
-                      onClick={() => navigate('/incidents')}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        padding: '8px 10px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.15s ease'
+                      role="button"
+                      tabIndex={0}
+                      className={`incident-feed-item tone-${tone}`}
+                      onClick={() => navigate(`/incidents?incident=${inc.id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/incidents?incident=${inc.id}`);
+                        }
                       }}
-                      className="hover-row-subtle"
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
-                        <span className="badge-dot" style={{ backgroundColor: color, marginTop: '6px', flexShrink: 0 }} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {inc.type || inc.event || inc.incident_type}
-                          </div>
-                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            {inc.zone || inc.location || t('common.factoryFloor')} · {inc.time || inc.timestamp || ''}
-                          </div>
+                      <div className={`incident-feed-icon tone-${tone}`}>
+                        {isResolved ? (
+                          <CheckCircle2 size={16} />
+                        ) : tone === 'danger' ? (
+                          <ShieldAlert size={16} />
+                        ) : (
+                          <AlertTriangle size={16} />
+                        )}
+                      </div>
+
+                      <div className="incident-feed-content">
+                        <div className="incident-feed-title">
+                          {inc.type || inc.event || inc.incident_type}
+                        </div>
+                        <div className="incident-feed-meta">
+                          <span className="incident-meta-chip">
+                            <MapPin size={11} />
+                            {inc.zone || inc.location || t('common.factoryFloor')}
+                          </span>
+                          {(inc.time || inc.timestamp) && (
+                            <span className="incident-meta-chip">
+                              <Clock size={11} />
+                              {inc.time || inc.timestamp}
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <span className={`status-pill ${String(inc.status || '').toLowerCase().replace(/\s+/g, '-')}`} style={{ flexShrink: 0 }}>
+
+                      <span className={`status-pill ${statusLower.replace(/\s+/g, '-')}`} style={{ flexShrink: 0 }}>
+                        <span className="badge-dot" />
                         {tStatus(inc.status)}
                       </span>
                     </div>

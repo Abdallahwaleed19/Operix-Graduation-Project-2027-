@@ -2,8 +2,8 @@ import React from 'react';
 import { AnimatedCounter } from './IndustrialUI';
 
 /**
- * Industrial KPI Stat Card (MetricCard / IndustrialStatCard)
- * Displays animated counter, optional icon badge, and semantic delta status.
+ * Modern Glassmorphic Industrial KPI Stat Card
+ * Displays animated counter, glowing translucent icon capsule, corner aura, and pill delta badge.
  */
 export function IndustrialStatCard({
   label,
@@ -14,39 +14,19 @@ export function IndustrialStatCard({
   icon: Icon,
   accent = 'cyan'
 }) {
-  const accentColorMap = {
-    cyan: 'var(--accent-cyan)',
-    orange: 'var(--accent-orange)',
-    green: 'var(--success)',
-    red: 'var(--danger)',
-    blue: 'var(--info)'
-  };
-  const accentColor = accentColorMap[accent] || 'var(--accent-cyan)';
-
   return (
-    <div className="metric-card">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+    <div className={`metric-card accent-${accent}`}>
+      <span className="metric-card-aura" aria-hidden="true" />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', position: 'relative', zIndex: 1 }}>
         <span className="metric-label">{label}</span>
         {Icon && (
-          <span
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '8px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'var(--primary-light)',
-              color: accentColor,
-              flexShrink: 0
-            }}
-          >
-            <Icon size={15} />
+          <span className={`metric-icon-capsule accent-${accent}`}>
+            <Icon size={16} />
           </span>
         )}
       </div>
 
-      <div className="metric-value-row">
+      <div className="metric-value-row" style={{ position: 'relative', zIndex: 1 }}>
         <span className="metric-value">
           <AnimatedCounter value={value} />
         </span>
@@ -54,7 +34,7 @@ export function IndustrialStatCard({
       </div>
 
       {delta && (
-        <span className={`metric-delta ${deltaType}`}>
+        <span className={`metric-delta ${deltaType}`} style={{ position: 'relative', zIndex: 1 }}>
           {delta}
         </span>
       )}

@@ -1,22 +1,31 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useLayout } from '../../context/LayoutContext';
-import { Sun, Moon, ArrowLeft, Menu, Bell, AlertTriangle, Globe } from 'lucide-react';
+import { Sun, Moon, ArrowLeft, Menu, Bell, AlertTriangle, Globe, Check, CheckCheck, ShieldAlert } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_CONFIG } from '../../services/apiClient';
 
 export default function Navbar({ title, subtitle, breadcrumb, rightActions, backTo, backLabel }) {
   const { isDark, toggleTheme } = useTheme();
   const { isArabic, toggleLanguage, t, tStatus, tSeverity } = useLanguage();
-  const { incidents, factory, unreadAlertsCount } = useData();
+  const {
+    incidents,
+    alerts,
+    factory,
+    unreadAlertsCount,
+    readIncidentIds = [],
+    markAlertAsRead,
+    markAllAlertsAsRead,
+    markIncidentNotificationRead,
+  } = useData();
   const { toggleMobileDrawer } = useLayout();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [markingId, setMarkingId] = useState(null);
   const alertsRef = useRef(null);
 
   const sectionCrumb = breadcrumb || (() => {
@@ -36,10 +45,65 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
 
   const resolvedBackLabel = backLabel || t('common.backToSettings');
 
-  const openIncidents = (incidents || []).filter(
-    (inc) => String(inc.status || '').toLowerCase() !== 'resolved'
-  );
-  const badgeCount = unreadAlertsCount > 0 ? unreadAlertsCount : openIncidents.length;
+  const readIncidentSet = useMemo(() => new Set((readIncidentIds || []).map(String)), [readIncidentIds]);
+
+  // Unified notification feed: prefer persisted DB alerts; fall back to open incidents when alerts list is empty
+  const notificationFeed = useMemo(() => {
+    if (Array.isArray(alerts) && alerts.length > 0) {
+      return alerts.slice(0, 8).map((al) => ({
+        id: String(al.id),
+        kind: 'alert',
+        title: al.message || t('dashboard.zoneEvent'),
+        severity: String(al.severity || 'medium'),
+        status: al.lifecycle_state || al.status || 'open',
+        timestamp: al.created_at ? new Date(al.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+        isRead: Boolean(al.is_read),
+        targetRoute: '/alerts',
+      }));
+    }
+    const openInc = (incidents || []).filter((inc) => String(inc.status || '').toLowerCase() !== 'resolved');
+    return openInc.slice(0, 8).map((inc) => ({
+      id: String(inc.id),
+      kind: 'incident',
+      title: inc.type || inc.event || inc.incident_type || t('dashboard.zoneEvent'),
+      severity: String(inc.severity || 'Medium'),
+      status: inc.status || 'Open',
+      timestamp: inc.time || inc.timestamp || '',
+      isRead: readIncidentSet.has(String(inc.id)),
+      targetRoute: `/incidents?incident=${inc.id}`,
+    }));
+  }, [alerts, incidents, readIncidentSet, t]);
+
+  const unreadCount = useMemo(() => {
+    if (Array.isArray(alerts) && alerts.length > 0) {
+      return typeof unreadAlertsCount === 'number'
+        ? unreadAlertsCount
+        : alerts.filter((a) => !a.is_read).length;
+    }
+    return notificationFeed.filter((item) => !item.isRead).length;
+  }, [alerts, unreadAlertsCount, notificationFeed]);
+
+  const handleMarkItemRead = async (e, item) => {
+    e.stopPropagation();
+    if (item.isRead) return;
+    setMarkingId(item.id);
+    try {
+      if (item.kind === 'alert' && markAlertAsRead) {
+        await markAlertAsRead(item.id);
+      } else if (markIncidentNotificationRead) {
+        markIncidentNotificationRead(item.id);
+      }
+    } finally {
+      setMarkingId(null);
+    }
+  };
+
+  const handleMarkAllRead = async (e) => {
+    e.stopPropagation();
+    if (markAllAlertsAsRead) {
+      await markAllAlertsAsRead();
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -105,7 +169,7 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
         {/* Dynamic actions passed from page */}
         {rightActions}
 
-        {/* Real-time Active Alerts Popover */}
+        {/* Real-time Active Alerts & Notifications Popover */}
         <div ref={alertsRef} style={{ position: 'relative' }}>
           <button
             type="button"
@@ -117,74 +181,133 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
             style={{ position: 'relative' }}
           >
             <Bell size={17} />
-            {badgeCount > 0 && (
-              <span className="header-notif-badge" aria-label={t('header.openCount', { n: badgeCount })}>
-                {badgeCount > 9 ? '9+' : badgeCount}
+            {unreadCount > 0 && (
+              <span className="header-notif-badge" aria-label={t('header.openCount', { n: unreadCount })}>
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
           {alertsOpen && (
-            <div className="header-dropdown-menu" role="menu" style={{ width: '310px' }}>
+            <div className="header-dropdown-menu notif-popover" role="menu">
               <div className="header-dropdown-header">
-                <span style={{ fontWeight: 700, fontSize: '13px' }}>{t('header.activeAlerts')}</span>
-                <span className="status-pill neutral" style={{ fontSize: '11px', padding: '2px 8px' }}>
-                  {unreadAlertsCount > 0
-                    ? (isArabic ? `${unreadAlertsCount} غير مقروء` : `${unreadAlertsCount} unread`)
-                    : t('header.openCount', { n: openIncidents.length })}
-                </span>
-              </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                    {isArabic ? 'الإشعارات والتنبيهات' : t('header.activeAlerts')}
+                  </span>
+                  <span className={`status-pill ${unreadCount > 0 ? 'warning' : 'online'}`} style={{ fontSize: '10.5px', padding: '2px 8px' }}>
+                    {unreadCount > 0
+                      ? (isArabic ? `${unreadCount} غير مقروء` : `${unreadCount} unread`)
+                      : (isArabic ? 'الكل مقروء' : 'All read')}
+                  </span>
+                </div>
 
-              <div className="header-dropdown-list">
-                {openIncidents.length === 0 ? (
-                  <div style={{ padding: '1.25rem', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                    {t('header.noOpenIncidents', { factory: factory?.name || t('common.operixPlant') })}
-                  </div>
-                ) : (
-                  openIncidents.slice(0, 5).map((inc) => (
-                    <button
-                      key={inc.id}
-                      type="button"
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        setAlertsOpen(false);
-                        navigate('/incidents');
-                      }}
-                    >
-                      <AlertTriangle
-                        size={15}
-                        color={inc.severity === 'High' || inc.severity === 'Critical' ? '#EF4444' : '#F59E0B'}
-                        style={{ flexShrink: 0, marginTop: '2px' }}
-                      />
-                      <div style={{ minWidth: 0, flex: 1, textAlign: 'start' }}>
-                        <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {inc.type || inc.event || t('dashboard.zoneEvent')}
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {tSeverity(inc.severity)} · {tStatus(inc.status)}
-                        </div>
-                      </div>
-                    </button>
-                  ))
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    className="notif-mark-all-btn"
+                    onClick={handleMarkAllRead}
+                    title={isArabic ? 'تحديد الكل كمقروء' : 'Mark all as read'}
+                  >
+                    <CheckCheck size={13} />
+                    <span>{isArabic ? 'قراءة الكل' : 'Mark all'}</span>
+                  </button>
                 )}
               </div>
 
-              <div className="header-dropdown-footer" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div className="header-dropdown-list notif-popover-list">
+                {notificationFeed.length === 0 ? (
+                  <div style={{ padding: '1.5rem 1rem', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    {t('header.noOpenIncidents', { factory: factory?.name || t('common.operixPlant') })}
+                  </div>
+                ) : (
+                  notificationFeed.map((item) => {
+                    const sevLow = item.severity.toLowerCase();
+                    const isCritical = sevLow === 'critical' || sevLow === 'high';
+                    const sevClass = isCritical ? 'danger' : sevLow === 'medium' ? 'warning' : 'info';
+                    return (
+                      <div
+                        key={`${item.kind}-${item.id}`}
+                        role="menuitem"
+                        tabIndex={0}
+                        className={`notif-msg-card ${sevClass} ${item.isRead ? 'is-read' : 'is-unread'}`}
+                        onClick={() => {
+                          setAlertsOpen(false);
+                          navigate(item.targetRoute);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setAlertsOpen(false);
+                            navigate(item.targetRoute);
+                          }
+                        }}
+                      >
+                        <div className={`notif-msg-icon ${sevClass}`}>
+                          {item.isRead ? (
+                            <CheckCheck size={14} />
+                          ) : isCritical ? (
+                            <ShieldAlert size={14} />
+                          ) : (
+                            <AlertTriangle size={14} />
+                          )}
+                        </div>
+
+                        <div className="notif-msg-body">
+                          <div className="notif-msg-title">{item.title}</div>
+                          <div className="notif-msg-meta">
+                            <span>{tSeverity(item.severity)}</span>
+                            <span>·</span>
+                            <span>{tStatus(item.status)}</span>
+                            {item.timestamp && (
+                              <>
+                                <span>·</span>
+                                <span>{item.timestamp}</span>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="notif-msg-actions">
+                            {item.isRead ? (
+                              <span className="notif-read-check-badge">
+                                <CheckCheck size={13} />
+                                <span>{isArabic ? 'تمت القراءة' : 'Read'}</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="notif-mark-read-btn"
+                                disabled={markingId === item.id}
+                                onClick={(e) => handleMarkItemRead(e, item)}
+                              >
+                                <Check size={12} />
+                                <span>{isArabic ? 'تحديد كمقروء' : 'Mark as read'}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="header-dropdown-footer" style={{ display: 'flex', gap: '8px' }}>
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  style={{ width: '100%' }}
+                  style={{ flex: 1 }}
                   onClick={() => {
                     setAlertsOpen(false);
                     navigate('/alerts');
                   }}
                 >
-                  {isArabic ? `مركز التنبيهات (${unreadAlertsCount})` : `Alert Center (${unreadAlertsCount} unread)`}
+                  {isArabic ? `مركز التنبيهات (${unreadCount})` : `Alerts (${unreadCount})`}
                 </button>
                 <button
                   type="button"
-                  className="btn btn-outline btn-sm"
-                  style={{ width: '100%' }}
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
                   onClick={() => {
                     setAlertsOpen(false);
                     navigate('/incidents');

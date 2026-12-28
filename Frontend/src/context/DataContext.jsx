@@ -52,6 +52,17 @@ const EMPTY_METRICS = {
 };
 
 const unwrapList = (val) => (Array.isArray(val) ? val : (val?.items || []));
+const READ_INCIDENT_STORAGE_KEY = 'operix_read_notif_ids';
+
+function loadReadIncidentIds() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(READ_INCIDENT_STORAGE_KEY) : null;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function DataProvider({ children }) {
   const useMock = API_CONFIG.useMock;
@@ -64,6 +75,7 @@ export function DataProvider({ children }) {
   const [liveDetectionsByCamera, setLiveDetectionsByCamera] = useState({});
   const [alerts, setAlerts] = useState([]);
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [readIncidentIds, setReadIncidentIds] = useState(() => loadReadIncidentIds());
   const [cameras, setCameras] = useState(useMock ? initialCameras : []);
   const [sensors, setSensors] = useState(useMock ? initialSensors : []);
   const [rules, setRules] = useState(useMock ? initialRules : []);
@@ -475,6 +487,73 @@ export function DataProvider({ children }) {
     return res;
   };
 
+  const markAlertAsRead = useCallback(async (alertId) => {
+    if (!alertId) return null;
+    const idStr = String(alertId);
+    let wasUnread = false;
+    setAlerts((prev) =>
+      prev.map((al) => {
+        if (String(al.id) === idStr) {
+          if (!al.is_read) wasUnread = true;
+          return { ...al, is_read: true, read_at: al.read_at || new Date().toISOString() };
+        }
+        return al;
+      })
+    );
+    if (wasUnread) {
+      setUnreadAlertsCount((c) => Math.max(0, c - 1));
+    }
+    try {
+      const updated = await alertService.markAlertRead(alertId);
+      if (updated?.id) {
+        setAlerts((prev) => prev.map((al) => (String(al.id) === idStr ? { ...al, ...updated, is_read: true } : al)));
+      }
+      const res = await alertService.getUnreadCount().catch(() => null);
+      if (typeof res?.unread_count === 'number') {
+        setUnreadAlertsCount(res.unread_count);
+      }
+      return updated;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const markAllAlertsAsRead = useCallback(async () => {
+    const nowIso = new Date().toISOString();
+    setAlerts((prev) => prev.map((al) => ({ ...al, is_read: true, read_at: al.read_at || nowIso })));
+    setUnreadAlertsCount(0);
+    // Also mark all currently open incident notifications read locally
+    setReadIncidentIds((prev) => {
+      const next = Array.from(new Set([...prev, ...(incidents || []).map((inc) => String(inc.id))]));
+      try {
+        localStorage.setItem(READ_INCIDENT_STORAGE_KEY, JSON.stringify(next.slice(-200)));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+    try {
+      await alertService.markAllAlertsRead();
+    } catch {
+      // ignore if alerts API returns empty
+    }
+  }, [incidents]);
+
+  const markIncidentNotificationRead = useCallback((incidentId) => {
+    if (!incidentId) return;
+    const idStr = String(incidentId);
+    setReadIncidentIds((prev) => {
+      if (prev.includes(idStr)) return prev;
+      const next = [...prev, idStr].slice(-200);
+      try {
+        localStorage.setItem(READ_INCIDENT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   // Factory Settings
   const updateFactorySettings = async (settings) => {
     const updated = await factoryService.updateFactorySettings(settings);
@@ -492,7 +571,11 @@ export function DataProvider({ children }) {
         liveDetectionsByCamera,
         alerts,
         unreadAlertsCount,
+        readIncidentIds,
         refreshUnreadAlerts,
+        markAlertAsRead,
+        markAllAlertsAsRead,
+        markIncidentNotificationRead,
         createIncident,
         acknowledgeIncident,
         resolveIncident,
