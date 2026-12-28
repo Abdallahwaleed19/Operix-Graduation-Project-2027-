@@ -46,8 +46,6 @@ def build_ffmpeg_whip_command(
         "warning",
         "-rtsp_transport",
         "tcp",
-        "-rw_timeout",
-        "5000000",
         "-fflags",
         "nobuffer",
         "-flags",
