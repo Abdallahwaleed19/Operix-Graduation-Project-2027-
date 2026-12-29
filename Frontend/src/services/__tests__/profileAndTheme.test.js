@@ -138,25 +138,18 @@ async function runTests() {
   const clearedAvatar = await authService.updateProfile({ remove_avatar: true });
   assert(clearedAvatar.avatar_url === null, 'authService.updateProfile clears avatar_url on remove_avatar');
 
-  // 4. Inspect AuthLayout Theme Toggle Topbar Layout
-  console.log('\n[Suite 4: AuthLayout Theme Toggle Position]');
+  // 4. Inspect Clean Centered Animated AuthLayout
+  console.log('\n[Suite 4: Clean Centered Animated AuthLayout]');
   const authLayoutJsx = fs.readFileSync('src/components/layout/AuthLayout.jsx', 'utf-8');
-  assert(authLayoutJsx.includes('auth-topbar') && authLayoutJsx.includes('auth-top-theme-toggle'), 'AuthLayout has auth-topbar and auth-top-theme-toggle container');
+  assert(authLayoutJsx.includes('auth-topbar-minimal') && authLayoutJsx.includes('auth-stage-centered'), 'AuthLayout renders clean centered stage without side box or top-right buttons');
+  assert(!authLayoutJsx.includes('auth-brand-side'), 'AuthLayout removes the unused right-side showcase panel');
+  assert(!authLayoutJsx.includes('toggleTheme') && !authLayoutJsx.includes('toggleLanguage'), 'AuthLayout removes unnecessary top-right buttons from login/register');
 
   const pagesCss = fs.readFileSync('src/styles/pages.css', 'utf-8');
   assert(
-    pagesCss.includes('.auth-topbar') && pagesCss.includes('.auth-top-theme-toggle'),
-    'pages.css positions top-bar theme toggle via .auth-topbar and .auth-top-theme-toggle'
+    pagesCss.includes('.auth-card-column') && pagesCss.includes('auth-card-reveal'),
+    'pages.css centers auth card column and defines modern auth-card-reveal animation'
   );
-
-  // Verify it is NOT duplicated in bottom footer
-  const bottomFooterIdx = authLayoutJsx.indexOf('AI-Powered Industrial Vision & Safety Intelligence Platform');
-  const toggleThemeClickCount = (authLayoutJsx.match(/onClick=\{toggleTheme\}/g) || []).length;
-  assert(toggleThemeClickCount === 1, 'Theme toggle appears exactly once in AuthLayout (no duplication)');
-
-  const footerSection = authLayoutJsx.slice(bottomFooterIdx);
-  assert(!footerSection.includes('<button') && !footerSection.includes('toggleTheme'), 'Bottom footer has no toggle button (cleanly matches Figma design)');
-
   assert(pagesCss.includes('.auth-split-wrapper') && pagesCss.includes('position: relative;'), '.auth-split-wrapper has position: relative;');
 
   console.log(`\n========================================`);

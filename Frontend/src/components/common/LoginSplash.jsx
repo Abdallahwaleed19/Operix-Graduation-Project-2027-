@@ -1,21 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ShieldCheck, Radio, Sparkles, Building2 } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Radio, Sparkles } from 'lucide-react';
 import Logo from './Logo';
 import { useLanguage } from '../../context/LanguageContext';
 
-function getTimeGreeting(isArabic) {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) {
-    return isArabic ? 'صباح الخير' : 'Good morning';
-  }
-  if (hour >= 12 && hour < 18) {
-    return isArabic ? 'مساء الخير' : 'Good afternoon';
-  }
-  return isArabic ? 'مساء الخير' : 'Good evening';
-}
-
 export default function LoginSplash({ user, onDone }) {
-  const { isArabic, tRole } = useLanguage();
+  const { isArabic } = useLanguage();
   const [stepIdx, setStepIdx] = useState(0);
   const [exiting, setExiting] = useState(false);
 
@@ -31,27 +20,9 @@ export default function LoginSplash({ user, onDone }) {
         'Smart safety command center ready.'
       ];
 
-  const fullName = String(user?.name || user?.full_name || '').trim() || (isArabic ? 'عضو Operix' : 'Operix Operator');
-  const avatarUrl = user?.avatar_url || null;
-  const initials =
-    user?.initials ||
-    fullName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase() ||
-    'OP';
-  const roleLabel = user?.role ? tRole(user.role) : (isArabic ? 'عضو مساحة العمل' : 'Workspace Member');
-  const factoryLabel = user?.factory || user?.factory_name || '';
-  const jobTitle = user?.job_title || '';
-  const timeGreeting = getTimeGreeting(isArabic);
-
-  const dismissNow = () => {
-    setExiting(true);
-    setTimeout(() => onDone?.(), 260);
-  };
+  const fullName = user?.name || user?.full_name || (isArabic ? 'المشغل' : 'Operator');
+  const firstName = String(fullName).trim().split(/\s+/)[0] || (isArabic ? 'المشغل' : 'Operator');
+  const roleLabel = user?.role || (isArabic ? 'عضو مساحة العمل' : 'Workspace Member');
 
   useEffect(() => {
     const prefersReduced =
@@ -60,14 +31,14 @@ export default function LoginSplash({ user, onDone }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced) {
-      const quickDone = setTimeout(() => onDone?.(), 450);
+      const quickDone = setTimeout(() => onDone?.(), 350);
       return () => clearTimeout(quickDone);
     }
 
-    const t1 = setTimeout(() => setStepIdx(1), 620);
-    const t2 = setTimeout(() => setStepIdx(2), 1320);
-    const tExit = setTimeout(() => setExiting(true), 2300);
-    const tDone = setTimeout(() => onDone?.(), 2680);
+    const t1 = setTimeout(() => setStepIdx(1), 460);
+    const t2 = setTimeout(() => setStepIdx(2), 1020);
+    const tExit = setTimeout(() => setExiting(true), 1600);
+    const tDone = setTimeout(() => onDone?.(), 1960);
 
     return () => {
       clearTimeout(t1);
@@ -88,8 +59,7 @@ export default function LoginSplash({ user, onDone }) {
       className={`operix-login-splash ${exiting ? 'exiting' : ''}`}
       role="status"
       aria-live="polite"
-      aria-label={isArabic ? `أهلاً بك يا ${fullName}` : `Welcome back, ${fullName}`}
-      onClick={dismissNow}
+      aria-label="Welcome to Operix"
     >
       <div className="operix-splash-bg-photo" aria-hidden="true" />
       <div className="operix-splash-aurora a1" aria-hidden="true" />
@@ -97,13 +67,12 @@ export default function LoginSplash({ user, onDone }) {
       <div className="operix-splash-grid" aria-hidden="true" />
       <div className="operix-splash-scanbeam" aria-hidden="true" />
 
-      <div className="operix-splash-card" onClick={(e) => e.stopPropagation()}>
+      <div className="operix-splash-card">
         <span className="splash-hud-corner tl" aria-hidden="true" />
         <span className="splash-hud-corner tr" aria-hidden="true" />
         <span className="splash-hud-corner bl" aria-hidden="true" />
         <span className="splash-hud-corner br" aria-hidden="true" />
 
-        {/* Center Stage: User Profile Photo (or Stylized Initials) inside Animated HUD Ring + Operix Mini Badge */}
         <div className="operix-splash-logo-stage">
           <div className="operix-splash-halo" aria-hidden="true" />
           <svg className="operix-splash-hud-svg outer" viewBox="0 0 160 160" aria-hidden="true">
@@ -120,53 +89,28 @@ export default function LoginSplash({ user, onDone }) {
             <circle cx="80" cy="80" r="61" fill="none" stroke="#14D9A0" strokeOpacity="0.52" strokeWidth="1.4" strokeDasharray="18 28 4 16" strokeLinecap="round" />
           </svg>
           <div className="operix-splash-logo-core">
-            <div className="operix-splash-avatar-ring">
-              <div className="operix-splash-avatar-circle">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={fullName}
-                    className="operix-splash-avatar-img"
-                  />
-                ) : (
-                  <span className="operix-splash-avatar-initials">{initials}</span>
-                )}
-              </div>
-              <div className="operix-splash-brand-corner" title="Operix">
-                <Logo size={24} showText={false} />
-              </div>
-            </div>
+            <Logo size={88} showText={false} />
           </div>
         </div>
 
         <div className="operix-splash-eyebrow">
           <span className="splash-live-dot" />
-          <span>{timeGreeting} · {isArabic ? 'مرحباً بك في أوبيريكس' : 'WELCOME TO OPERIX'}</span>
+          <span>{isArabic ? 'مرحباً بعودتك إلى أوبيريكس' : 'WELCOME TO OPERIX'}</span>
         </div>
 
         <div className="operix-splash-greeting">
           {isArabic ? (
             <>
-              أهلاً بك يا <strong className="operix-splash-name-accent">{fullName}</strong>
+              أهلاً بعودتك، <strong>{firstName}</strong>
             </>
           ) : (
             <>
-              Welcome back, <strong className="operix-splash-name-accent">{fullName}</strong>
+              Welcome back, <strong>{firstName}</strong>
             </>
           )}
         </div>
 
-        {jobTitle && <div className="operix-splash-jobtitle">{jobTitle}</div>}
-
-        <div className="operix-splash-identity-pills">
-          <div className="operix-splash-role-pill">{roleLabel}</div>
-          {factoryLabel && (
-            <div className="operix-splash-factory-pill">
-              <Building2 size={12} />
-              <span>{factoryLabel}</span>
-            </div>
-          )}
-        </div>
+        <div className="operix-splash-role-pill">{roleLabel}</div>
 
         <div className="operix-splash-modules">
           {checks.map((chk, idx) => {
@@ -182,7 +126,7 @@ export default function LoginSplash({ user, onDone }) {
         </div>
 
         <div className="operix-splash-progress-track">
-          <div className="operix-splash-progress-fill operix-splash-progress-2300" />
+          <div className="operix-splash-progress-fill" />
         </div>
 
         <div className="operix-splash-status">{statusSteps[stepIdx]}</div>

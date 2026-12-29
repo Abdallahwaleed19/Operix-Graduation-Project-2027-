@@ -223,30 +223,41 @@ class GroqLLMProvider(LLMProviderBase):
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
-        payload = {
-            "model": self._model,
-            "messages": [m.to_dict() for m in messages],
-            "temperature": temperature,
-        }
-        last_exc: Optional[Exception] = None
-        for attempt in range(3):
-            try:
-                with httpx.Client(timeout=self._timeout) as client:
-                    resp = client.post(url, headers=headers, json=payload)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        return data["choices"][0]["message"]["content"].strip()
-                    if resp.status_code in (429, 500, 502, 503, 504) and attempt < 2:
-                        time.sleep(0.75 * (2 ** attempt))
+        candidate_models: List[str] = []
+        for m in (self._model, "llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+            if m and m not in candidate_models:
+                candidate_models.append(m)
+
+        last_err: Optional[str] = None
+        for model_candidate in candidate_models:
+            payload = {
+                "model": model_candidate,
+                "messages": [m.to_dict() for m in messages],
+                "temperature": temperature,
+            }
+            for attempt in range(2):
+                try:
+                    with httpx.Client(timeout=self._timeout) as client:
+                        resp = client.post(url, headers=headers, json=payload)
+                        if resp.status_code == 200:
+                            data = resp.json()
+                            self._model = model_candidate
+                            return data["choices"][0]["message"]["content"].strip()
+                        last_err = f"Groq Chat API [{model_candidate}] failed [{resp.status_code}]: {resp.text[:250]}"
+                        if resp.status_code in (400, 404):
+                            # Model deprecated/invalid — immediately try next fallback model
+                            logger.warning("%s — switching to fallback Groq model.", last_err)
+                            break
+                        if resp.status_code in (429, 500, 502, 503, 504) and attempt < 1:
+                            time.sleep(0.75)
+                            continue
+                        break
+                except httpx.RequestError as exc:
+                    last_err = f"Groq Chat API network error: {exc}"
+                    if attempt < 1:
+                        time.sleep(0.75)
                         continue
-                    raise RuntimeError(f"Groq Chat API failed [{resp.status_code}]: {resp.text[:300]}")
-            except httpx.RequestError as exc:
-                last_exc = exc
-                if attempt < 2:
-                    time.sleep(0.75 * (2 ** attempt))
-                    continue
-                raise RuntimeError(f"Groq Chat API network error: {exc}") from exc
-        raise RuntimeError(f"Groq Chat API failed after retries: {last_exc}")
+        raise RuntimeError(last_err or "Groq Chat API failed.")
 
 
 def get_llm_provider(name: Optional[str] = None) -> LLMProviderBase:
@@ -258,6 +269,9 @@ def get_llm_provider(name: Optional[str] = None) -> LLMProviderBase:
         try:
             return OpenAILLMProvider()
         except ValueError:
+            if os.getenv("GROQ_API_KEY", "").strip():
+                logger.info("OPENAI_API_KEY missing; using configured GROQ_API_KEY with GroqLLMProvider.")
+                return GroqLLMProvider()
             if os.getenv("APP_ENV", "").strip().lower() == "production":
                 raise
             logger.warning("OPENAI_API_KEY not configured. Falling back to MockLLMProvider for offline/dev operation.")

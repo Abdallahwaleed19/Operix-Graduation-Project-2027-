@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BellRing, CheckCircle2, Info, ShieldAlert, Sparkles, User, X, XCircle } from 'lucide-react';
 
 const FeedbackContext = createContext(null);
 
@@ -15,9 +15,35 @@ export function FeedbackProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    ({ type = 'info', title = '', message = '', duration = 4200 }) => {
+    ({
+      type = 'info',
+      variant = 'standard', // 'standard' | 'welcome' | 'alert'
+      title = '',
+      message = '',
+      badge = '',
+      meta = '',
+      avatarUrl = null,
+      initials = '',
+      actionLabel = '',
+      onAction = null,
+      duration = 4800
+    }) => {
       const id = ++toastIdCounter;
-      setToasts((prev) => [...prev.slice(-3), { id, type, title, message }]);
+      const item = {
+        id,
+        type,
+        variant,
+        title,
+        message,
+        badge,
+        meta,
+        avatarUrl,
+        initials,
+        actionLabel,
+        onAction,
+        duration
+      };
+      setToasts((prev) => [...prev.slice(-3), item]);
       if (duration > 0) {
         setTimeout(() => {
           setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -63,10 +89,15 @@ export function FeedbackProvider({ children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [confirmState, handleConfirmClose]);
 
-  const toastIcon = (type) => {
-    if (type === 'success') return <CheckCircle2 size={18} color="#22C55E" />;
-    if (type === 'error') return <XCircle size={18} color="#EF4444" />;
-    if (type === 'warning') return <AlertTriangle size={18} color="#F59E0B" />;
+  const toastIcon = (toast) => {
+    if (toast.variant === 'alert') {
+      if (toast.type === 'error') return <ShieldAlert size={19} color="#F87171" />;
+      if (toast.type === 'warning') return <BellRing size={19} color="#FBBF24" />;
+      return <BellRing size={19} color="#22D3EE" />;
+    }
+    if (toast.type === 'success') return <CheckCircle2 size={18} color="#14D9A0" />;
+    if (toast.type === 'error') return <XCircle size={18} color="#F87171" />;
+    if (toast.type === 'warning') return <AlertTriangle size={18} color="#FBBF24" />;
     return <Info size={18} color="#22D3EE" />;
   };
 
@@ -74,26 +105,92 @@ export function FeedbackProvider({ children }) {
     <FeedbackContext.Provider value={{ showToast, confirmAction, dismissToast }}>
       {children}
 
-      {/* In-App Toast Notification Stack */}
+      {/* Floating Side Pop-Up Notification Stack */}
       {toasts.length > 0 && (
         <div className="operix-toast-stack" role="region" aria-label="Notifications">
-          {toasts.map((toast) => (
-            <div key={toast.id} className={`operix-toast toast-${toast.type}`} role="status">
-              <div className="operix-toast-icon">{toastIcon(toast.type)}</div>
-              <div className="operix-toast-body">
-                {toast.title && <div className="operix-toast-title">{toast.title}</div>}
-                {toast.message && <div className="operix-toast-msg">{toast.message}</div>}
-              </div>
-              <button
-                type="button"
-                className="operix-toast-close"
-                onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
+          {toasts.map((toast) => {
+            const isWelcome = toast.variant === 'welcome';
+            const isAlert = toast.variant === 'alert';
+            return (
+              <div
+                key={toast.id}
+                className={`operix-toast toast-${toast.type} variant-${toast.variant} ${toast.onAction ? 'is-clickable' : ''}`}
+                role={isAlert ? 'alert' : 'status'}
+                onClick={
+                  toast.onAction
+                    ? () => {
+                        dismissToast(toast.id);
+                        toast.onAction();
+                      }
+                    : undefined
+                }
               >
-                <X size={14} />
-              </button>
-            </div>
-          ))}
+                {isWelcome ? (
+                  <div className="operix-toast-avatar-ring">
+                    <div className="operix-toast-avatar">
+                      {toast.avatarUrl ? (
+                        <img src={toast.avatarUrl} alt={toast.title || 'User'} className="operix-toast-avatar-img" />
+                      ) : (
+                        <span>{toast.initials || <User size={18} />}</span>
+                      )}
+                    </div>
+                    <span className="operix-toast-online-dot" aria-hidden="true" />
+                  </div>
+                ) : (
+                  <div className={`operix-toast-icon-box tone-${toast.type}`}>
+                    {toastIcon(toast)}
+                  </div>
+                )}
+
+                <div className="operix-toast-body">
+                  {toast.badge && (
+                    <div className={`operix-toast-badge tone-${isWelcome ? 'welcome' : toast.type}`}>
+                      {isWelcome ? <Sparkles size={11} /> : <span className="operix-toast-badge-dot" />}
+                      <span>{toast.badge}</span>
+                    </div>
+                  )}
+                  {toast.title && <div className="operix-toast-title">{toast.title}</div>}
+                  {toast.message && <div className="operix-toast-msg">{toast.message}</div>}
+                  {toast.meta && <div className="operix-toast-meta">{toast.meta}</div>}
+
+                  {toast.actionLabel && toast.onAction && (
+                    <button
+                      type="button"
+                      className="operix-toast-action-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dismissToast(toast.id);
+                        toast.onAction();
+                      }}
+                    >
+                      <span>{toast.actionLabel}</span>
+                      <ArrowRight size={12} className="rtl-flip-icon" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  className="operix-toast-close"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    dismissToast(toast.id);
+                  }}
+                  aria-label="Dismiss notification"
+                >
+                  <X size={14} />
+                </button>
+
+                {toast.duration > 0 && (
+                  <div
+                    className="operix-toast-progress"
+                    style={{ animationDuration: `${toast.duration}ms` }}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

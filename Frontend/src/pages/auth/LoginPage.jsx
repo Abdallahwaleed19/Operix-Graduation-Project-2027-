@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Shield, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useFeedback } from '../../context/FeedbackContext';
 import Logo from '../../components/common/Logo';
 import OperixGearLoader from '../../components/common/OperixGearLoader';
 import { API_CONFIG } from '../../services/apiClient';
@@ -14,7 +13,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const { t, isArabic } = useLanguage();
-  const { showToast } = useFeedback();
 
   const passedEmail = location.state?.email || '';
   const [email, setEmail] = useState(passedEmail);
@@ -35,18 +33,13 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const session = await login(email.trim(), password, keepSignedIn);
-      const displayName = session?.user?.name || session?.user?.full_name || email.trim().split('@')[0];
+      await login(email.trim(), password, keepSignedIn);
       try {
         sessionStorage.setItem('operix_login_splash', '1');
+        sessionStorage.setItem('operix_welcome_popup', '1');
       } catch {
         // Ignore storage errors in restricted contexts
       }
-      showToast({
-        type: 'success',
-        title: isArabic ? `أهلاً بك يا ${displayName}!` : `Welcome back, ${displayName}!`,
-        message: isArabic ? 'تم تسجيل الدخول بنجاح إلى منصة Operix.' : 'Signed in successfully to Operix.'
-      });
       navigate(redirectPath, { replace: true });
     } catch (err) {
       if (err.code === 'EMAIL_NOT_VERIFIED' || err.message.toLowerCase().includes('not verified')) {
@@ -74,7 +67,7 @@ export default function LoginPage() {
       subtitle={t('auth.loginSubtitle')}
       type="login"
     >
-      <div style={{ width: '100%', maxWidth: '440px' }}>
+      <div className="auth-card-column" style={{ maxWidth: '448px' }}>
         <div className="auth-card">
           <div style={{ marginBottom: '1.75rem' }}>
             <div className="auth-mobile-logo" style={{ marginBottom: '1.25rem' }}>

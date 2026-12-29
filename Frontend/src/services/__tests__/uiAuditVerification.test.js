@@ -191,7 +191,7 @@ async function runTests() {
   assert(bannerSrc.includes('floating-hero') && bannerSrc.includes('getBackgroundForTheme'), 'IndustrialPageBanner renders floating glass hero without boxed photo border');
 
   const authLayoutSrc = fs.readFileSync('src/components/layout/AuthLayout.jsx', 'utf-8');
-  assert(navbarSrc.includes('toggleLanguage') && authLayoutSrc.includes('toggleLanguage'), 'Navbar and AuthLayout include Arabic/English language switch button');
+  assert(navbarSrc.includes('toggleLanguage') && authLayoutSrc.includes('auth-stage-centered'), 'Navbar includes Arabic/English switcher and AuthLayout uses clean centered animated stage');
   assert(globalCss.includes('bg-ambient-drift'), 'global.css defines ambient background animation keyframes');
 
   console.log(`\n========================================`);

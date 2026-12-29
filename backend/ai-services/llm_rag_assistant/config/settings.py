@@ -32,6 +32,17 @@ for p in _ENV_PATHS:
         break
 
 
+def _default_llm_provider() -> str:
+    explicit = os.getenv("LLM_PROVIDER", "").strip().lower()
+    if explicit:
+        return explicit
+    if os.getenv("GROQ_API_KEY", "").strip():
+        return "groq"
+    if os.getenv("OPENAI_API_KEY", "").strip():
+        return "openai"
+    return "openai"
+
+
 class AssistantSettings(BaseModel):
     """Configuration settings for LLM RAG Assistant."""
 
@@ -56,7 +67,7 @@ class AssistantSettings(BaseModel):
     # AI Provider Modes
     # -----------------------------------------------------------------------
     llm_provider: Literal["openai", "groq", "ollama", "mock"] = Field(
-        default_factory=lambda: os.getenv("LLM_PROVIDER", "openai").lower()  # type: ignore
+        default_factory=_default_llm_provider  # type: ignore
     )
     embedding_provider: Literal["openai", "ollama", "mock"] = Field(
         default_factory=lambda: os.getenv("EMBEDDING_PROVIDER", "openai").lower()  # type: ignore
@@ -85,7 +96,7 @@ class AssistantSettings(BaseModel):
         default_factory=lambda: os.getenv("GROQ_API_KEY")
     )
     groq_chat_model: str = Field(
-        default_factory=lambda: os.getenv("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
+        default_factory=lambda: os.getenv("GROQ_CHAT_MODEL", "llama-3.3-70b-versatile")
     )
 
     # -----------------------------------------------------------------------

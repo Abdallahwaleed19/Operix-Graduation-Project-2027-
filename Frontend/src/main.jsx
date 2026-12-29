@@ -26,11 +26,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ThemeProvider>
           <LanguageProvider>
             <AuthProvider>
-              <DataProvider>
-                <FeedbackProvider>
+              <FeedbackProvider>
+                <DataProvider>
                   <App />
-                </FeedbackProvider>
-              </DataProvider>
+                </DataProvider>
+              </FeedbackProvider>
             </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>

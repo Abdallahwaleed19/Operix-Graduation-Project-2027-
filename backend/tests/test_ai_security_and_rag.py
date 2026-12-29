@@ -412,3 +412,32 @@ def test_targeted_questions_return_only_requested_topic_not_full_dump(db_session
     assert "Mandatory Helmet" not in d_crit["answer"]
     assert "الكاميرات" not in d_crit["answer"]
     assert "الحساسات" not in d_crit["answer"]
+
+    # 5. Follow-up "names only" correction ("طب أنا مش عايز ده، أنا عايز اسم الكاميرا بس") returns ONLY camera names
+    db_session.add(
+        Camera(
+            factory_id=FACTORY_1,
+            name="CCTV - Operix",
+            location_label="Main Hall",
+            stream_url_ref="rtsp://127.0.0.1:554/stream1",
+            status=SourceStatus.AVAILABLE,
+        )
+    )
+    db_session.commit()
+    r_turn1 = adm_client.post("/api/v1/assistant/ask", json={"question": "إيه الكاميرات المتصلة؟"})
+    assert r_turn1.status_code == 200
+    conv_id = r_turn1.json()["data"]["conversation_id"]
+
+    r_turn2 = adm_client.post(
+        "/api/v1/assistant/ask",
+        json={
+            "conversation_id": conv_id,
+            "question": "طب أنا مش عايز ده، أنا عايز اسم الكاميرا بس",
+        },
+    )
+    assert r_turn2.status_code == 200
+    d_turn2 = r_turn2.json()["data"]
+    assert "CCTV - Operix" in d_turn2["answer"]
+    assert "ONVIF" not in d_turn2["answer"]
+    assert "أحدث رصد" not in d_turn2["answer"]
+    assert d_turn2["structured_data"] is None

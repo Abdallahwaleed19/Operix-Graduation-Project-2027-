@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   initialFactory,
   initialMetrics,
@@ -26,6 +26,8 @@ import {
 } from '../services';
 import { API_CONFIG } from '../services/apiClient';
 import { useAuth } from './AuthContext';
+import { useFeedback } from './FeedbackContext';
+import { useLanguage } from './LanguageContext';
 
 const DataContext = createContext();
 
@@ -67,6 +69,9 @@ function loadReadIncidentIds() {
 export function DataProvider({ children }) {
   const useMock = API_CONFIG.useMock;
   const { isAuthenticated, currentUser, isViewer } = useAuth();
+  const { showToast } = useFeedback();
+  const { isArabic } = useLanguage();
+  const seenPopupIdsRef = useRef(new Set());
 
   const [factory, setFactory] = useState(useMock ? initialFactory : EMPTY_FACTORY);
   const [metrics, setMetrics] = useState(useMock ? initialMetrics : EMPTY_METRICS);
@@ -219,6 +224,30 @@ export function DataProvider({ children }) {
           .catch(() => {
             setUnreadAlertsCount((c) => c + 1);
           });
+
+        const alertId = String(msg.data?.alert_id || msg.data?.id || `${Date.now()}`);
+        if (!seenPopupIdsRef.current.has(`alert:${alertId}`)) {
+          seenPopupIdsRef.current.add(`alert:${alertId}`);
+          if (seenPopupIdsRef.current.size > 60) {
+            seenPopupIdsRef.current = new Set(Array.from(seenPopupIdsRef.current).slice(-30));
+          }
+          const sev = String(msg.data?.severity || 'high').toLowerCase();
+          const toastType = sev === 'critical' || sev === 'high' ? 'error' : sev === 'medium' ? 'warning' : 'info';
+          const alertMsg =
+            msg.data?.message ||
+            (isArabic ? 'تم رصد تنبيه سلامة جديد في المصنع.' : 'A new safety alert was triggered.');
+          showToast({
+            variant: 'alert',
+            type: toastType,
+            badge: isArabic ? 'تنبيه جديد · NEW ALERT' : 'NEW ALERT',
+            title: isArabic ? 'تنبيه سلامة فوري' : 'Live Safety Alert',
+            message: alertMsg,
+            meta: msg.data?.camera_name || msg.data?.zone_name || (isArabic ? 'مضاف إلى قائمة التنبيهات' : 'Added to Alerts Bell'),
+            actionLabel: isArabic ? 'فتح التنبيهات' : 'View Alerts',
+            onAction: () => window.dispatchEvent(new CustomEvent('operix:navigate', { detail: '/alerts' })),
+            duration: 6500
+          });
+        }
         return;
       }
       if (msg.type === 'alert_updated') {
@@ -246,6 +275,28 @@ export function DataProvider({ children }) {
             if (incRes) setIncidents(unwrapList(incRes));
           })
           .catch(() => {});
+
+        if (msg.type === 'incident_created') {
+          const incId = String(msg.data?.incident_id || msg.data?.id || `${Date.now()}`);
+          if (!seenPopupIdsRef.current.has(`inc:${incId}`)) {
+            seenPopupIdsRef.current.add(`inc:${incId}`);
+            const sev = String(msg.data?.severity || 'high').toLowerCase();
+            const incType = msg.data?.incident_type || msg.data?.type || (isArabic ? 'مخالفة سلامة' : 'Safety Incident');
+            showToast({
+              variant: 'alert',
+              type: sev === 'critical' || sev === 'high' ? 'error' : 'warning',
+              badge: isArabic ? 'حادثة جديدة · NEW INCIDENT' : 'NEW INCIDENT',
+              title: String(incType).replace(/_/g, ' '),
+              message:
+                msg.data?.summary ||
+                msg.data?.message ||
+                (isArabic ? 'تم تسجيل حادثة جديدة وتتطلب المتابعة.' : 'A new safety incident has been recorded.'),
+              actionLabel: isArabic ? 'عرض الحادثة' : 'View Incidents',
+              onAction: () => window.dispatchEvent(new CustomEvent('operix:navigate', { detail: '/incidents' })),
+              duration: 6500
+            });
+          }
+        }
         return;
       }
       if (msg.type.includes('sensor') || msg.type.includes('camera')) {
@@ -253,7 +304,7 @@ export function DataProvider({ children }) {
       }
     });
     return () => unsubscribe();
-  }, [isAuthenticated, syncServices]);
+  }, [isAuthenticated, syncServices, showToast, isArabic]);
 
   // Incident methods
   const createIncident = async (payload) => {

@@ -245,29 +245,29 @@ export default function Navbar({ title, subtitle, breadcrumb, rightActions, back
                       >
                         <div className={`notif-msg-icon ${sevClass}`}>
                           {item.isRead ? (
-                            <CheckCheck size={14} />
+                            <CheckCheck size={15} />
                           ) : isCritical ? (
-                            <ShieldAlert size={14} />
+                            <ShieldAlert size={15} />
                           ) : (
-                            <AlertTriangle size={14} />
+                            <AlertTriangle size={15} />
                           )}
                         </div>
 
                         <div className="notif-msg-body">
-                          <div className="notif-msg-title">{item.title}</div>
-                          <div className="notif-msg-meta">
-                            <span>{tSeverity(item.severity)}</span>
-                            <span>·</span>
-                            <span>{tStatus(item.status)}</span>
+                          <div className="notif-msg-toprow">
+                            <span className={`notif-sev-pill ${sevClass}`}>
+                              {!item.isRead && <span className="notif-unread-dot" />}
+                              <span>{tSeverity(item.severity)}</span>
+                            </span>
                             {item.timestamp && (
-                              <>
-                                <span>·</span>
-                                <span>{item.timestamp}</span>
-                              </>
+                              <span className="notif-time-tag">{item.timestamp}</span>
                             )}
                           </div>
 
-                          <div className="notif-msg-actions">
+                          <div className="notif-msg-title">{item.title}</div>
+
+                          <div className="notif-msg-footer">
+                            <span className="notif-status-tag">{tStatus(item.status)}</span>
                             {item.isRead ? (
                               <span className="notif-read-check-badge">
                                 <CheckCheck size={13} />

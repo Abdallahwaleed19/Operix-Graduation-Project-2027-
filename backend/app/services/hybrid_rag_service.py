@@ -134,6 +134,7 @@ def _extract_query_filters(question: str) -> Dict[str, Any]:
         "alerts_unread_only": False,
         "event_type": None,
         "count_only": False,
+        "names_only": False,
     }
 
     # Severity filter
@@ -186,7 +187,57 @@ def _extract_query_filters(question: str) -> Dict[str, Any]:
     if any(w in q for w in ("how many", "count", "number of", "كم ", "كام ", "عدد ")):
         filters["count_only"] = True
 
+    # Names-only / ultra-concise phrasing (e.g. "عايز اسم الكاميرا بس", "names only", "بدون تفاصيل")
+    if any(
+        w in q
+        for w in (
+            "اسم الكاميرا",
+            "اسماء الكاميرات",
+            "الاسم بس",
+            "الاسماء بس",
+            "اسماء بس",
+            "اسمها بس",
+            "اسمهم بس",
+            "الاسماء فقط",
+            "الاسم فقط",
+            "اسماء فقط",
+            "اسم فقط",
+            "بدون تفاصيل",
+            "من غير تفاصيل",
+            "مش عايز تفاصيل",
+            "مش عايز الرصد",
+            "names only",
+            "only names",
+            "only the name",
+            "just the name",
+            "just names",
+            "without details",
+            "no details",
+        )
+    ):
+        filters["names_only"] = True
+
     return filters
+
+
+def _resolve_conversational_intents(question: str, history_turns: Optional[List[Tuple[str, str]]] = None) -> set[str]:
+    """Resolve intents from current question, inheriting prior user topic on short follow-ups/corrections."""
+    q = _normalize_query(question)
+    intents = _detect_intents(question)
+    if intents != {"report"} or not history_turns:
+        return intents
+
+    # Check if user actually asked for an explicit full report — if so, keep "report"
+    if any(w in q for w in ("تقرير شامل", "ملخص المصنع", "حاله السلامه", "full report", "overview", "summary", "تقرير")):
+        return intents
+
+    # Otherwise, inherit the last non-report user topic from recent conversation turns
+    for role, content in reversed(history_turns):
+        if role == "user":
+            prev_intents = _detect_intents(content)
+            if prev_intents and prev_intents != {"report"}:
+                return prev_intents
+    return intents
 
 
 def _cosine_similarity(a: List[float], b: List[float]) -> float:
@@ -385,7 +436,8 @@ class HybridRAGService:
         question: str,
         lang: str,
         include_network_details: bool = False,
-    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
+        resolved_intents: Optional[set[str]] = None,
+    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Optional[Dict[str, Any]]]:
         """
         Retrieve authorized Category 1 operational metrics and records via SQLAlchemy ORM.
         Returns (facts_dict, citations, ui_blocks).
@@ -555,7 +607,7 @@ class HybridRAGService:
                     "id": str(al.id),
                     "message": al.message,
                     "severity": al.severity.value if hasattr(al.severity, "value") else str(al.severity),
-                    "channel": al.channel.value if hasattr(al.channel, "value") else str(al.channel),
+                    "status": al.status.value if hasattr(al.status, "value") else str(al.status),
                     "is_read": al.read_at is not None,
                     "resolved": al.resolved_at is not None,
                     "acknowledged": al.acknowledged_at is not None,
@@ -624,7 +676,7 @@ class HybridRAGService:
             ],
         }
 
-        intents = _detect_intents(question)
+        intents = resolved_intents if resolved_intents is not None else _detect_intents(question)
         filters = _extract_query_filters(question)
 
         # Apply incident sub-filters for scoped citations & structured tables
@@ -694,7 +746,7 @@ class HybridRAGService:
 
         # Strictly intent-scoped structured UI data (no site-wide widget dump on focused questions)
         structured: Optional[Dict[str, Any]] = None
-        if intents == {"self_profile"} or intents == {"safety_docs"} or intents == {"admin_users"}:
+        if filters.get("names_only") or intents == {"self_profile"} or intents == {"safety_docs"} or intents == {"admin_users"}:
             structured = None
         elif intents == {"cameras"}:
             structured = {
@@ -998,7 +1050,7 @@ class HybridRAGService:
                 "offline": op_facts.get("cameras_unavailable", 0),
                 "items": cams[:15],
             }
-            if op_facts.get("recent_camera_events") and ("cameras" in intents or "events" in intents):
+            if op_facts.get("recent_camera_events") and not filters.get("names_only") and ("cameras" in intents or "events" in intents):
                 scoped["recent_camera_events"] = op_facts["recent_camera_events"][:8]
 
         if "sensors" in intents or "report" in intents:
@@ -1094,6 +1146,7 @@ class HybridRAGService:
         admin_facts: Optional[Dict[str, Any]],
         vector_chunks: List[Dict[str, Any]],
         history_turns: List[Tuple[str, str]],
+        resolved_intents: Optional[set[str]] = None,
     ) -> Tuple[str, str, str, bool]:
         """
         Return (answer_markdown, provider_name, model_name, is_mock).
@@ -1105,7 +1158,7 @@ class HybridRAGService:
 
         cfg = get_settings()
         is_mock = cfg.llm_provider == "mock"
-        intents = _detect_intents(question)
+        intents = resolved_intents if resolved_intents is not None else _resolve_conversational_intents(question, history_turns)
         filters = _extract_query_filters(question)
 
         if not is_mock:
@@ -1122,21 +1175,19 @@ class HybridRAGService:
                     else ""
                 )
                 sys_prompt = (
-                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. قد يكتب المستخدم بالعامية المصرية أو الفصحى أو بمزيج عربي وإنجليزي.\n"
+                    "أنت المساعد الذكي لمنصة Operix للسلامة الصناعية. افهم العامية المصرية والفصحى والإنجليزية بطلاقة ورد بأسلوب طبيعي ذكي ومباشر.\n"
                     "قواعد صارمة جدًا:\n"
-                    "1. أجب على سؤال المستخدم المحدد فقط بدقة واختصار مباشر — ممنوع تمامًا سرد أقسام أو بيانات إضافية لم يطلبها (لا تذكر الكاميرات أو الحساسات أو القواعد أو الحوادث أو المستخدمين إلا إذا سأل عنها صراحة).\n"
-                    "2. إذا سأل عن رقم محدد (مثل كم كاميرا أو كم حادثة حرجة)، ابدأ بالرقم المباشر فورًا ثم قائمة مختصرة بهذه العناصر فقط إن وُجدت.\n"
-                    "3. إذا كانت القائمة المطابقة للفلاتر فارغة (0)، قل بوضوح أنه لا توجد عناصر مطابقة حاليًا ولا تسرد عناصر أخرى بديلة.\n"
-                    "4. التزم فقط بالحقائق والأرقام المرفقة في VERIFIED CONTEXT ولا تخترع أي رقم أو اسم أو معرف.\n"
-                    "5. استخدم تنسيق Markdown نظيف ومختصر." + admin_note_ar
+                    "1. أجب على سؤال المستخدم المحدد فقط بدقة واختصار مباشر — ممنوع تمامًا سرد أقسام أو جداول أو رصد أو تفاصيل إضافية لم يطلبها.\n"
+                    "2. انتبه للمحادثة السابقة؛ إذا صحّحك المستخدم أو قال 'مش عايز ده، عايز اسم الكاميرا بس' أو 'بدون تفاصيل'، التزم بطلبه الجديد حرفيًا وأعطه المطلوب فقط بأقصر شكل ممكن (مثلاً قائمة أسماء فقط بدون جداول أو رصد).\n"
+                    "3. إذا سأل عن رقم محدد، ابدأ بالرقم مباشرة. وإذا لم توجد عناصر مطابقة، قل ذلك بوضوح في سطر واحد بدون حشو.\n"
+                    "4. التزم فقط بالحقائق والأرقام الموجودة في VERIFIED CONTEXT ولا تخترع أي اسم أو رقم أو معرف." + admin_note_ar
                     if lang == "ar"
                     else "You are the Operix Industrial AI Safety Assistant. Respond STRICTLY in ENGLISH only, even if earlier turns were in Arabic.\n"
                     "STRICT RULES:\n"
-                    "1. Answer ONLY the user's exact question directly and concisely. NEVER dump unrelated modules, extra sections, or site-wide summaries that were not asked for.\n"
-                    "2. If the user asks for a count or filtered subset (e.g., critical incidents only, offline cameras only, unread alerts only), lead with the exact count and list ONLY matching items.\n"
-                    "3. If zero items match the user's filter, state that clearly and concisely — do NOT pad with unrelated records.\n"
-                    "4. Rely strictly on VERIFIED CONTEXT; never invent numbers, names, or IDs.\n"
-                    "5. Use clean, concise Markdown formatting." + admin_note_en
+                    "1. Answer ONLY the user's exact question directly and concisely. NEVER dump unrelated modules, extra tables, detections, or site-wide summaries unless explicitly asked.\n"
+                    "2. Pay close attention to conversation history: if the user corrects you or asks for 'names only' / 'without details', obey literally with a minimal clean list of ONLY what they asked for.\n"
+                    "3. If zero items match, state that concisely in one line — never pad with unrelated records.\n"
+                    "4. Rely strictly on VERIFIED CONTEXT; never invent numbers, names, or IDs." + admin_note_en
                 )
                 context_payload = cls._build_scoped_llm_context(
                     intents=intents,
@@ -1146,12 +1197,12 @@ class HybridRAGService:
                     vector_chunks=vector_chunks,
                 )
                 msgs: List[ChatMessage] = [ChatMessage(role="system", content=sys_prompt)]
-                for role, content in history_turns[-4:]:
+                for role, content in history_turns[-8:]:
                     msgs.append(ChatMessage(role=role, content=content))
                 lang_reminder = (
-                    "أجب باللغة العربية فقط وعلى الجزء المطلوب في السؤال تحديدًا بدون إطالة."
+                    "أجب باللغة العربية فقط وعلى الجزء المطلوب بالضبط في سؤال المستخدم بدون أي تفاصيل زائدة."
                     if lang == "ar"
-                    else "Respond strictly in English only, answering ONLY what was asked concisely."
+                    else "Respond strictly in English only, answering ONLY what was asked with zero extra fluff."
                 )
                 msgs.append(
                     ChatMessage(
@@ -1224,7 +1275,23 @@ class HybridRAGService:
             cams = list(op_facts.get("cameras") or [])
             if filters["camera_status"]:
                 cams = [c for c in cams if str(c.get("status", "")).lower() == filters["camera_status"]]
-            if is_ar:
+            if filters.get("names_only") and "report" not in intents:
+                if cams:
+                    header = (
+                        "أسماء الكاميرات المتصلة:" if filters["camera_status"] == "available"
+                        else "أسماء الكاميرات غير المتصلة:" if filters["camera_status"] == "unavailable"
+                        else "أسماء الكاميرات:"
+                    ) if is_ar else (
+                        "Online cameras:" if filters["camera_status"] == "available"
+                        else "Offline cameras:" if filters["camera_status"] == "unavailable"
+                        else "Cameras:"
+                    )
+                    lines.append(f"**{header}**")
+                    for idx, c in enumerate(cams[:20], start=1):
+                        lines.append(f"{idx}. **{c['name']}**")
+                else:
+                    lines.append("لا توجد كاميرات مطابقة حاليًا." if is_ar else "No matching cameras found.")
+            elif is_ar:
                 if filters["camera_status"] == "unavailable":
                     lines.append(f"\n### الكاميرات غير المتصلة (**{len(cams)}** من {op_facts['cameras_total']})")
                 elif filters["camera_status"] == "available":
@@ -1697,7 +1764,7 @@ class HybridRAGService:
                 }
 
         # 3. Retrieve Authorized SQL + Vector Data
-        intents = _detect_intents(question)
+        intents = _resolve_conversational_intents(question, history_turns)
         op_facts, op_citations, structured = cls._retrieve_operational_sql(
             db,
             factory_id=factory_id,
@@ -1706,6 +1773,7 @@ class HybridRAGService:
             question=question,
             lang=lang,
             include_network_details=has_sensitive_perm,
+            resolved_intents=intents,
         )
         admin_facts: Optional[Dict[str, Any]] = None
         admin_citations: List[Dict[str, Any]] = []
@@ -1738,6 +1806,7 @@ class HybridRAGService:
             admin_facts=admin_facts,
             vector_chunks=vector_chunks,
             history_turns=history_turns,
+            resolved_intents=intents,
         )
 
         citations = op_citations + admin_citations + [

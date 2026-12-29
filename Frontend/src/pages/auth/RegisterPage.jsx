@@ -203,7 +203,7 @@ export default function RegisterPage() {
       subtitle={t('auth.register.subtitle')}
       type="register"
     >
-      <div style={{ width: '100%', maxWidth: '560px' }}>
+      <div className="auth-card-column" style={{ maxWidth: '580px' }}>
         <div className="auth-card wide">
           <div style={{ marginBottom: '1.5rem' }}>
             <div className="auth-mobile-logo" style={{ marginBottom: '1.25rem' }}>
@@ -684,17 +684,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            fontSize: '11.5px',
-            color: 'var(--text-light)',
-            marginTop: '1.15rem'
-          }}
-        >
+        <div className="auth-security-badge">
           <Shield size={13} />
           <span>{isArabic ? 'تُفرض الأدوار والصلاحيات بدقة عبر خادم أوبيريكس' : 'Role assignments and access are strictly enforced by the Operix backend'}</span>
         </div>

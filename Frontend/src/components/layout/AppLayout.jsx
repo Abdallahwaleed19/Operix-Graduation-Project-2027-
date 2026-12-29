@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '../common/Sidebar';
 import LoginSplash from '../common/LoginSplash';
 import FloatingIndustrialShapes from '../common/FloatingIndustrialShapes';
 import { useAuth } from '../../context/AuthContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { LayoutProvider, useLayout } from '../../context/LayoutContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getBackgroundForPathname } from '../../config/pageBackgrounds';
@@ -12,10 +13,12 @@ import { websocketService } from '../../services/websocketService';
 import { ShieldAlert, X } from 'lucide-react';
 
 function AppShell() {
-  const { isViewer, isAuthenticated, currentUser } = useAuth();
+  const { isViewer, isAuthenticated, currentUser, role } = useAuth();
+  const { showToast } = useFeedback();
   const { sidebarCollapsed, mobileDrawerOpen, closeMobileDrawer } = useLayout();
-  const { isArabic } = useLanguage();
+  const { isArabic, tRole } = useLanguage();
   const location = useLocation();
+  const navigate = useNavigate();
   const pageBg = getBackgroundForPathname(location.pathname);
   const [forbiddenBanner, setForbiddenBanner] = useState(null);
   const [showLoginSplash, setShowLoginSplash] = useState(() => {
@@ -34,6 +37,53 @@ function AppShell() {
       // Ignore storage errors
     }
   }, [showLoginSplash]);
+
+  // Show personalized Welcome Side Pop-Up with User Name + Profile Photo right after login splash ends
+  useEffect(() => {
+    if (showLoginSplash || !isAuthenticated || !currentUser) return;
+    let shouldWelcome = false;
+    try {
+      shouldWelcome = sessionStorage.getItem('operix_welcome_popup') === '1';
+      if (shouldWelcome) sessionStorage.removeItem('operix_welcome_popup');
+    } catch {
+      shouldWelcome = false;
+    }
+    if (!shouldWelcome) return;
+
+    const fullName = String(currentUser.name || currentUser.full_name || '').trim() || (isArabic ? 'عضو Operix' : 'Operix User');
+    const roleLabel = tRole(currentUser.role || role);
+    const factoryName = currentUser.factory || currentUser.factory_name || (isArabic ? 'مصنع أوبيريكس' : 'Operix Plant');
+
+    const timer = setTimeout(() => {
+      showToast({
+        variant: 'welcome',
+        type: 'success',
+        badge: isArabic ? 'مرحباً بعودتك' : 'WELCOME BACK',
+        title: isArabic ? `أهلاً بك يا ${fullName}!` : `Welcome back, ${fullName}!`,
+        message: currentUser.job_title
+          ? `${currentUser.job_title} · ${factoryName}`
+          : `${roleLabel} · ${factoryName}`,
+        avatarUrl: currentUser.avatar_url || null,
+        initials: currentUser.initials || '',
+        actionLabel: isArabic ? 'ملفي الشخصي' : 'My Profile',
+        onAction: () => navigate('/profile'),
+        duration: 6000
+      });
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [showLoginSplash, isAuthenticated, currentUser, isArabic, role, tRole, showToast, navigate]);
+
+  // Allow global real-time pop-up notifications to navigate seamlessly
+  useEffect(() => {
+    const onNavigate = (e) => {
+      if (typeof e?.detail === 'string' && e.detail.startsWith('/')) {
+        navigate(e.detail);
+      }
+    };
+    window.addEventListener('operix:navigate', onNavigate);
+    return () => window.removeEventListener('operix:navigate', onNavigate);
+  }, [navigate]);
 
   useEffect(() => {
     if (isAuthenticated) {
