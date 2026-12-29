@@ -1,7 +1,18 @@
-import React, { useId, useMemo, useState } from 'react';
-import { TrendingUp, BarChart3, Activity, Flame } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { TrendingUp, BarChart3, Activity, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import Factory3DIcon from '../common/Factory3DIcon';
+
+function toLocalDayKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function startOfLocalDay(dateObj) {
+  return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+}
 
 /**
  * Computes a clean monotone cubic Bézier path through points while clamping
@@ -87,67 +98,109 @@ function computeNiceYAxis(maxCount) {
 export default function IncidentsShiftChart({ incidents = [] }) {
   const { t, isArabic } = useLanguage();
   const uid = useId().replace(/:/g, '');
+  const scrollRef = useRef(null);
   const [chartMode, setChartMode] = useState('area'); // 'area' | 'bars'
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [todayKey, setTodayKey] = useState(() => toLocalDayKey(new Date()));
+
+  // Automatically roll forward across midnight so "Today" always stays current live
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const nextKey = toLocalDayKey(new Date());
+      setTodayKey((prev) => (prev === nextKey ? prev : nextKey));
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const buckets = useMemo(() => {
     if (!Array.isArray(incidents) || incidents.length === 0) return [];
 
     const records = incidents
       .map((inc) => {
-        const raw = inc.opened_at || inc.created_at;
+        const raw = inc.opened_at || inc.created_at || inc.last_event_at;
         if (!raw) return null;
-        const ts = new Date(raw).getTime();
-        if (Number.isNaN(ts)) return null;
+        const dt = new Date(raw);
+        if (Number.isNaN(dt.getTime())) return null;
         const sev = String(inc.severity || '').toLowerCase();
-        return { ts, sev };
+        return { dt, dayKey: toLocalDayKey(dt), sev };
       })
       .filter(Boolean)
-      .sort((a, b) => a.ts - b.ts);
+      .sort((a, b) => a.dt.getTime() - b.dt.getTime());
 
     if (records.length === 0) {
       return [
         {
+          dayKey: todayKey,
           label: isArabic ? 'الإجمالي' : 'Total',
           fullLabel: isArabic ? 'إجمالي الحوادث المسجلة' : 'All recorded incidents',
           count: incidents.length,
-          critical: 0
+          critical: 0,
+          isToday: true
         }
       ];
     }
 
-    const minTs = records[0].ts;
-    const maxTs = records[records.length - 1].ts;
-    const spanMs = Math.max(maxTs - minTs, 3600 * 1000);
-    const numBuckets = 7;
-    const stepMs = spanMs / numBuckets;
-    const useDateLabel = spanMs > 36 * 3600 * 1000;
     const locale = isArabic ? 'ar-EG' : 'en-US';
+    const todayDate = startOfLocalDay(new Date());
+    const latestRecordDay = startOfLocalDay(records[records.length - 1].dt);
+    const endDay = latestRecordDay > todayDate ? latestRecordDay : todayDate;
 
-    const result = Array.from({ length: numBuckets }, (_, i) => {
-      const start = minTs + i * stepMs;
-      const d = new Date(start);
-      const label = useDateLabel
-        ? d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
-        : d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-      const fullLabel = useDateLabel
-        ? d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })
-        : d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-      return { start, end: start + stepMs, label, fullLabel, count: 0, critical: 0 };
-    });
+    const earliestRecordDay = startOfLocalDay(records[0].dt);
+    const minWindowStart = new Date(endDay);
+    minWindowStart.setDate(minWindowStart.getDate() - 6); // Always show at least 7 calendar days ending today
 
+    const maxWindowStart = new Date(endDay);
+    maxWindowStart.setDate(maxWindowStart.getDate() - 44); // Cap daily span cleanly to 45 scrollable days
+
+    let startDay = earliestRecordDay < minWindowStart ? earliestRecordDay : minWindowStart;
+    if (startDay < maxWindowStart) startDay = maxWindowStart;
+
+    const byDay = new Map();
     for (const rec of records) {
-      let idx = Math.floor((rec.ts - minTs) / stepMs);
-      if (idx >= numBuckets) idx = numBuckets - 1;
-      if (idx < 0) idx = 0;
-      result[idx].count += 1;
+      const entry = byDay.get(rec.dayKey) || { count: 0, critical: 0 };
+      entry.count += 1;
       if (rec.sev === 'critical' || rec.sev === 'high') {
-        result[idx].critical += 1;
+        entry.critical += 1;
       }
+      byDay.set(rec.dayKey, entry);
+    }
+
+    const result = [];
+    const cursor = new Date(startDay);
+    while (cursor <= endDay) {
+      const key = toLocalDayKey(cursor);
+      const isToday = key === todayKey;
+      const hit = byDay.get(key) || { count: 0, critical: 0 };
+      const label = cursor.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+      const fullLabel =
+        cursor.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' }) +
+        (isToday ? (isArabic ? ' · اليوم' : ' · Today') : '');
+      result.push({
+        dayKey: key,
+        label,
+        fullLabel,
+        count: hit.count,
+        critical: hit.critical,
+        isToday
+      });
+      cursor.setDate(cursor.getDate() + 1);
     }
 
     return result;
-  }, [incidents, isArabic]);
+  }, [incidents, isArabic, todayKey]);
+
+  // Smoothly auto-scroll to the newest dates (Today) whenever date range changes
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+  }, [buckets.length, todayKey]);
+
+  const scrollTimelineBy = (delta) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   const stats = useMemo(() => {
     const total = buckets.reduce((sum, b) => sum + b.count, 0);
@@ -173,10 +226,12 @@ export default function IncidentsShiftChart({ incidents = [] }) {
   const maxCount = Math.max(...buckets.map((b) => b.count), 1);
   const { yMax, ticks } = computeNiceYAxis(maxCount);
 
-  const viewW = 560;
-  const viewH = 192;
+  const isScrollable = buckets.length > 7;
   const padLeft = 40;
-  const padRight = 18;
+  const padRight = 22;
+  const minSlotPx = 74;
+  const viewW = isScrollable ? Math.max(560, padLeft + padRight + buckets.length * minSlotPx) : 560;
+  const viewH = 200;
   const topY = 26;
   const bottomY = 160;
   const plotW = viewW - padLeft - padRight;
@@ -237,72 +292,107 @@ export default function IncidentsShiftChart({ incidents = [] }) {
           </div>
         </div>
 
-        <div className="incident-chart-toggle" role="tablist" aria-label={isArabic ? 'نمط الرسم البياني' : 'Chart view mode'}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={chartMode === 'area'}
-            className={`incident-toggle-btn ${chartMode === 'area' ? 'active' : ''}`}
-            onClick={() => setChartMode('area')}
-            title={isArabic ? 'منحنى مساحي' : 'Smooth Trend'}
-          >
-            <TrendingUp size={13} />
-            <span>{isArabic ? 'منحنى' : 'Trend'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={chartMode === 'bars'}
-            className={`incident-toggle-btn ${chartMode === 'bars' ? 'active' : ''}`}
-            onClick={() => setChartMode('bars')}
-            title={isArabic ? 'أعمدة بيانية' : 'Volume Bars'}
-          >
-            <BarChart3 size={13} />
-            <span>{isArabic ? 'أعمدة' : 'Bars'}</span>
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {isScrollable && (
+            <div className="incident-scroll-nav" aria-label={isArabic ? 'التنقل بين التواريخ' : 'Scroll timeline dates'}>
+              <button
+                type="button"
+                className="incident-scroll-btn"
+                onClick={() => scrollTimelineBy(-220)}
+                title={isArabic ? 'الأيام السابقة' : 'Earlier dates'}
+                aria-label="Scroll earlier"
+              >
+                <ChevronLeft size={13} />
+              </button>
+              <button
+                type="button"
+                className="incident-scroll-btn"
+                onClick={() => scrollTimelineBy(220)}
+                title={isArabic ? 'الأيام الأحدث' : 'Later dates'}
+                aria-label="Scroll later"
+              >
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )}
+
+          <div className="incident-chart-toggle" role="tablist" aria-label={isArabic ? 'نمط الرسم البياني' : 'Chart view mode'}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chartMode === 'area'}
+              className={`incident-toggle-btn ${chartMode === 'area' ? 'active' : ''}`}
+              onClick={() => setChartMode('area')}
+              title={isArabic ? 'منحنى مساحي' : 'Smooth Trend'}
+            >
+              <TrendingUp size={13} />
+              <span>{isArabic ? 'منحنى' : 'Trend'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chartMode === 'bars'}
+              className={`incident-toggle-btn ${chartMode === 'bars' ? 'active' : ''}`}
+              onClick={() => setChartMode('bars')}
+              title={isArabic ? 'أعمدة بيانية' : 'Volume Bars'}
+            >
+              <BarChart3 size={13} />
+              <span>{isArabic ? 'أعمدة' : 'Bars'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Responsive Animated Chart Canvas */}
+      {/* Main Responsive Animated Chart Canvas (Horizontal Scroll Enabled for Multi-Day History) */}
       <div
         className="incident-chart-canvas-wrap"
         onMouseLeave={() => setHoveredIdx(null)}
       >
-        {/* Floating Glass Tooltip */}
-        {hovered && (
+        <div
+          ref={scrollRef}
+          className={`incident-chart-scroll${isScrollable ? ' is-scrollable' : ''}`}
+          dir="ltr"
+        >
           <div
-            className="incident-chart-tooltip"
-            style={{ left: `${tooltipLeftPct}%` }}
-            role="status"
+            className="incident-chart-inner"
+            style={{ width: isScrollable ? `${viewW}px` : '100%' }}
           >
-            <div className="tooltip-date">{hovered.fullLabel}</div>
-            <div className="tooltip-main">
-              <span className="tooltip-dot" />
-              <strong>{hovered.count}</strong>
-              <span>{isArabic ? 'حادث' : hovered.count === 1 ? 'incident' : 'incidents'}</span>
-              {stats.total > 0 && (
-                <span className="tooltip-share">
-                  {Math.round((hovered.count / stats.total) * 100)}%
-                </span>
-              )}
-            </div>
-            {hovered.critical > 0 && (
-              <div className="tooltip-sub">
-                {isArabic
-                  ? `${hovered.critical} عالي / حرج`
-                  : `${hovered.critical} high / critical`}
+            {/* Floating Glass Tooltip */}
+            {hovered && (
+              <div
+                className="incident-chart-tooltip"
+                style={{ left: `${tooltipLeftPct}%` }}
+                role="status"
+              >
+                <div className="tooltip-date">{hovered.fullLabel}</div>
+                <div className="tooltip-main">
+                  <span className="tooltip-dot" />
+                  <strong>{hovered.count}</strong>
+                  <span>{isArabic ? 'حادث' : hovered.count === 1 ? 'incident' : 'incidents'}</span>
+                  {stats.total > 0 && (
+                    <span className="tooltip-share">
+                      {Math.round((hovered.count / stats.total) * 100)}%
+                    </span>
+                  )}
+                </div>
+                {hovered.critical > 0 && (
+                  <div className="tooltip-sub">
+                    {isArabic
+                      ? `${hovered.critical} عالي / حرج`
+                      : `${hovered.critical} high / critical`}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        <svg
-          key={animKey}
-          viewBox={`0 0 ${viewW} ${viewH}`}
-          className="incident-chart-svg"
-          role="img"
-          aria-label={isArabic ? 'توزيع الحوادث عبر الزمن' : 'Incidents trend over time'}
-        >
+            <svg
+              key={animKey}
+              viewBox={`0 0 ${viewW} ${viewH}`}
+              className="incident-chart-svg"
+              style={isScrollable ? { width: `${viewW}px`, minWidth: `${viewW}px` } : undefined}
+              role="img"
+              aria-label={isArabic ? 'توزيع الحوادث عبر الزمن' : 'Incidents trend over time'}
+            >
           <defs>
             <linearGradient id={`incArea-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#14D9A0" stopOpacity="0.34" />
@@ -642,21 +732,42 @@ export default function IncidentsShiftChart({ incidents = [] }) {
               );
             })}
 
-          {/* X-Axis labels cleanly aligned to every slot center */}
+          {/* X-Axis labels cleanly aligned to every slot center (highlighting Today) */}
           {points.map((p) => {
             const isActive = hoveredIdx === p.index;
             return (
-              <text
-                key={`lbl-${p.index}`}
-                x={p.x}
-                y={viewH - 8}
-                fontSize="11"
-                fontWeight={isActive || p.isPeak ? '700' : '500'}
-                fill={isActive ? 'var(--primary)' : p.count > 0 ? 'var(--text-secondary)' : 'var(--text-light)'}
-                textAnchor="middle"
-              >
-                {p.label}
-              </text>
+              <g key={`lbl-${p.index}`}>
+                {p.isToday && (
+                  <rect
+                    x={p.x - 28}
+                    y={viewH - 25}
+                    width="56"
+                    height="19"
+                    rx="9.5"
+                    fill="rgba(20, 217, 160, 0.16)"
+                    stroke="rgba(20, 217, 160, 0.45)"
+                    strokeWidth="1"
+                  />
+                )}
+                <text
+                  x={p.x}
+                  y={viewH - 12}
+                  fontSize="11"
+                  fontWeight={p.isToday || isActive || p.isPeak ? '700' : '500'}
+                  fill={
+                    p.isToday
+                      ? '#14D9A0'
+                      : isActive
+                        ? 'var(--primary)'
+                        : p.count > 0
+                          ? 'var(--text-secondary)'
+                          : 'var(--text-light)'
+                  }
+                  textAnchor="middle"
+                >
+                  {p.label}
+                </text>
+              </g>
             );
           })}
 
@@ -675,6 +786,8 @@ export default function IncidentsShiftChart({ incidents = [] }) {
             />
           ))}
         </svg>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -108,7 +108,7 @@ export function DataProvider({ children }) {
       const primaryResults = await Promise.allSettled([
         factoryService.getFactorySettings(),
         analyticsService.getOverviewMetrics(),
-        incidentService.getIncidents(),
+        incidentService.getIncidents({ limit: 200 }),
         cameraService.getCameras(),
         alertService.getAlerts({ limit: 50 })
       ]);
@@ -270,7 +270,7 @@ export function DataProvider({ children }) {
         msg.type === 'incident_updated' ||
         msg.type.includes('incident')
       ) {
-        incidentService.getIncidents()
+        incidentService.getIncidents({ limit: 200 })
           .then((incRes) => {
             if (incRes) setIncidents(unwrapList(incRes));
           })
