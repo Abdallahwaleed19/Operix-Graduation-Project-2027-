@@ -207,6 +207,12 @@ export default function LoginPage() {
               <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 700 }}>
                 {isArabic ? t('auth.createAccountLink') : 'Create an account'}
               </Link>
+              <div style={{ marginTop: '8px', fontSize: '12.5px' }}>
+                {isArabic ? 'تمتلك مصنعاً جديداً؟' : 'Setting up a new plant?'}{' '}
+                <Link to="/onboarding" style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}>
+                  {isArabic ? 'سجّل مصنعك الآن (SaaS)' : 'Launch a new factory workspace'}
+                </Link>
+              </div>
             </div>
           </form>
 

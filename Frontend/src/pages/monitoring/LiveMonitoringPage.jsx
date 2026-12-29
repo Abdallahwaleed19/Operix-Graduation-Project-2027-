@@ -9,7 +9,8 @@ import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera, RefreshCw, AlertCircle, Maximize2, Minimize2, X, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { aiModelService } from '../../services';
+import { Camera, RefreshCw, AlertCircle, Maximize2, Minimize2, X, ShieldCheck, ShieldAlert, Cpu } from 'lucide-react';
 
 const _CINEMA_STATE_EN = {
   live: 'LIVE',
@@ -33,6 +34,33 @@ function ExpandedCameraModal({ camera, detections, onClose, t, tStatus, isArabic
   const [containerSize, setContainerSize] = useState(null);
   const [videoSize, setVideoSize] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [camModels, setCamModels] = useState([]);
+  const [savingModels, setSavingModels] = useState(false);
+
+  useEffect(() => {
+    if (!camera?.id) return;
+    aiModelService
+      .getCameraAssignments(camera.id)
+      .then((res) => setCamModels(res?.items || []))
+      .catch(() => setCamModels([]));
+  }, [camera?.id]);
+
+  const handleToggleLiveModel = async (modelId) => {
+    const next = camModels.map((m) => (m.model_id === modelId ? { ...m, assigned: !m.assigned } : m));
+    setCamModels(next);
+    setSavingModels(true);
+    try {
+      await aiModelService.saveCameraAssignments(
+        camera.id,
+        next.map((m) => ({ model_id: m.model_id, is_enabled: Boolean(m.assigned) }))
+      );
+    } catch {
+      // Revert if user is viewer or request failed
+      setCamModels(camModels);
+    } finally {
+      setSavingModels(false);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -220,12 +248,41 @@ function ExpandedCameraModal({ camera, detections, onClose, t, tStatus, isArabic
           )}
         </div>
 
-        <div className="camera-cinema-footer">
+        <div className="camera-cinema-footer" style={{ flexWrap: 'wrap', gap: '10px' }}>
           <span>
             {isArabic
               ? 'اضغط مرتين على الفيديو لملء الشاشة بالكامل · Esc للإغلاق'
               : 'Double-click video for full screen · Press Esc to close'}
           </span>
+          {camModels.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <Cpu size={13} color="var(--primary)" />
+              {camModels.map((m) => (
+                <label
+                  key={m.model_id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontSize: '11.5px',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--border-color)',
+                    backgroundColor: m.assigned ? 'var(--bg-active-nav)' : 'transparent',
+                    cursor: savingModels ? 'wait' : 'pointer'
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(m.assigned)}
+                    disabled={savingModels}
+                    onChange={() => handleToggleLiveModel(m.model_id)}
+                  />
+                  <span>{m.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
           {videoSize && (
             <span>
               {videoSize.width}×{videoSize.height} · WebRTC Live AI

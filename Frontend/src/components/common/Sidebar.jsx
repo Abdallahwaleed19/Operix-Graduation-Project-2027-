@@ -23,7 +23,9 @@ import {
   User,
   LogOut,
   Phone,
-  ShieldCheck
+  ShieldCheck,
+  Cpu,
+  Sparkles
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -60,6 +62,10 @@ export default function Sidebar() {
   // Configure / Operations section
   const configureNavItems = [
     ...(hasPermission('rule.manage') ? [{ name: t('nav.ruleBuilder'), path: '/rules', icon: Sliders }] : []),
+    ...(hasPermission('device.manage') ? [
+      { name: isArabic ? 'موديلات الـ AI' : 'AI Models Hub', path: '/ai-models', icon: Cpu },
+      { name: isArabic ? 'معايرة وتدريب الـ AI' : 'Calibration Studio', path: '/calibration', icon: Sparkles }
+    ] : []),
     ...(hasPermission('assistant.use') ? [{ name: t('nav.aiAssistant'), path: '/assistant', icon: MessageSquare }] : []),
     ...(hasPermission('report.view') ? [{ name: t('nav.reports'), path: '/reports', icon: FileText }] : []),
     ...((hasPermission('device.manage') || hasPermission('user.manage') || hasPermission('factory.manage'))

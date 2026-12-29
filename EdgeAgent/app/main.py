@@ -82,6 +82,7 @@ def run_once(
     cfg: EdgeAgentConfig,
     client: BackendClient,
     stream_manager: StreamManager | None = None,
+    model_sync: object | None = None,
 ) -> None:
     cidrs = cfg.target_cidrs or detect_local_cidrs()
     commands = poll_heartbeat(
@@ -114,6 +115,14 @@ def run_once(
         desired = client.get_desired_streams()
         if desired is not None:
             stream_manager.sync_streams(desired)
+
+    if model_sync is not None and hasattr(model_sync, "sync_if_due"):
+        try:
+            sync_res = model_sync.sync_if_due()
+            if sync_res and (sync_res.get("swapped") or sync_res.get("rolled_back")):
+                logger.info("Edge OTA model sync applied: %s", sync_res)
+        except Exception as exc:
+            logger.warning("Edge OTA model sync failed (keeping active models): %s", exc)
 
 
 def _post_public_json(url: str, payload: dict) -> dict:
@@ -205,10 +214,12 @@ def main() -> None:
         ai_worker = None
         event_dispatcher = None
         overlay_publisher = None
+        model_sync = None
         if cfg.ai_enabled:
             from AI.inference.model_config import ModelConfig
             from EdgeAgent.communication.event_dispatcher import AsyncEventDispatcher
             from EdgeAgent.cv.ai_worker import EdgeAIWorker
+            from EdgeAgent.cv.model_sync import EdgeModelSyncManager
 
             event_dispatcher = AsyncEventDispatcher(client=client)
             event_dispatcher.start()
@@ -265,6 +276,13 @@ def main() -> None:
                 on_overlay=overlay_publisher.publish if overlay_publisher is not None else None,
             )
             ai_worker.start()
+            model_sync = EdgeModelSyncManager(
+                backend_client=client,
+                model_manager=ai_worker.model_manager,
+                orchestrator=ai_worker.orchestrator,
+                device=cfg.ai_device,
+                builtin_model_ids={"ppe_v1", "fall_v1"},
+            )
 
         stream_manager = StreamManager(
             backend_client=client,
@@ -278,7 +296,7 @@ def main() -> None:
         try:
             while _RUNNING:
                 try:
-                    run_once(cfg, client, stream_manager=stream_manager)
+                    run_once(cfg, client, stream_manager=stream_manager, model_sync=model_sync)
                 except Exception as exc:
                     logger.warning("Heartbeat/sync cycle failed (will retry automatically): %s", exc)
                 _STOP_EVENT.wait(timeout=cfg.heartbeat_interval_s)

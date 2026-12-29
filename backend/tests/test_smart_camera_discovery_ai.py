@@ -315,7 +315,7 @@ def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
     alembic_cfg = Config(str(backend_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["0007_user_profile_fields"]
+    assert script.get_heads() == ["0008_global_saas_ai_platform"]
 
     # Load env.py URL helper without running alembic context
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")
@@ -408,7 +408,7 @@ def test_alembic_config_and_psycopg3_url_normalization(monkeypatch):
     alembic_cfg = Config(str(backend_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["0007_user_profile_fields"]
+    assert script.get_heads() == ["0008_global_saas_ai_platform"]
 
     # Load env.py URL helper without running alembic context
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@host/db")

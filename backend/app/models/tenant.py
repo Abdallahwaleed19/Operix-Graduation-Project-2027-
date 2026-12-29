@@ -43,6 +43,13 @@ class Factory(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     timezone: Mapped[str] = mapped_column(String(40), nullable=False, default="UTC")
     evidence_retention_days: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    subscription_plan: Mapped[str] = mapped_column(Text, nullable=False, default="growth")
+    max_cameras: Mapped[int] = mapped_column(Integer, nullable=False, default=16)
+    max_models: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    billing_provider: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    billing_customer_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    billing_status: Mapped[str] = mapped_column(Text, nullable=False, default="active")
+    media_region: Mapped[str] = mapped_column(Text, nullable=False, default="eu-central")
 
     # Relationships
     memberships = relationship("FactoryMembership", back_populates="factory", cascade="all, delete-orphan")

@@ -19,6 +19,8 @@ _ENV_FILE = _BACKEND_DIR / ".env"
 #   REPORTS_STORAGE_DIR    — overrides the generated reports storage directory.
 _DEFAULT_EVIDENCE_DIR = _BACKEND_DIR / "ai-services" / "storage" / "evidence"
 _DEFAULT_REPORTS_DIR  = _BACKEND_DIR / "ai-services" / "storage" / "reports"
+_DEFAULT_MODELS_DIR   = _BACKEND_DIR / "ai-services" / "storage" / "models"
+_DEFAULT_CALIBRATION_DIR = _BACKEND_DIR / "ai-services" / "storage" / "calibration"
 
 _INSECURE_DEFAULT_SECRET_KEY = "operix-super-secret-key-change-in-production-32bytes"
 _INSECURE_DEFAULT_CV_API_KEY = "operix-cv-cam-default-secret-key-2026"
@@ -161,6 +163,32 @@ class Settings(BaseSettings):
     WEBRTC_TURN_USERNAME: Optional[str] = None
     WEBRTC_TURN_CREDENTIAL: Optional[str] = None
 
+    # Multi-Region MediaMTX Routing (JSON map: {"eu-central": {"public_url": "...", "whip_url": "...", "label": "..."}})
+    MEDIAMTX_REGIONS_JSON: Optional[str] = None
+
+    # Object Storage (Cloudflare R2 / AWS S3 compatible; falls back to local disk when unset)
+    MODELS_STORAGE_DIR: Optional[str] = None
+    CALIBRATION_STORAGE_DIR: Optional[str] = None
+    OBJECT_STORAGE_PROVIDER: str = "local"  # 'local' | 'r2' | 's3'
+    S3_ENDPOINT_URL: Optional[str] = None
+    S3_BUCKET: Optional[str] = None
+    S3_REGION: str = "auto"
+    S3_ACCESS_KEY_ID: Optional[str] = None
+    S3_SECRET_ACCESS_KEY: Optional[str] = None
+    S3_PUBLIC_BASE_URL: Optional[str] = None
+
+    # SaaS Billing Providers (Stripe / Paymob; sandbox checkout when keys unset)
+    STRIPE_SECRET_KEY: Optional[str] = None
+    STRIPE_WEBHOOK_SECRET: Optional[str] = None
+    PAYMOB_API_KEY: Optional[str] = None
+    PAYMOB_INTEGRATION_ID: Optional[str] = None
+
+    # Serverless GPU Training Dispatch (Modal / RunPod; falls back to edge_local or simulator when unset)
+    TRAINING_WEBHOOK_URL: Optional[str] = None
+    TRAINING_WEBHOOK_TOKEN: Optional[str] = None
+    MODAL_API_TOKEN: Optional[str] = None
+    RUNPOD_API_KEY: Optional[str] = None
+
     @model_validator(mode="after")
     def _resolve_storage_dirs(self) -> "Settings":
         """
@@ -184,6 +212,12 @@ class Settings(BaseSettings):
         )
         self._reports_storage_path: Path = _resolve(
             self.REPORTS_STORAGE_DIR, _DEFAULT_REPORTS_DIR
+        )
+        self._models_storage_path: Path = _resolve(
+            self.MODELS_STORAGE_DIR, _DEFAULT_MODELS_DIR
+        )
+        self._calibration_storage_path: Path = _resolve(
+            self.CALIBRATION_STORAGE_DIR, _DEFAULT_CALIBRATION_DIR
         )
         return self
 
@@ -215,6 +249,16 @@ class Settings(BaseSettings):
     def reports_storage_path(self) -> Path:
         """Resolved, guaranteed-absolute reports storage directory."""
         return self._reports_storage_path
+
+    @property
+    def models_storage_path(self) -> Path:
+        """Resolved, guaranteed-absolute AI models storage directory."""
+        return self._models_storage_path
+
+    @property
+    def calibration_storage_path(self) -> Path:
+        """Resolved, guaranteed-absolute calibration samples storage directory."""
+        return self._calibration_storage_path
 
     # Logging
     LOG_LEVEL: str = "INFO"

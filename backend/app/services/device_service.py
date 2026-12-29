@@ -74,6 +74,21 @@ class DeviceService:
 
     @staticmethod
     def create_camera(db: Session, factory_id: uuid.UUID, cam_in: CameraCreate) -> Camera:
+        from ..models.tenant import Factory
+
+        factory = db.execute(select(Factory).where(Factory.id == factory_id)).scalar_one_or_none()
+        if factory is not None:
+            max_cams = int(getattr(factory, "max_cameras", 16) or 16)
+            existing_cams = int(
+                db.execute(select(func.count()).select_from(Camera).where(Camera.factory_id == factory_id)).scalar_one()
+            )
+            if existing_cams >= max_cams:
+                raise OperixException(
+                    message=f"Subscription camera quota reached ({existing_cams}/{max_cams}). Upgrade your plan to connect more cameras.",
+                    status_code=402,
+                    error_code="CAMERA_QUOTA_EXCEEDED",
+                )
+
         DeviceService._validate_department(db, factory_id, cam_in.department_id)
         now = datetime.now(timezone.utc)
         cam = Camera(
@@ -160,12 +175,16 @@ class DeviceService:
         cam = DeviceService.get_camera(db, factory_id, camera_id)
         from ..core.config import settings
         from ..core.security import create_stream_token
+        from ..models.tenant import Factory
         from ..schemas.devices import CameraResponse
+        from .onboarding_service import resolve_factory_media_urls
         from .stream_service import build_stream_path, get_ice_servers, stream_status_tracker
 
         masked = CameraResponse._mask_embedded_credentials(cam.stream_url_ref)
         path = build_stream_path(factory_id, cam.id)
-        pub_base = settings.MEDIAMTX_PUBLIC_URL.rstrip("/")
+        factory = db.execute(select(Factory).where(Factory.id == factory_id)).scalar_one_or_none()
+        region_urls = resolve_factory_media_urls(getattr(factory, "media_region", None) if factory else None)
+        pub_base = region_urls["public_url"].rstrip("/")
         whep_url = f"{pub_base}/{path}/whep" if cam.is_active else None
         read_token = (
             create_stream_token(

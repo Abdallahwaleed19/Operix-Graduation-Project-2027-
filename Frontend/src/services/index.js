@@ -19,4 +19,7 @@ export { reportService } from './reportService';
 export { assistantService } from './assistantService';
 export { factoryService } from './factoryService';
 export { authService } from './authService';
+export { aiModelService } from './aiModelService';
+export { calibrationService } from './calibrationService';
+export { onboardingService } from './onboardingService';
 export { websocketService, WS_STATUS } from './websocketService';

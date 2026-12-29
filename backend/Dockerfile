@@ -39,7 +39,7 @@ COPY start.sh /app/start.sh
 RUN sed -i 's/\r$//' /app/start.sh && \
     chmod +x /app/start.sh && \
     useradd --create-home --uid 1000 --shell /bin/bash operix && \
-    mkdir -p /data/storage/evidence /data/storage/reports /tmp/operix_storage/evidence /tmp/operix_storage/reports && \
+    mkdir -p /data/storage/evidence /data/storage/reports /data/storage/models /data/storage/calibration /tmp/operix_storage/evidence /tmp/operix_storage/reports /tmp/operix_storage/models /tmp/operix_storage/calibration && \
     chown -R 1000:1000 /app /data/storage /tmp/operix_storage
 
 USER operix

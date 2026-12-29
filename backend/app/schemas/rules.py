@@ -4,7 +4,7 @@ Pydantic schemas for Safety Rule configuration, validation, and serialization.
 """
 from datetime import datetime
 from decimal import Decimal
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 import uuid
 
 from pydantic import BaseModel, Field, model_validator
@@ -31,6 +31,20 @@ class SafetyRuleBase(BaseModel):
     )
     notify: bool = Field(default=True, description="Whether to dispatch alerts when triggered")
     is_enabled: bool = Field(default=True, description="Whether rule is currently evaluated")
+    custom_class_name: Optional[str] = Field(
+        default=None,
+        max_length=120,
+        description="Dynamic AI model class name (e.g. 'no_gloves', 'forklift', 'product_defect')",
+    )
+    composite_conditions: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Composite rule graph e.g. {'operator': 'AND', 'conditions': [...]}",
+    )
+    nl_source_prompt: Optional[str] = Field(
+        default=None,
+        max_length=1000,
+        description="Original natural-language prompt used to generate this rule",
+    )
 
 
 class SafetyRuleCreate(SafetyRuleBase):
@@ -64,6 +78,9 @@ class SafetyRuleUpdate(BaseModel):
     threshold_value: Optional[Decimal] = None
     notify: Optional[bool] = None
     is_enabled: Optional[bool] = None
+    custom_class_name: Optional[str] = Field(default=None, max_length=120)
+    composite_conditions: Optional[Dict[str, Any]] = None
+    nl_source_prompt: Optional[str] = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def validate_update_scope_exclusivity(self) -> "SafetyRuleUpdate":
@@ -97,6 +114,9 @@ class SafetyRuleResponse(BaseModel):
     notify: bool
     is_enabled: bool
     version: int
+    custom_class_name: Optional[str] = None
+    composite_conditions: Optional[Dict[str, Any]] = None
+    nl_source_prompt: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -107,6 +127,20 @@ class SafetyRuleListResponse(BaseModel):
     """List response envelope for safety rules."""
     items: List[SafetyRuleResponse]
     total: int
+
+
+class NaturalLanguageRuleRequest(BaseModel):
+    """Request to compile Arabic/English safety instruction into a structured SafetyRule."""
+    prompt: str = Field(..., min_length=4, max_length=1000)
+    auto_create: bool = Field(default=False, description="If true, persists the compiled rule immediately.")
+
+
+class NaturalLanguageRuleResponse(BaseModel):
+    """Preview (and optional persisted record) generated from natural language."""
+    parser_mode: str
+    explanation: str
+    rule_preview: SafetyRuleCreate
+    created_rule: Optional[SafetyRuleResponse] = None
 
 
 # =============================================================================

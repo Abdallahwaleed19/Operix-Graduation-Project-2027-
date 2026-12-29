@@ -38,6 +38,32 @@ export default function IncidentsPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [resolutionNote, setResolutionNote] = useState('');
   const [actionFeedback, setActionFeedback] = useState(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+
+  const handleIncidentFeedback = async (verdict) => {
+    if (!selectedIncident || !canResolve) return;
+    setFeedbackBusy(true);
+    setActionFeedback(null);
+    try {
+      const res = await incidentService.submitFeedback(selectedIncident.id, {
+        verdict,
+        notes: resolutionNote.trim() || null
+      });
+      setActionFeedback({
+        type: 'success',
+        message:
+          verdict === 'false_alarm'
+            ? (isArabic
+                ? 'تم تسجيل الإنذار الخاطئ وحفظه تلقائياً كـ Hard Negative في استوديو المعايرة!'
+                : `Marked as False Alarm${res?.hard_negative_saved ? ' — saved as Hard Negative in Calibration Studio!' : '.'}`)
+            : (isArabic ? 'تم تأكيد المخالفة كمخالفة صحيحة (Valid Violation).' : 'Confirmed as Valid Violation for AI precision tracking.')
+      });
+    } catch (err) {
+      setActionFeedback({ type: 'error', message: err.message || 'Failed to submit feedback.' });
+    } finally {
+      setFeedbackBusy(false);
+    }
+  };
 
   // Evidence states
   const [evidenceList, setEvidenceList] = useState([]);
@@ -578,6 +604,37 @@ export default function IncidentsPage() {
                   </button>
                 )}
               </div>
+
+              {/* Item 8: Human Feedback Loop (Valid Violation vs False Alarm -> Hard Negative) */}
+              {canResolve && (
+                <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                    {isArabic ? 'تقييم دقة الذكاء الاصطناعي (Human Feedback Loop)' : 'AI Accuracy Feedback (Active Learning)'}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      style={{ flex: 1, borderColor: 'rgba(16, 185, 129, 0.45)', color: '#10B981' }}
+                      disabled={feedbackBusy}
+                      onClick={() => handleIncidentFeedback('valid_violation')}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>{isArabic ? '✓ مخالفة صحيحة (Valid)' : '✓ Valid Violation'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger-outline btn-sm"
+                      style={{ flex: 1 }}
+                      disabled={feedbackBusy}
+                      onClick={() => handleIncidentFeedback('false_alarm')}
+                    >
+                      <AlertTriangle size={14} />
+                      <span>{isArabic ? '✕ إنذار خاطئ (False Alarm)' : '✕ False Alarm'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {!canResolve && (
                 <div style={{ marginTop: '1rem', fontSize: '12px', color: 'var(--text-muted)' }}>

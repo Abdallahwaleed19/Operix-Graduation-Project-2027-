@@ -1,8 +1,8 @@
 """
 app/api/v1/endpoints/rules.py
-REST API endpoints for Safety Rule Builder and Management.
+REST API endpoints for Safety Rule Builder, Dynamic AI Class Rules, and Natural-Language -> Rules.
 """
-from typing import List, Optional
+from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, Query, status
@@ -11,12 +11,15 @@ from sqlalchemy.orm import Session
 from ....core.security import AuthorizationException
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....schemas.rules import (
+    NaturalLanguageRuleRequest,
+    NaturalLanguageRuleResponse,
     SafetyRuleCreate,
     SafetyRuleListResponse,
     SafetyRuleResponse,
     SafetyRuleStatusUpdate,
     SafetyRuleUpdate,
 )
+from ....services.nl_rule_service import NaturalLanguageRuleService
 from ....services.rule_service import RuleService
 from ...deps import AuthenticatedUser, get_authenticated_tenant_db, get_current_user_context
 
@@ -51,6 +54,44 @@ def create_rule(
     return APIResponse(
         status="success",
         data=SafetyRuleResponse.model_validate(rule),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.post(
+    "/from-natural-language",
+    response_model=APIResponse[NaturalLanguageRuleResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Compile Natural Language (Arabic/English) into a Structured Safety Rule",
+)
+def compile_natural_language_rule(
+    req: NaturalLanguageRuleRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_authenticated_tenant_db),
+) -> APIResponse[NaturalLanguageRuleResponse]:
+    _require_rule_writer(user)
+    parsed = NaturalLanguageRuleService.parse_prompt(
+        db=db,
+        factory_id=user.factory_id,
+        prompt=req.prompt,
+    )
+    created_resp: Optional[SafetyRuleResponse] = None
+    if req.auto_create:
+        created = RuleService.create_rule(
+            db=db,
+            factory_id=user.factory_id,
+            rule_in=parsed["rule_preview"],
+        )
+        created_resp = SafetyRuleResponse.model_validate(created)
+
+    return APIResponse(
+        status="success",
+        data=NaturalLanguageRuleResponse(
+            parser_mode=parsed["parser_mode"],
+            explanation=parsed["explanation"],
+            rule_preview=parsed["rule_preview"],
+            created_rule=created_resp,
+        ),
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

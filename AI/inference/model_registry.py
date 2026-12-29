@@ -6,6 +6,8 @@ from typing import Any, Dict, List, Optional, Set, Type
 
 from AI.adapters.fall_adapter import FallAdapter
 from AI.adapters.fire_adapter import FireAdapter
+from AI.adapters.generic_custom_adapter import GenericCustomAdapter
+from AI.adapters.open_vocab_adapter import OpenVocabAdapter
 from AI.adapters.person_tracking_adapter import PersonTrackingAdapter
 from AI.adapters.ppe_adapter import PPEAdapter
 from AI.adapters.safety_violation_adapter import SafetyViolationAdapter
@@ -13,6 +15,7 @@ from AI.inference.base_model import BaseModelProvider, BaseSafetyAdapter
 from AI.inference.model_config import ModelConfig
 from AI.providers.fall_detection_provider import FallDetectionProvider
 from AI.providers.mock_provider import MockSafetyProvider
+from AI.providers.open_vocab_provider import OpenVocabProvider
 from AI.providers.person_tracking_provider import PersonTrackingProvider
 from AI.providers.ultralytics_provider import UltralyticsProvider
 
@@ -21,6 +24,7 @@ PROVIDER_REGISTRY: Dict[str, Type[BaseModelProvider]] = {
     "ultralytics": UltralyticsProvider,
     "fall_detection": FallDetectionProvider,
     "person_tracking": PersonTrackingProvider,
+    "open_vocab": OpenVocabProvider,
 }
 
 ADAPTER_REGISTRY: Dict[str, Type[BaseSafetyAdapter]] = {
@@ -29,6 +33,10 @@ ADAPTER_REGISTRY: Dict[str, Type[BaseSafetyAdapter]] = {
     "fall": FallAdapter,
     "fire": FireAdapter,
     "safety_violation": SafetyViolationAdapter,
+    "generic_custom": GenericCustomAdapter,
+    "open_vocab": OpenVocabAdapter,
+    "product_quality": GenericCustomAdapter,
+    "detect": GenericCustomAdapter,
 }
 
 

@@ -5,13 +5,47 @@ import { LiveStatusIndicator } from '../../components/common/IndustrialUI';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Sliders, AlertCircle, Info } from 'lucide-react';
+import { ruleService } from '../../services';
+import { Plus, Edit2, Sliders, AlertCircle, Info, Sparkles, Check } from 'lucide-react';
 
 export default function RuleBuilderPage() {
-  const { rules, toggleRule, factory } = useData();
-  const { t, tSeverity } = useLanguage();
+  const { rules, toggleRule, createRule, factory } = useData();
+  const { t, tSeverity, isArabic } = useLanguage();
   const navigate = useNavigate();
   const [errorMsg, setErrorMsg] = useState('');
+  const [nlPrompt, setNlPrompt] = useState('');
+  const [nlBusy, setNlBusy] = useState(false);
+  const [nlResult, setNlResult] = useState(null);
+
+  const handleCompileNL = async (e) => {
+    e.preventDefault();
+    if (!nlPrompt.trim()) return;
+    setNlBusy(true);
+    setErrorMsg('');
+    try {
+      const res = await ruleService.compileNaturalLanguageRule(nlPrompt.trim(), false);
+      setNlResult(res);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to compile natural-language rule.');
+    } finally {
+      setNlBusy(false);
+    }
+  };
+
+  const handleApproveNL = async () => {
+    if (!nlResult?.rule_preview) return;
+    setNlBusy(true);
+    setErrorMsg('');
+    try {
+      await createRule(nlResult.rule_preview);
+      setNlPrompt('');
+      setNlResult(null);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to save compiled rule.');
+    } finally {
+      setNlBusy(false);
+    }
+  };
 
   const handleToggle = async (id) => {
     setErrorMsg('');
@@ -55,6 +89,65 @@ export default function RuleBuilderPage() {
             <span>{errorMsg}</span>
           </div>
         )}
+
+        {/* Item 3: Natural Language -> Rules AI Compiler */}
+        <div className="operix-card" style={{ marginBottom: '1.25rem' }}>
+          <div className="card-header-flex" style={{ marginBottom: '0.75rem' }}>
+            <div>
+              <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sparkles size={16} color="var(--primary)" />
+                <span>{isArabic ? 'إنشاء قاعدة ذكية باللغة الطبيعية (عربي / إنجليزي)' : 'Natural Language → Safety Rule Compiler'}</span>
+              </h3>
+              <p className="card-subtitle">
+                {isArabic
+                  ? 'اكتب القاعدة بالكلام العادي (مثال: "لو عامل بدون جوانتي لأكتر من 5 ثواني ابعت تنبيه عاجل") وسيحولها النظام لقاعدة ديناميكية للمراجعة.'
+                  : 'Describe any operational rule in plain Arabic or English (e.g. "If no gloves detected for more than 5 seconds trigger critical alert") and approve in 1 click.'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleCompileNL} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              className="form-control"
+              style={{ flex: 1, minWidth: '240px' }}
+              placeholder={isArabic ? 'مثال: لو فوركلفت دخل منطقة التحميل لأكتر من 6 ثواني بثقة 75% ابعت تنبيه حرج' : 'e.g. If a forklift is detected for more than 6 seconds at 75% confidence trigger a critical alert'}
+              value={nlPrompt}
+              onChange={(e) => setNlPrompt(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={nlBusy || !nlPrompt.trim()}>
+              <Sparkles size={14} />
+              <span>{nlBusy ? '...' : (isArabic ? 'تحويل لقاعدة JSON' : 'Compile Rule')}</span>
+            </button>
+          </form>
+
+          {nlResult?.rule_preview && (
+            <div style={{ marginTop: '12px', padding: '12px 14px', borderRadius: '10px', backgroundColor: 'var(--bg-card-subtle)', border: '1px solid var(--primary)' }}>
+              <div style={{ fontSize: '12.5px', marginBottom: '8px', color: 'var(--text-primary)' }}>
+                <strong>{nlResult.rule_preview.name}</strong> · <span style={{ color: 'var(--text-muted)' }}>{nlResult.explanation}</span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '12px', marginBottom: '10px' }}>
+                <span className="status-pill online">event: {nlResult.rule_preview.event_type}</span>
+                {nlResult.rule_preview.custom_class_name && (
+                  <span className="status-pill warning">class: {nlResult.rule_preview.custom_class_name}</span>
+                )}
+                <span className="status-pill danger">severity: {nlResult.rule_preview.severity}</span>
+                {nlResult.rule_preview.min_duration_s != null && (
+                  <span className="status-pill neutral">duration ≥ {nlResult.rule_preview.min_duration_s}s</span>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn btn-primary btn-sm" disabled={nlBusy} onClick={handleApproveNL}>
+                  <Check size={14} />
+                  <span>{isArabic ? 'اعتماد وحفظ القاعدة' : 'Approve & Save Rule'}</span>
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setNlResult(null)}>
+                  {isArabic ? 'إلغاء' : 'Dismiss'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="grid-2col-settings">
           {/* Safety Rules Policies List */}
@@ -123,6 +216,8 @@ export default function RuleBuilderPage() {
                       <span style={{ fontWeight: 800, color: 'var(--primary)' }}>IF</span>
                       <span>
                         {String(rule.event_type || rule.ifDetection?.eventType || '').replace(/_/g, ' ')}
+                        {rule.custom_class_name ? ` · class == "${rule.custom_class_name}"` : ''}
+                        {rule.min_duration_s > 0 ? ` · > ${rule.min_duration_s}s` : ''}
                         {rule.min_confidence != null ? ` · conf ≥ ${rule.min_confidence}` : ''}
                       </span>
 

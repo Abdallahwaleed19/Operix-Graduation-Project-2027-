@@ -4,11 +4,13 @@ Unified v1 API router assembling endpoint subrouters.
 """
 from fastapi import APIRouter
 from .endpoints import (
+    ai_models,
     alerts,
     analytics,
     assistant,
     audit_logs,
     auth,
+    calibration,
     devices,
     edge_agents,
     events,
@@ -16,6 +18,7 @@ from .endpoints import (
     factories,
     health,
     incidents,
+    onboarding,
     reports,
     roles,
     rules,
@@ -47,3 +50,8 @@ api_router.include_router(analytics.router)
 api_router.include_router(assistant.router)
 api_router.include_router(reports.router)
 api_router.include_router(evidence.router)
+
+# Register Global Multi-Tenant SaaS & Custom AI Platform endpoints
+api_router.include_router(ai_models.router)
+api_router.include_router(calibration.router)
+api_router.include_router(onboarding.router)

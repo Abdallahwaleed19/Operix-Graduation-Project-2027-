@@ -305,3 +305,35 @@ class BackendClient:
             event_payload,
             respect_backoff=True,
         )
+
+    def get_synced_models(self) -> Optional[Dict[str, Any]]:
+        """Fetch active factory AI models & per-camera assignments for Edge OTA Hot-Swap."""
+        resp = self._get_json("/api/v1/edge/models/sync")
+        if resp is None:
+            return None
+        return dict(resp.get("data") or {})
+
+    def download_file(self, url_or_path: str, dest_path: Union[str, Path]) -> Path:
+        """Download weights file (either relative backend path with agent auth, or external HTTPS URL)."""
+        dest = Path(dest_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if url_or_path.startswith(("http://", "https://")):
+            url = url_or_path
+            headers = {}
+            if url.startswith(self.backend_url):
+                headers = build_agent_auth_headers(self.agent_id, self.agent_key)
+        else:
+            path = url_or_path if url_or_path.startswith("/") else f"/{url_or_path}"
+            url = f"{self.backend_url}{path}"
+            headers = build_agent_auth_headers(self.agent_id, self.agent_key)
+
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        tmp_path = dest.with_suffix(dest.suffix + ".part")
+        with self._open_url(req) as resp, open(tmp_path, "wb") as out:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out.write(chunk)
+        tmp_path.replace(dest)
+        return dest

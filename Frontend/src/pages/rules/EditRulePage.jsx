@@ -37,6 +37,7 @@ export default function EditRulePage() {
   const [severity, setSeverity] = useState(String(existingRule?.severity || 'high').toLowerCase());
   const [minConfidence, setMinConfidence] = useState(existingRule?.min_confidence ?? 0.8);
   const [minDuration, setMinDuration] = useState(existingRule?.min_duration_s ?? 0);
+  const [customClassName, setCustomClassName] = useState(existingRule?.custom_class_name || '');
   const [sensorId, setSensorId] = useState(existingRule?.sensor_id || '');
   const [notify, setNotify] = useState(existingRule?.notify ?? true);
   const [enabled, setEnabled] = useState(existingRule?.enabled ?? true);
@@ -68,6 +69,7 @@ export default function EditRulePage() {
       setSeverity(String(existingRule.severity || 'high').toLowerCase());
       setMinConfidence(existingRule.min_confidence ?? 0.8);
       setMinDuration(existingRule.min_duration_s ?? 0);
+      setCustomClassName(existingRule.custom_class_name || '');
       setSensorId(existingRule.sensor_id || '');
       setNotify(existingRule.notify ?? true);
       setEnabled(existingRule.enabled ?? true);
@@ -86,6 +88,7 @@ export default function EditRulePage() {
         severity: severity.toLowerCase(),
         min_confidence: minConfidence !== '' ? parseFloat(minConfidence) : undefined,
         min_duration_s: minDuration !== '' ? parseInt(minDuration, 10) : 0,
+        custom_class_name: customClassName.trim() || null,
         notify,
         is_enabled: enabled,
         ...(sensorId ? { sensor_id: sensorId } : (!isNew ? { clear_scope: true } : {}))
@@ -250,6 +253,17 @@ export default function EditRulePage() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">{isArabic ? 'اسم كلاس AI مخصص (اختياري — Dynamic Class)' : 'Custom AI Class Name (optional — Dynamic Rules Engine)'}</label>
+              <input
+                type="text"
+                className="form-control font-mono"
+                placeholder="e.g. no_gloves, forklift, scratch_defect"
+                value={customClassName}
+                onChange={(e) => setCustomClassName(e.target.value)}
+              />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '0.5rem' }}>

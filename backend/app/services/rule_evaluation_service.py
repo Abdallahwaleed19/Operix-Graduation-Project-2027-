@@ -1,7 +1,8 @@
 """
 app/services/rule_evaluation_service.py
 Deterministic Safety Rule Evaluation Engine for real-time safety events.
-Evaluates persisted events against enabled tenant rules without inventing side-effects.
+Supports both fixed EventTypes AND dynamic custom AI classes (`custom_class_name`)
+plus composite condition graphs (`IF class == X AND inside_zone == Y FOR > N seconds`).
 """
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -9,7 +10,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..core.logging import logger
@@ -92,15 +93,23 @@ class RuleEvaluationService:
             },
         )
 
-        # 1. Fetch enabled rules for this factory and target event_type
-        stmt = (
-            select(SafetyRule)
-            .where(
+        # 1. Fetch enabled rules matching either event_type OR dynamic custom_class_name
+        event_class_name = cls._extract_custom_class_name(event)
+        if event_class_name:
+            stmt = select(SafetyRule).where(
+                SafetyRule.factory_id == factory_id,
+                SafetyRule.is_enabled.is_(True),
+                or_(
+                    SafetyRule.event_type == event.event_type,
+                    SafetyRule.custom_class_name == event_class_name,
+                ),
+            )
+        else:
+            stmt = select(SafetyRule).where(
                 SafetyRule.factory_id == factory_id,
                 SafetyRule.event_type == event.event_type,
                 SafetyRule.is_enabled.is_(True),
             )
-        )
         rules: List[SafetyRule] = list(db.execute(stmt).scalars().all())
 
         if not rules:
@@ -129,14 +138,13 @@ class RuleEvaluationService:
                 camera_department_id=camera_department_id,
             )
 
-            # Build criteria dictionary
             threshold_summary = {
                 "min_confidence": rule.min_confidence,
                 "min_duration_s": rule.min_duration_s,
                 "threshold_value": str(rule.threshold_value) if rule.threshold_value is not None else None,
+                "custom_class_name": rule.custom_class_name,
             }
 
-            # Create an in-memory execution record for audit/diagnostics
             exec_record = RuleExecutionRecord(
                 event_id=event.id,
                 factory_id=factory_id,
@@ -168,7 +176,6 @@ class RuleEvaluationService:
                 )
                 result.matches.append(match_detail)
 
-                # Instantiate typed RuleViolation
                 violation = RuleViolation(
                     event_id=event.id,
                     factory_id=factory_id,
@@ -189,7 +196,6 @@ class RuleEvaluationService:
                 )
                 result.violations.append(violation)
 
-                # Track highest severity among matches
                 result.matched_highest_severity = cls._select_higher_severity(
                     result.matched_highest_severity,
                     rule.severity,
@@ -197,10 +203,9 @@ class RuleEvaluationService:
             else:
                 result.unmatched_rule_ids.append(rule.id)
 
-        # 4. If at least one rule matched and the event has no rule_id linked, link the primary (highest severity) rule
+        # 4. Link primary (highest severity) rule to event if none linked yet
         if result.matches and event.rule_id is None:
             primary_match = result.matches[0]
-            # Prefer match with highest severity
             for m in result.matches:
                 if m.severity == result.matched_highest_severity:
                     primary_match = m
@@ -225,13 +230,11 @@ class RuleEvaluationService:
         Check if an event satisfies all criteria of a safety rule:
         1. Scope match
         2. Confidence threshold
-        3. Duration threshold (if duration verifiable in event details)
-        4. Sensor threshold value (if sensor metric verifiable in event details)
-
-        Returns:
-            (is_matched, scope_type, rejection_reason)
+        3. Duration threshold
+        4. Dynamic custom_class_name match (Item 2)
+        5. Composite conditions graph (Item 2)
+        6. Sensor threshold value
         """
-        # Scope matching
         scope_matched = False
         scope_type = "global"
 
@@ -248,27 +251,32 @@ class RuleEvaluationService:
             if camera_department_id is not None and camera_department_id == rule.department_id:
                 scope_matched = True
         else:
-            # Global rule (no specific sensor, zone, or department scope)
             scope_type = "global"
             scope_matched = True
 
         if not scope_matched:
             return False, scope_type, "scope_mismatch"
 
-        # Confidence evaluation
         if rule.min_confidence is not None:
             if event.confidence is None or event.confidence < rule.min_confidence:
                 return False, scope_type, "confidence_below_threshold"
 
-        # Duration evaluation:
-        # Check if event has a reliable duration specified in its details
         if rule.min_duration_s is not None and rule.min_duration_s > 0:
             duration_s = cls._extract_duration_seconds(event)
             if duration_s is None or duration_s < rule.min_duration_s:
                 return False, scope_type, "duration_insufficient"
 
-        # Sensor threshold evaluation:
-        # Check if event provides a measured value (e.g. temperature, gas level)
+        if rule.custom_class_name:
+            ev_cls = cls._extract_custom_class_name(event)
+            expected_cls = rule.custom_class_name.strip().lower().replace("-", "_").replace(" ", "_")
+            if ev_cls != expected_cls:
+                return False, scope_type, "custom_class_mismatch"
+
+        if rule.composite_conditions and isinstance(rule.composite_conditions, dict):
+            comp_ok, comp_reason = cls._evaluate_composite(rule.composite_conditions, event)
+            if not comp_ok:
+                return False, scope_type, comp_reason or "composite_condition_unmet"
+
         if rule.threshold_value is not None:
             measured_val = cls._extract_threshold_metric(event)
             if measured_val is None or measured_val < rule.threshold_value:
@@ -278,13 +286,8 @@ class RuleEvaluationService:
 
     @staticmethod
     def _extract_duration_seconds(event: Event) -> Optional[float]:
-        """
-        Extract reliably computed duration in seconds from event details if present.
-        Looks for 'duration_s', 'duration_seconds', or 'duration'.
-        """
         if not event.details or not isinstance(event.details, dict):
             return None
-
         for key in ("duration_s", "duration_seconds", "duration", "fall_duration_s"):
             val = event.details.get(key)
             if val is not None:
@@ -296,13 +299,8 @@ class RuleEvaluationService:
 
     @staticmethod
     def _extract_threshold_metric(event: Event) -> Optional[Decimal]:
-        """
-        Extract numerical measured metric from event details if present.
-        Looks for 'reading_value', 'value', 'temperature', 'level', or 'metric_value'.
-        """
         if not event.details or not isinstance(event.details, dict):
             return None
-
         for key in ("reading_value", "value", "temperature", "metric_value", "level"):
             val = event.details.get(key)
             if val is not None:
@@ -313,11 +311,77 @@ class RuleEvaluationService:
         return None
 
     @staticmethod
+    def _extract_custom_class_name(event: Event) -> Optional[str]:
+        """Extract normalized custom AI class name from event.details."""
+        if not event.details or not isinstance(event.details, dict):
+            return None
+        for key in ("class_name", "custom_class_name", "label", "detected_class"):
+            val = event.details.get(key)
+            if val is not None and str(val).strip():
+                return str(val).strip().lower().replace("-", "_").replace(" ", "_")
+        return None
+
+    @classmethod
+    def _evaluate_composite(
+        cls,
+        composite: Dict[str, Any],
+        event: Event,
+    ) -> tuple[bool, Optional[str]]:
+        """Evaluate AND/OR composite constraints over class_name, inside_zone_id, duration_s, confidence."""
+        conditions = composite.get("conditions")
+        if not isinstance(conditions, list) or not conditions:
+            return True, None
+        op = str(composite.get("operator") or "AND").upper()
+        outcomes: List[bool] = []
+        first_fail: Optional[str] = None
+
+        ev_cls = cls._extract_custom_class_name(event)
+        ev_dur = cls._extract_duration_seconds(event)
+        ev_zone = str(event.zone_id) if event.zone_id else (
+            str(event.details.get("zone_id"))
+            if isinstance(event.details, dict) and event.details.get("zone_id")
+            else None
+        )
+
+        for cond in conditions:
+            if not isinstance(cond, dict):
+                continue
+            field = str(cond.get("field") or "").lower()
+            cmp_op = str(cond.get("op") or "eq").lower()
+            target = cond.get("value")
+            ok = True
+            reason = f"composite_{field}_failed"
+            if field in ("class_name", "label"):
+                norm_target = str(target or "").strip().lower().replace("-", "_").replace(" ", "_")
+                ok = (ev_cls == norm_target) if cmp_op == "eq" else (ev_cls != norm_target)
+            elif field in ("inside_zone", "inside_zone_id", "zone_id"):
+                ok = (ev_zone == str(target)) if cmp_op == "eq" else (ev_zone != str(target))
+            elif field in ("duration_s", "min_duration_s"):
+                try:
+                    t_num = float(target)
+                    ok = ev_dur is not None and ((ev_dur >= t_num) if cmp_op in ("gte", ">=") else (ev_dur > t_num))
+                except (TypeError, ValueError):
+                    ok = False
+            elif field in ("confidence", "min_confidence"):
+                try:
+                    t_num = float(target)
+                    ok = event.confidence is not None and (event.confidence >= t_num)
+                except (TypeError, ValueError):
+                    ok = False
+            outcomes.append(ok)
+            if not ok and first_fail is None:
+                first_fail = reason
+
+        if not outcomes:
+            return True, None
+        passed = any(outcomes) if op == "OR" else all(outcomes)
+        return passed, None if passed else first_fail
+
+    @staticmethod
     def _select_higher_severity(
         current: Optional[SeverityLevel],
         candidate: SeverityLevel,
     ) -> SeverityLevel:
-        """Severity order: low < medium < high < critical."""
         severity_rank = {
             SeverityLevel.LOW: 1,
             SeverityLevel.MEDIUM: 2,

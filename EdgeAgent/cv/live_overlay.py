@@ -77,6 +77,8 @@ class _CameraOverlayState:
     ppe_at: float = 0.0
     pose: List[Dict[str, Any]] = field(default_factory=list)
     pose_at: float = 0.0
+    custom: List[Dict[str, Any]] = field(default_factory=list)
+    custom_at: float = 0.0
     frame_size: Optional[List[int]] = None
     last_sent_at: float = 0.0
     last_sent_empty: bool = True
@@ -128,6 +130,10 @@ class LiveOverlayComposer:
                 st.pose = self._parse_pose(preds)
                 st.pose_at = now
                 updated = True
+            elif task in ("generic_custom", "open_vocab", "product_quality", "detect", "fire"):
+                st.custom = self._parse_custom(preds)
+                st.custom_at = now
+                updated = True
             if not st.frame_size and entry.get("frame_size"):
                 fs = entry["frame_size"]
                 st.frame_size = [int(fs[0]), int(fs[1])]
@@ -146,6 +152,30 @@ class LiveOverlayComposer:
             if box is None:
                 continue
             out.append({"item": key[0], "ok": key[1], "confidence": conf, "bbox": box})
+        return out
+
+    def _parse_custom(self, preds: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for p in preds:
+            raw_label = str(p.get("label") or "").strip()
+            if not raw_label:
+                continue
+            conf = float(p.get("confidence") or 0.0)
+            if conf < self.person_min_confidence:
+                continue
+            box = _valid_box(p.get("bbox"))
+            if box is None:
+                continue
+            norm = normalize_label(raw_label)
+            is_safe = norm.endswith(("_ok", "_worn", "_safe", "_pass", "_good")) or norm in {"ok", "safe", "pass"}
+            out.append(
+                {
+                    "label": raw_label.replace("_", " ").title(),
+                    "ok": is_safe,
+                    "confidence": conf,
+                    "bbox": box,
+                }
+            )
         return out
 
     def _parse_pose(self, preds: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -210,6 +240,7 @@ class LiveOverlayComposer:
             return None
         ppe = st.ppe if (now - st.ppe_at) <= self.stale_after_s else []
         pose = st.pose if (now - st.pose_at) <= self.stale_after_s else []
+        custom = st.custom if (now - st.custom_at) <= self.stale_after_s else []
 
         detections: List[Dict[str, Any]] = []
         used_items = set()
@@ -283,6 +314,22 @@ class LiveOverlayComposer:
                     "confidence": round(float(it["confidence"]), 3),
                     "attached": i in used_items,
                     **_norm(it["bbox"]),
+                }
+            )
+
+        for ci, cust in enumerate(custom):
+            if cust["ok"]:
+                summary["compliant"] += 1
+            else:
+                summary["violations"] += 1
+            detections.append(
+                {
+                    "id": f"c{ci}",
+                    "kind": "custom",
+                    "status": "ok" if cust["ok"] else "violation",
+                    "label": cust["label"],
+                    "confidence": round(float(cust["confidence"]), 3),
+                    **_norm(cust["bbox"]),
                 }
             )
 

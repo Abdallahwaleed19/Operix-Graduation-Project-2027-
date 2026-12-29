@@ -10,7 +10,7 @@ from typing import Deque, Dict, Optional, Tuple
 from urllib.parse import parse_qs
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,8 +49,10 @@ from ....schemas.edge import (
     LiveOverlayFrameRequest,
     MediaMTXAuthRequest,
 )
+from ....services.ai_model_registry_service import AIModelRegistryService
 from ....services.discovery_service import DiscoveryService
 from ....services.event_service import EventService
+from ....services.object_storage_service import ObjectStorageService
 from ....services.stream_service import StreamService, stream_status_tracker
 from ...deps import AuthenticatedUser, get_current_user_context, require_edge_agent_auth
 
@@ -692,3 +694,48 @@ def authorize_mediamtx_stream(
             detail="Unauthorized stream access.",
         )
     return {"status": "authorized"}
+
+
+@router.get(
+    "/models/sync",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Edge Agent OTA Sync: Active AI Models & Per-Camera Assignments",
+)
+def edge_sync_ai_models(
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> APIResponse[dict]:
+    payload = AIModelRegistryService.build_edge_ota_sync_payload(db, agent.factory_id)
+    return APIResponse(
+        status="success",
+        data=payload,
+        meta=APIResponseMeta(factory_id=agent.factory_id),
+    )
+
+
+@router.get(
+    "/models/{model_id}/weights",
+    status_code=status.HTTP_200_OK,
+    summary="Edge Agent OTA Download: Model Weights Binary",
+)
+def edge_download_ai_model_weights(
+    model_id: uuid.UUID,
+    agent: EdgeAgent = Depends(require_edge_agent_auth),
+    db: Session = Depends(get_db),
+) -> Response:
+    model = AIModelRegistryService.get_model(db, agent.factory_id, model_id)
+    if not model.weights_storage_key:
+        raise HTTPException(status_code=404, detail="No weights stored for this model.")
+    data = ObjectStorageService.get_bytes(
+        factory_id=agent.factory_id,
+        category="models",
+        storage_key=model.weights_storage_key,
+    )
+    if data is None:
+        raise HTTPException(status_code=404, detail="Weights binary not found.")
+    return Response(
+        content=data,
+        media_type="application/octet-stream",
+        headers={"X-Model-SHA256": model.sha256 or ""},
+    )

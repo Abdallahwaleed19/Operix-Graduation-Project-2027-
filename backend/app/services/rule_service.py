@@ -106,6 +106,9 @@ class RuleService:
             threshold_value=rule_in.threshold_value,
             notify=rule_in.notify,
             is_enabled=rule_in.is_enabled,
+            custom_class_name=(rule_in.custom_class_name.strip().lower().replace(" ", "_") if rule_in.custom_class_name else None),
+            composite_conditions=rule_in.composite_conditions,
+            nl_source_prompt=rule_in.nl_source_prompt,
             version=1,
         )
         db.add(rule)

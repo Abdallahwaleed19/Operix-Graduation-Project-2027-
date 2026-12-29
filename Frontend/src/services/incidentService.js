@@ -308,6 +308,18 @@ export const incidentService = {
       };
     }
     return apiClient.post(`/api/v1/evidence/${evidenceId}/verify-integrity`);
+  },
+
+  async submitFeedback(incidentId, { verdict, notes = null, snapshotRef = null }) {
+    return apiClient.post(`/api/v1/incidents/${incidentId}/feedback`, {
+      verdict,
+      notes,
+      snapshot_ref: snapshotRef
+    });
+  },
+
+  async getFeedback(incidentId) {
+    return apiClient.get(`/api/v1/incidents/${incidentId}/feedback`);
   }
 };
 

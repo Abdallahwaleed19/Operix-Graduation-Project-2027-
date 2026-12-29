@@ -25,6 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import JSON
 
 from .base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from .enums import CameraType, EventType, GapReason, SensorType, SeverityLevel, SourceStatus, ZoneType
@@ -314,6 +315,12 @@ class SafetyRule(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     notify: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    custom_class_name: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    composite_conditions: Mapped[Optional[Dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    nl_source_prompt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
 class UnobservedGap(Base, UUIDPrimaryKeyMixin):

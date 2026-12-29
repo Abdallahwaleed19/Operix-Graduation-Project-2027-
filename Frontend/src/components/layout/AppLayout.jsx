@@ -135,7 +135,9 @@ function AppShell() {
     isViewer &&
     (location.pathname.startsWith('/settings') ||
       location.pathname.startsWith('/rules') ||
-      location.pathname.startsWith('/thermal'));
+      location.pathname.startsWith('/thermal') ||
+      location.pathname.startsWith('/ai-models') ||
+      location.pathname.startsWith('/calibration'));
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>

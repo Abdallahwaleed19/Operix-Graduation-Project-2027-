@@ -26,10 +26,13 @@ import EditRulePage from './pages/rules/EditRulePage';
 import ZoneEditorPage from './pages/rules/ZoneEditorPage';
 import ProfilePage from './pages/profile/ProfilePage';
 import AccessDeniedPage from './pages/error/AccessDeniedPage';
+import AIModelsHubPage from './pages/ai/AIModelsHubPage';
+import CalibrationStudioPage from './pages/ai/CalibrationStudioPage';
 
 // Auth pages
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import FactoryOnboardingPage from './pages/auth/FactoryOnboardingPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
@@ -41,6 +44,7 @@ export default function App() {
       {/* Auth Public Routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/onboarding" element={<FactoryOnboardingPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -84,6 +88,10 @@ export default function App() {
 
         {/* 08: AI Assistant */}
         <Route path="/assistant" element={<AIAssistantPage />} />
+
+        {/* AI Models Hub & Calibration Studio */}
+        <Route path="/ai-models" element={<AIModelsHubPage />} />
+        <Route path="/calibration" element={<CalibrationStudioPage />} />
 
         {/* 09: Reports */}
         <Route path="/reports" element={<ReportsPage />} />

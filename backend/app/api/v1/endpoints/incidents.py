@@ -1,11 +1,12 @@
 """
 app/api/v1/endpoints/incidents.py
-REST API endpoints for tenant-safe Incident Management.
+REST API endpoints for tenant-safe Incident Management + Human Feedback Loop (Valid vs False Alarm).
 """
 from typing import Optional
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ....core.database import get_db, set_tenant_context
@@ -20,6 +21,7 @@ from ....schemas.incidents import (
     IncidentUpdate,
 )
 from ....services.audit_service import AuditService
+from ....services.calibration_service import CalibrationService
 from ....services.incident_service import IncidentService
 from ...deps import AuthenticatedUser, get_current_user_context
 
@@ -228,5 +230,92 @@ def resolve_incident(
     return APIResponse(
         status="success",
         data=incident_resp,
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+class IncidentFeedbackRequest(BaseModel):
+    verdict: str = Field(..., description="'valid_violation' or 'false_alarm'")
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    snapshot_ref: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.post(
+    "/{incident_id}/feedback",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_201_CREATED,
+    summary="Submit Human Feedback (Valid Violation vs False Alarm -> Hard Negative)",
+)
+def submit_incident_feedback(
+    incident_id: uuid.UUID,
+    req: IncidentFeedbackRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[dict]:
+    _require_incident_writer(user)
+    fb = CalibrationService.record_incident_feedback(
+        db,
+        factory_id=user.factory_id,
+        incident_id=incident_id,
+        reviewer_user_id=user.user_id,
+        verdict=req.verdict,
+        notes=req.notes,
+        snapshot_ref=req.snapshot_ref,
+    )
+    AuditService.record(
+        db,
+        factory_id=user.factory_id,
+        actor_user_id=user.user_id,
+        actor_role=user.role,
+        action="incident.feedback",
+        resource_type="incident",
+        resource_id=incident_id,
+        details={"verdict": fb.verdict, "hard_negative_saved": fb.hard_negative_saved},
+    )
+    db.commit()
+    return APIResponse(
+        status="success",
+        data={
+            "id": str(fb.id),
+            "incident_id": str(fb.incident_id),
+            "verdict": fb.verdict,
+            "notes": fb.notes,
+            "hard_negative_saved": fb.hard_negative_saved,
+            "calibration_sample_id": str(fb.calibration_sample_id) if fb.calibration_sample_id else None,
+            "created_at": fb.created_at.isoformat() if fb.created_at else None,
+        },
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+@router.get(
+    "/{incident_id}/feedback",
+    response_model=APIResponse[dict],
+    status_code=status.HTTP_200_OK,
+    summary="List Human Feedback Entries for an Incident",
+)
+def list_incident_feedback(
+    incident_id: uuid.UUID,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(_get_scoped_db),
+) -> APIResponse[dict]:
+    rows = CalibrationService.list_incident_feedback(db, factory_id=user.factory_id, incident_id=incident_id)
+    return APIResponse(
+        status="success",
+        data={
+            "items": [
+                {
+                    "id": str(r.id),
+                    "incident_id": str(r.incident_id),
+                    "verdict": r.verdict,
+                    "notes": r.notes,
+                    "hard_negative_saved": r.hard_negative_saved,
+                    "calibration_sample_id": str(r.calibration_sample_id) if r.calibration_sample_id else None,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+                for r in rows
+            ],
+            "total": len(rows),
+        },
         meta=APIResponseMeta(factory_id=user.factory_id),
     )

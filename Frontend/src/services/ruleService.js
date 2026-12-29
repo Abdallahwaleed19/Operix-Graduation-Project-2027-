@@ -22,6 +22,9 @@ export function mapBackendRule(r) {
     min_duration_s: r.min_duration_s !== undefined ? r.min_duration_s : 0,
     threshold_value: r.threshold_value || null,
     notify: r.notify !== undefined ? Boolean(r.notify) : true,
+    custom_class_name: r.custom_class_name || null,
+    composite_conditions: r.composite_conditions || null,
+    nl_source_prompt: r.nl_source_prompt || null,
     version: r.version || 1,
     created_at: r.created_at || new Date().toISOString(),
     // Compatibility fields for RuleBuilderPage & EditRulePage
@@ -104,6 +107,16 @@ export function normalizeRulePayload(payload) {
     result.notify = Boolean(payload.notify);
   } else if (payload.thenResult?.notify !== undefined) {
     result.notify = Boolean(payload.thenResult.notify);
+  }
+
+  if (payload.custom_class_name !== undefined) {
+    result.custom_class_name = payload.custom_class_name ? String(payload.custom_class_name).trim() : null;
+  }
+  if (payload.composite_conditions !== undefined) {
+    result.composite_conditions = payload.composite_conditions;
+  }
+  if (payload.nl_source_prompt !== undefined) {
+    result.nl_source_prompt = payload.nl_source_prompt;
   }
 
   // Scopes: ensure exclusivity per schema validator
@@ -193,6 +206,13 @@ export const ruleService = {
       return { success: true, id };
     }
     return apiClient.delete(`/rules/${id}`);
+  },
+
+  async compileNaturalLanguageRule(prompt, autoCreate = false) {
+    return apiClient.post('/api/v1/rules/from-natural-language', {
+      prompt,
+      auto_create: Boolean(autoCreate)
+    });
   }
 };
 

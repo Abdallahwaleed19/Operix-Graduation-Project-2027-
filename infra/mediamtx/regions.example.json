@@ -1,0 +1,17 @@
+{
+  "eu-central": {
+    "label": "Europe Central (Frankfurt / Stockholm)",
+    "public_url": "https://13-61-7-51.sslip.io",
+    "whip_url": "https://13-61-7-51.sslip.io"
+  },
+  "me-central": {
+    "label": "Middle East & North Africa (Cairo / UAE)",
+    "public_url": "https://me-media.operix.example",
+    "whip_url": "https://me-media.operix.example"
+  },
+  "us-east": {
+    "label": "US East (N. Virginia)",
+    "public_url": "https://us-media.operix.example",
+    "whip_url": "https://us-media.operix.example"
+  }
+}

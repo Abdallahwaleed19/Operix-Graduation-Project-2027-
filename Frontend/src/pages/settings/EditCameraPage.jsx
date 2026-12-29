@@ -4,8 +4,8 @@ import IndustrialPageBanner from '../../components/common/IndustrialPageBanner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { cameraService } from '../../services';
-import { AlertCircle } from 'lucide-react';
+import { cameraService, aiModelService } from '../../services';
+import { AlertCircle, Cpu, Check } from 'lucide-react';
 
 export default function EditCameraPage() {
   const { id } = useParams();
@@ -27,6 +27,46 @@ export default function EditCameraPage() {
   const [activeDetections, setActiveDetections] = useState(existingCam?.is_active ?? true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [modelAssignments, setModelAssignments] = useState([]);
+  const [modelsSaving, setModelsSaving] = useState(false);
+  const [modelsSavedNotice, setModelsSavedNotice] = useState('');
+
+  useEffect(() => {
+    if (isNew || !existingCam?.id) return;
+    aiModelService
+      .getCameraAssignments(existingCam.id)
+      .then((res) => setModelAssignments(res?.items || []))
+      .catch(() => setModelAssignments([]));
+  }, [isNew, existingCam?.id]);
+
+  const handleToggleModelCheckbox = (modelId) => {
+    setModelAssignments((prev) =>
+      prev.map((m) => (m.model_id === modelId ? { ...m, assigned: !m.assigned } : m))
+    );
+  };
+
+  const handleSaveModelAssignments = async () => {
+    if (!existingCam?.id) return;
+    setModelsSaving(true);
+    setModelsSavedNotice('');
+    try {
+      const payload = modelAssignments.map((m) => ({
+        model_id: m.model_id,
+        is_enabled: Boolean(m.assigned)
+      }));
+      const res = await aiModelService.saveCameraAssignments(existingCam.id, payload);
+      setModelAssignments(res?.items || modelAssignments);
+      setModelsSavedNotice(
+        isArabic
+          ? 'تم حفظ موديلات الكاميرا — سيقوم EdgeAgent بتفعيلها تلقائياً (OTA).'
+          : 'Camera AI models saved — EdgeAgent will hot-swap them automatically.'
+      );
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to save camera AI model assignments.');
+    } finally {
+      setModelsSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (isNew || storeCam || isLoading || !id) return undefined;
@@ -272,6 +312,76 @@ export default function EditCameraPage() {
                   <span style={{ fontWeight: 600, fontSize: '12px' }}>
                     {existingCam?.status_since ? new Date(existingCam.status_since).toLocaleString() : '—'}
                   </span>
+                </div>
+
+                {/* Item 11: Per-Camera AI Models Checkboxes */}
+                <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', marginTop: '6px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
+                      <Cpu size={14} color="var(--primary)" />
+                      <span>{isArabic ? 'موديلات الذكاء الاصطناعي لهذه الكاميرا' : 'Assigned AI Models (Per-Camera)'}</span>
+                    </strong>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => navigate('/ai-models')}
+                    >
+                      {isArabic ? 'إدارة الموديلات' : 'Models Hub'}
+                    </button>
+                  </div>
+
+                  {modelAssignments.length === 0 ? (
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                      {isArabic
+                        ? 'تعمل الموديلات الافتراضية (PPE + Fall). أضف موديلات مخصصة من AI Models Hub لتظهر هنا كـ Checkboxes.'
+                        : 'Built-in PPE & Fall models are active. Register custom models in AI Models Hub to toggle them per camera here.'}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {modelAssignments.map((m) => (
+                        <label
+                          key={m.model_id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            backgroundColor: 'var(--bg-card-subtle)',
+                            border: '1px solid var(--border-color)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(m.assigned)}
+                              onChange={() => handleToggleModelCheckbox(m.model_id)}
+                            />
+                            <span>
+                              <strong>{m.name}</strong>{' '}
+                              <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                v{m.version} · {m.task_type}
+                              </span>
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                      {modelsSavedNotice && (
+                        <div style={{ fontSize: '12px', color: '#10B981', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Check size={13} /> <span>{modelsSavedNotice}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={modelsSaving}
+                        onClick={handleSaveModelAssignments}
+                      >
+                        {modelsSaving ? '...' : (isArabic ? 'حفظ موديلات الكاميرا (OTA)' : 'Save Camera Models (OTA)')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

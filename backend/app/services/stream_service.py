@@ -18,6 +18,8 @@ from ..core.logging import logger
 from ..core.security import AuthenticationException, create_stream_token, verify_stream_token
 from ..models.edge import EdgeAgent
 from ..models.operational import Camera
+from ..models.tenant import Factory
+from .onboarding_service import resolve_factory_media_urls
 
 
 def build_stream_path(factory_id: uuid.UUID | str, camera_id: uuid.UUID | str) -> str:
@@ -90,7 +92,9 @@ class StreamService:
         )
         ttl = settings.STREAM_TOKEN_TTL_SECONDS
         expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl)
-        whip_base = settings.MEDIAMTX_WHIP_BASE_URL.rstrip("/")
+        factory = db.execute(select(Factory).where(Factory.id == agent.factory_id)).scalar_one_or_none()
+        region_urls = resolve_factory_media_urls(getattr(factory, "media_region", None) if factory else None)
+        whip_base = region_urls["whip_url"].rstrip("/")
 
         items: List[Dict[str, Any]] = []
         for cam in cameras:
