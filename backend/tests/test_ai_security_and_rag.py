@@ -366,3 +366,49 @@ def test_viewer_cannot_execute_write_actions(db_session: Session):
     else:
         raise AssertionError("Expected synchronous rejection without awaiting")
     assert res["status"] == "rejected"
+
+
+def test_targeted_questions_return_only_requested_topic_not_full_dump(db_session: Session):
+    """Asking about one topic (cameras / rules / critical incidents / profile) must NOT dump unrelated sections."""
+    adm_client = _make_client_for(db_session, user_id=ADMIN_ID, factory_id=FACTORY_1, role="factory_admin")
+
+    # 1. Rules-only question must return rules and MUST NOT dump users, cameras, sensors, or incidents
+    r_rules = adm_client.post("/api/v1/assistant/ask", json={"question": "إيه قواعد السلامة المفعّلة في المصنع؟"})
+    assert r_rules.status_code == 200
+    d_rules = r_rules.json()["data"]
+    assert "Mandatory Helmet" in d_rules["answer"]
+    assert "admin@plant1.local" not in d_rules["answer"]
+    assert "الحساسات" not in d_rules["answer"]
+    assert "الكاميرات" not in d_rules["answer"]
+    assert "ملخص الحوادث" not in d_rules["answer"]
+    assert d_rules["structured_data"]["chart"] is None
+    assert any(a["route"] == "/rules" for a in d_rules["suggested_actions"])
+
+    # 2. Cameras-only question must NOT dump safety rules or users or incidents
+    r_cams = adm_client.post("/api/v1/assistant/ask", json={"question": "كم كاميرا متصلة في المصنع الآن؟"})
+    assert r_cams.status_code == 200
+    d_cams = r_cams.json()["data"]
+    assert "الكاميرات" in d_cams["answer"]
+    assert "Mandatory Helmet" not in d_cams["answer"]
+    assert "admin@plant1.local" not in d_cams["answer"]
+    assert "ملخص الحوادث" not in d_cams["answer"]
+    assert any(a["route"] == "/monitoring" for a in d_cams["suggested_actions"])
+
+    # 3. Self-profile question must NOT dump users directory or incidents or charts
+    r_me = adm_client.post("/api/v1/assistant/ask", json={"question": "ما هي بياناتي وإيميلي؟"})
+    assert r_me.status_code == 200
+    d_me = r_me.json()["data"]
+    assert "admin@plant1.local" in d_me["answer"]
+    assert "manager@plant1.local" not in d_me["answer"]
+    assert "Mandatory Helmet" not in d_me["answer"]
+    assert d_me["structured_data"] is None
+    assert any(a["route"] == "/profile" for a in d_me["suggested_actions"])
+
+    # 4. Critical-incidents-only filter must NOT dump cameras/rules/sensors
+    r_crit = adm_client.post("/api/v1/assistant/ask", json={"question": "هاتلي الحوادث الحرجة فقط"})
+    assert r_crit.status_code == 200
+    d_crit = r_crit.json()["data"]
+    assert "ppe_violation" in d_crit["answer"]
+    assert "Mandatory Helmet" not in d_crit["answer"]
+    assert "الكاميرات" not in d_crit["answer"]
+    assert "الحساسات" not in d_crit["answer"]

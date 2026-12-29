@@ -35,13 +35,18 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email.trim(), password, keepSignedIn);
+      const session = await login(email.trim(), password, keepSignedIn);
+      const displayName = session?.user?.name || session?.user?.full_name || email.trim().split('@')[0];
       try {
         sessionStorage.setItem('operix_login_splash', '1');
       } catch {
         // Ignore storage errors in restricted contexts
       }
-      showToast({ type: 'success', title: 'Welcome to Operix', message: 'Signed in successfully.' });
+      showToast({
+        type: 'success',
+        title: isArabic ? `أهلاً بك يا ${displayName}!` : `Welcome back, ${displayName}!`,
+        message: isArabic ? 'تم تسجيل الدخول بنجاح إلى منصة Operix.' : 'Signed in successfully to Operix.'
+      });
       navigate(redirectPath, { replace: true });
     } catch (err) {
       if (err.code === 'EMAIL_NOT_VERIFIED' || err.message.toLowerCase().includes('not verified')) {

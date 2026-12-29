@@ -188,10 +188,17 @@ const WELCOME_MSG = {
   role: 'assistant',
   sender: 'assistant',
   time: '',
-  text: 'مرحباً! أنا المساعد الذكي لمنصة Operix للسلامة الصناعية. اسألني بالعربية أو الإنجليزية عن الحوادث، الكاميرات، قواعد السلامة، أو التقارير.\n\nHello! I am your Operix Industrial AI Safety Assistant. Ask me in Arabic or English about incidents, cameras, safety rules, or factory telemetry.',
+  text: 'مرحباً! أنا المساعد الذكي لمنصة Operix للسلامة الصناعية. اسألني سؤالًا محددًا بالعربية أو الإنجليزية عن الكاميرات، الحوادث، التنبيهات، قواعد السلامة، أو بياناتك وسأجيبك بدقة مباشرة.\n\nHello! I am your Operix Industrial AI Safety Assistant. Ask me a specific question in Arabic or English about cameras, incidents, alerts, safety rules, or your profile for a focused, accurate answer.',
   citations: [],
   proposedActions: [],
-  followUpQuestions: ['إيه حالة السلامة في المصنع؟', 'Show open safety incidents', 'What are the active safety rules?']
+  followUpQuestions: [
+    'كم كاميرا متصلة الآن؟',
+    'هاتلي الحوادث الحرجة فقط',
+    'إيه قواعد السلامة المفعّلة؟',
+    'إيه التنبيهات غير المقروءة؟',
+    'Show online cameras only',
+    'What is the top recurring violation?'
+  ]
 };
 
 export default function AIAssistantPage() {
