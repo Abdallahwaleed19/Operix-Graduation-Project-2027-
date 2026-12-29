@@ -85,10 +85,13 @@ def _seed_tenant_admin(prefix: str = "saas", plan: str = "starter", max_cameras:
 
 
 def test_item1_self_service_onboarding_subscription_and_quotas(client: TestClient):
-    # Public plans catalog
+    # Public plans catalog (EGP pricing)
     plans_res = client.get("/api/v1/onboarding/plans")
     assert plans_res.status_code == 200
-    assert len(plans_res.json()["data"]["plans"]) == 3
+    plans = plans_res.json()["data"]["plans"]
+    assert len(plans) == 3
+    assert [p["price_monthly_egp"] for p in plans] == [3500, 12000, 35000]
+    assert all(p["currency"] == "EGP" for p in plans)
 
     # Self-service factory registration
     email = f"owner_{uuid.uuid4().hex[:8]}@newplant.io"

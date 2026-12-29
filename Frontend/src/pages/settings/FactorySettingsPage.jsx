@@ -26,7 +26,7 @@ export default function FactorySettingsPage() {
     removeNotificationTarget
   } = useData();
   const { hasPermission } = useAuth();
-  const { t, tStatus } = useLanguage();
+  const { t, tStatus, isArabic } = useLanguage();
   const canManageFactory = hasPermission('factory.manage');
 
   const [factoryName, setFactoryName] = useState(factory.name || '');
@@ -483,7 +483,7 @@ export default function FactorySettingsPage() {
                   >
                     <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>{p.name}</div>
                     <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--primary)', marginBottom: '6px' }}>
-                      ${p.price_monthly_usd}<span style={{ fontSize: '12px', fontWeight: 500 }}>/mo</span>
+                      {Number(p.price_monthly_egp ?? 0).toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500 }}>{isArabic ? 'ج.م / شهر' : 'EGP / mo'}</span>
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>
                       Up to {p.max_cameras} cameras · {p.max_models} custom AI models

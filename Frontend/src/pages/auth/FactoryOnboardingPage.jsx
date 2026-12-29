@@ -11,9 +11,9 @@ export default function FactoryOnboardingPage() {
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState([
-    { code: 'starter', name: 'Starter Plant', price_monthly_usd: 149, max_cameras: 4, max_models: 3 },
-    { code: 'growth', name: 'Growth Industrial', price_monthly_usd: 499, max_cameras: 16, max_models: 10 },
-    { code: 'enterprise', name: 'Enterprise Global', price_monthly_usd: 1499, max_cameras: 100, max_models: 50 }
+    { code: 'starter', name: 'Starter Plant', currency: 'EGP', price_monthly_egp: 3500, max_cameras: 4, max_models: 3 },
+    { code: 'growth', name: 'Growth Industrial', currency: 'EGP', price_monthly_egp: 12000, max_cameras: 16, max_models: 10 },
+    { code: 'enterprise', name: 'Enterprise Global', currency: 'EGP', price_monthly_egp: 35000, max_cameras: 100, max_models: 50 }
   ]);
   const [regions, setRegions] = useState([
     { code: 'eu-central', label: 'Europe Central (Frankfurt / Stockholm)' },
@@ -124,8 +124,8 @@ export default function FactoryOnboardingPage() {
                     <span>{p.name.split(' ')[0]}</span>
                     {active && <CheckCircle2 size={13} color="var(--primary)" />}
                   </div>
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--primary)', margin: '2px 0' }}>
-                    ${p.price_monthly_usd}/mo
+                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--primary)', margin: '2px 0' }}>
+                    {Number(p.price_monthly_egp ?? 0).toLocaleString()} {isArabic ? 'ج.م/شهر' : 'EGP/mo'}
                   </div>
                   <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                     {p.max_cameras} cams · {p.max_models} AI models

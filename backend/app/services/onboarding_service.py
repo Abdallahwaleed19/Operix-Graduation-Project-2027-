@@ -37,7 +37,8 @@ SUBSCRIPTION_PLANS: Dict[str, Dict[str, Any]] = {
     "starter": {
         "code": "starter",
         "name": "Starter Plant",
-        "price_monthly_usd": 149,
+        "currency": "EGP",
+        "price_monthly_egp": 3500,
         "max_cameras": 4,
         "max_models": 3,
         "features": [
@@ -50,7 +51,8 @@ SUBSCRIPTION_PLANS: Dict[str, Dict[str, Any]] = {
     "growth": {
         "code": "growth",
         "name": "Growth Industrial",
-        "price_monthly_usd": 499,
+        "currency": "EGP",
+        "price_monthly_egp": 12000,
         "max_cameras": 16,
         "max_models": 10,
         "features": [
@@ -63,7 +65,8 @@ SUBSCRIPTION_PLANS: Dict[str, Dict[str, Any]] = {
     "enterprise": {
         "code": "enterprise",
         "name": "Enterprise Global",
-        "price_monthly_usd": 1499,
+        "currency": "EGP",
+        "price_monthly_egp": 35000,
         "max_cameras": 100,
         "max_models": 50,
         "features": [
@@ -369,8 +372,8 @@ class OnboardingService:
                     "mode": "subscription",
                     "success_url": success_url or f"{settings.FRONTEND_APP_URL}/settings/factory?billing=success&plan={plan_key}",
                     "cancel_url": cancel_url or f"{settings.FRONTEND_APP_URL}/settings/factory?billing=canceled",
-                    "line_items[0][price_data][currency]": "usd",
-                    "line_items[0][price_data][unit_amount]": str(plan["price_monthly_usd"] * 100),
+                    "line_items[0][price_data][currency]": "egp",
+                    "line_items[0][price_data][unit_amount]": str(plan["price_monthly_egp"] * 100),
                     "line_items[0][price_data][recurring][interval]": "month",
                     "line_items[0][price_data][product_data][name]": f"Operix {plan['name']}",
                     "line_items[0][quantity]": "1",
