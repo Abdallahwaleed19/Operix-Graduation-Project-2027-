@@ -172,6 +172,30 @@ const SELF_REGISTER_ROLE_MAP = {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function computeInitials(name, fallbackEmail = '') {
+  const source = String(name || '').trim() || String(fallbackEmail || '').split('@')[0] || 'OP';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase() || 'OP';
+}
+
+function persistSessionUserPatch(patch) {
+  const key = SESSION_STORAGE_KEY;
+  const inLocal = Boolean(localStorage.getItem(key));
+  const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const session = JSON.parse(raw);
+    session.user = { ...(session.user || {}), ...patch };
+    const storage = inLocal ? localStorage : sessionStorage;
+    storage.setItem(key, JSON.stringify(session));
+  } catch {
+    // Ignore malformed session
+  }
+}
+
 export const authService = {
   /**
    * Register a new user
@@ -407,12 +431,19 @@ export const authService = {
         user: {
           id: user.id,
           name: user.name,
+          full_name: user.name,
           email: user.email,
+          phone: user.phone || '',
+          contact_number: user.contact_number || '',
+          address: user.address || '',
+          job_title: user.job_title || '',
+          bio: user.bio || '',
+          avatar_url: user.avatar_url || null,
           role: user.role,
           factory: user.factory,
           timezone: user.timezone || 'Africa/Cairo',
           status: user.status,
-          initials: user.initials,
+          initials: computeInitials(user.name, user.email),
           isEmailVerified: true,
           memberships: user.memberships || [
             { factory: user.factory || 'Plant 1', role: user.role || 'Safety Supervisor', status: 'Active' },
@@ -464,12 +495,18 @@ export const authService = {
         name,
         full_name: backendUser.full_name,
         email: backendUser.email || normalizedEmail,
+        phone: backendUser.phone || '',
+        contact_number: backendUser.contact_number || '',
+        address: backendUser.address || '',
+        job_title: backendUser.job_title || '',
+        bio: backendUser.bio || '',
+        avatar_url: backendUser.avatar_url || null,
         role,
         role_code: backendUser.role,
         factory_id: backendUser.factory_id,
         factory: backendUser.factory_name || 'Factory',
         factory_name: backendUser.factory_name,
-        initials,
+        initials: computeInitials(name, backendUser.email || normalizedEmail),
         isEmailVerified: true,
         memberships: [
           {
@@ -510,6 +547,137 @@ export const authService = {
       return session ? session.user : null;
     }
     return apiClient.get('/api/v1/auth/me');
+  },
+
+  /**
+   * PATCH /api/v1/auth/me
+   * Update current authenticated user's profile fields and avatar
+   */
+  async updateProfile(fields = {}) {
+    const payload = {};
+    if (fields.full_name !== undefined) payload.full_name = String(fields.full_name || '').trim();
+    if (fields.email !== undefined) payload.email = String(fields.email || '').trim().toLowerCase();
+    if (fields.phone !== undefined) payload.phone = String(fields.phone || '').trim();
+    if (fields.contact_number !== undefined) payload.contact_number = String(fields.contact_number || '').trim();
+    if (fields.address !== undefined) payload.address = String(fields.address || '').trim();
+    if (fields.job_title !== undefined) payload.job_title = String(fields.job_title || '').trim();
+    if (fields.bio !== undefined) payload.bio = String(fields.bio || '').trim();
+    if (fields.remove_avatar) {
+      payload.remove_avatar = true;
+    } else if (fields.avatar_url !== undefined) {
+      payload.avatar_url = fields.avatar_url;
+    }
+
+    if (isMockEnabled('auth')) {
+      const session = this.getCurrentSession();
+      if (!session?.user) {
+        throw new Error('No active session found.');
+      }
+      const users = await getMockUsers();
+      const idx = users.findIndex(
+        (u) =>
+          u.id === session.user.id ||
+          u.email.toLowerCase() === String(session.user.email || '').toLowerCase()
+      );
+      const nextName = payload.full_name || session.user.name;
+      const nextEmail = payload.email || session.user.email;
+      const nextAvatar = payload.remove_avatar
+        ? null
+        : payload.avatar_url !== undefined
+          ? payload.avatar_url
+          : session.user.avatar_url || null;
+
+      if (idx !== -1) {
+        users[idx] = {
+          ...users[idx],
+          name: nextName,
+          email: nextEmail,
+          phone: payload.phone !== undefined ? payload.phone : users[idx].phone || '',
+          contact_number:
+            payload.contact_number !== undefined ? payload.contact_number : users[idx].contact_number || '',
+          address: payload.address !== undefined ? payload.address : users[idx].address || '',
+          job_title: payload.job_title !== undefined ? payload.job_title : users[idx].job_title || '',
+          bio: payload.bio !== undefined ? payload.bio : users[idx].bio || '',
+          avatar_url: nextAvatar,
+          initials: computeInitials(nextName, nextEmail)
+        };
+        saveMockUsers(users);
+      }
+
+      const patch = {
+        name: nextName,
+        full_name: nextName,
+        email: nextEmail,
+        phone: payload.phone !== undefined ? payload.phone : session.user.phone || '',
+        contact_number:
+          payload.contact_number !== undefined ? payload.contact_number : session.user.contact_number || '',
+        address: payload.address !== undefined ? payload.address : session.user.address || '',
+        job_title: payload.job_title !== undefined ? payload.job_title : session.user.job_title || '',
+        bio: payload.bio !== undefined ? payload.bio : session.user.bio || '',
+        avatar_url: nextAvatar,
+        initials: computeInitials(nextName, nextEmail)
+      };
+      persistSessionUserPatch(patch);
+      return patch;
+    }
+
+    const updated = await apiClient.patch('/api/v1/auth/me', payload);
+    const nextName = updated?.full_name || payload.full_name;
+    const nextEmail = updated?.email || payload.email;
+    const normalizedPatch = {
+      ...(nextName ? { name: nextName, full_name: nextName } : {}),
+      ...(nextEmail ? { email: nextEmail } : {}),
+      phone: updated?.phone || '',
+      contact_number: updated?.contact_number || '',
+      address: updated?.address || '',
+      job_title: updated?.job_title || '',
+      bio: updated?.bio || '',
+      avatar_url: updated?.avatar_url || null,
+      ...(updated?.factory_name ? { factory: updated.factory_name, factory_name: updated.factory_name } : {}),
+      ...(nextName ? { initials: computeInitials(nextName, nextEmail) } : {})
+    };
+    persistSessionUserPatch(normalizedPatch);
+    return updated;
+  },
+
+  /**
+   * POST /api/v1/auth/change-password
+   * Change current authenticated user's password
+   */
+  async changePassword({ currentPassword, newPassword }) {
+    if (!currentPassword) {
+      throw new Error('Please enter your current password.');
+    }
+    if (!newPassword || newPassword.length < 6 || newPassword.length > 72) {
+      throw new Error('New password must be between 6 and 72 characters.');
+    }
+
+    if (isMockEnabled('auth')) {
+      const session = this.getCurrentSession();
+      if (!session?.user) throw new Error('No active session found.');
+      const users = await getMockUsers();
+      const user = users.find(
+        (u) =>
+          u.id === session.user.id ||
+          u.email.toLowerCase() === String(session.user.email || '').toLowerCase()
+      );
+      if (!user) throw new Error('User account not found.');
+      const curHash = await hashPassword(currentPassword);
+      if (user.passwordHash !== curHash) {
+        throw new Error('Current password is incorrect.');
+      }
+      if (currentPassword === newPassword) {
+        throw new Error('New password must be different from your current password.');
+      }
+      user.passwordHash = await hashPassword(newPassword);
+      saveMockUsers(users);
+      return { message: 'Password updated successfully.' };
+    }
+
+    return apiClient.post('/api/v1/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword
+    });
   },
 
   /**

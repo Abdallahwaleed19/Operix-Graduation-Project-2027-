@@ -97,6 +97,15 @@ const ROLE_PERMISSIONS = {
   ])
 };
 
+function computeUserInitials(name, fallbackEmail = '') {
+  const source = String(name || '').trim() || String(fallbackEmail || '').split('@')[0] || 'OP';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase() || 'OP';
+}
+
 export function AuthProvider({ children }) {
   // Initialize from persistent session if one exists
   const initialSession = authService.getCurrentSession();
@@ -124,20 +133,43 @@ export function AuthProvider({ children }) {
           .then((me) => {
             if (!isMounted || !me) return;
             const resolvedRole = normalizeRoleLabel(me.role || session.user.role);
-            setCurrentUser((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    user_id: me.user_id || prev.user_id,
-                    factory_id: me.factory_id || prev.factory_id,
-                    role: resolvedRole,
-                    role_code: me.role || prev.role_code,
-                    name: me.full_name || prev.name,
-                    full_name: me.full_name || prev.full_name,
-                    email: me.email || prev.email
-                  }
-                : prev
-            );
+            setCurrentUser((prev) => {
+              if (!prev) return prev;
+              const nextName = me.full_name || prev.name;
+              const nextEmail = me.email || prev.email;
+              const synced = {
+                ...prev,
+                user_id: me.user_id || prev.user_id,
+                factory_id: me.factory_id || prev.factory_id,
+                factory: me.factory_name || prev.factory,
+                factory_name: me.factory_name || prev.factory_name,
+                role: resolvedRole,
+                role_code: me.role || prev.role_code,
+                name: nextName,
+                full_name: nextName,
+                email: nextEmail,
+                phone: me.phone ?? prev.phone ?? '',
+                contact_number: me.contact_number ?? prev.contact_number ?? '',
+                address: me.address ?? prev.address ?? '',
+                job_title: me.job_title ?? prev.job_title ?? '',
+                bio: me.bio ?? prev.bio ?? '',
+                avatar_url: me.avatar_url !== undefined ? me.avatar_url : (prev.avatar_url ?? null),
+                created_at: me.created_at || prev.created_at || null,
+                last_login_at: me.last_login_at || prev.last_login_at || null,
+                initials: computeUserInitials(nextName, nextEmail)
+              };
+              const stored = authService.getCurrentSession();
+              if (stored) {
+                stored.user = { ...stored.user, ...synced };
+                const key = 'operix_auth_session';
+                if (localStorage.getItem(key)) {
+                  localStorage.setItem(key, JSON.stringify(stored));
+                } else if (sessionStorage.getItem(key)) {
+                  sessionStorage.setItem(key, JSON.stringify(stored));
+                }
+              }
+              return synced;
+            });
           })
           .catch(() => {
             // 401 handling is performed centrally in apiClient via operix:unauthorized
@@ -215,15 +247,27 @@ export function AuthProvider({ children }) {
 
   const updateUserProfile = (updatedFields) => {
     if (!currentUser) return;
+    const nextName = updatedFields.name || updatedFields.full_name || currentUser.name;
+    const nextEmail = updatedFields.email || currentUser.email;
+    const computedFields = {
+      ...updatedFields,
+      ...(updatedFields.name || updatedFields.full_name
+        ? {
+            name: nextName,
+            full_name: nextName,
+            initials: computeUserInitials(nextName, nextEmail)
+          }
+        : {})
+    };
     const updated = {
       ...currentUser,
-      ...updatedFields
+      ...computedFields
     };
     setCurrentUser(updated);
 
     const session = authService.getCurrentSession();
     if (session) {
-      session.user = { ...session.user, ...updatedFields };
+      session.user = { ...session.user, ...computedFields };
       const key = 'operix_auth_session';
       if (localStorage.getItem(key)) {
         localStorage.setItem(key, JSON.stringify(session));

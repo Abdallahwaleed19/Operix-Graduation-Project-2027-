@@ -2,10 +2,19 @@
 app/schemas/auth.py
 Pydantic schemas for human authentication endpoints (/api/v1/auth/*).
 """
+from datetime import datetime
+import re
 from typing import Optional
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+_EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_DATA_IMAGE_REGEX = re.compile(
+    r"^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$"
+)
+_MAX_AVATAR_BYTES = 450_000
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -45,6 +54,12 @@ class AuthUserSummary(BaseModel):
     role: str
     factory_id: uuid.UUID
     factory_name: str
+    phone: Optional[str] = None
+    contact_number: Optional[str] = None
+    address: Optional[str] = None
+    job_title: Optional[str] = None
+    bio: Optional[str] = None
+    avatar_url: Optional[str] = None
 
 
 class LoginData(BaseModel):
@@ -61,6 +76,66 @@ class MeData(BaseModel):
     role: str
     full_name: Optional[str] = None
     email: Optional[str] = None
+    factory_name: Optional[str] = None
+    phone: Optional[str] = None
+    contact_number: Optional[str] = None
+    address: Optional[str] = None
+    job_title: Optional[str] = None
+    bio: Optional[str] = None
+    avatar_url: Optional[str] = None
+    created_at: Optional[datetime] = None
+    last_login_at: Optional[datetime] = None
+
+
+class UpdateMeRequest(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    email: Optional[str] = Field(default=None, min_length=3, max_length=254)
+    phone: Optional[str] = Field(default=None, max_length=40)
+    contact_number: Optional[str] = Field(default=None, max_length=40)
+    address: Optional[str] = Field(default=None, max_length=300)
+    job_title: Optional[str] = Field(default=None, max_length=100)
+    bio: Optional[str] = Field(default=None, max_length=500)
+    avatar_url: Optional[str] = Field(default=None, max_length=450_000)
+    remove_avatar: bool = Field(default=False)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if not _EMAIL_REGEX.match(cleaned):
+            raise ValueError("Please provide a valid email address.")
+        return cleaned
+
+    @field_validator("avatar_url")
+    @classmethod
+    def validate_avatar_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        if len(cleaned.encode("utf-8")) > _MAX_AVATAR_BYTES:
+            raise ValueError("Avatar image exceeds the maximum allowed size (440 KB).")
+        if cleaned.startswith("https://"):
+            if len(cleaned) > 2048 or any(ch.isspace() for ch in cleaned):
+                raise ValueError("Avatar URL must be a valid HTTPS URL.")
+            return cleaned
+        if _DATA_IMAGE_REGEX.match(cleaned):
+            return cleaned
+        raise ValueError(
+            "Avatar must be a JPEG, PNG, or WebP image data URI or a valid HTTPS URL."
+        )
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=256)
+    new_password: str = Field(..., min_length=6, max_length=72)
+
+
+class ChangePasswordData(BaseModel):
+    message: str
 
 
 class LogoutData(BaseModel):

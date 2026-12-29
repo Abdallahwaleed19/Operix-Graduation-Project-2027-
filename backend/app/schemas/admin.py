@@ -17,6 +17,11 @@ class FactoryUserResponse(BaseModel):
     factory_id: uuid.UUID
     email: str
     full_name: str
+    phone: Optional[str] = None
+    contact_number: Optional[str] = None
+    address: Optional[str] = None
+    job_title: Optional[str] = None
+    avatar_url: Optional[str] = None
     status: UserStatus
     role_id: uuid.UUID
     role_code: str

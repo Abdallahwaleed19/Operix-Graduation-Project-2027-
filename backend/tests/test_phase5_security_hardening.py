@@ -417,7 +417,7 @@ def test_phase5_alembic_prefers_migration_database_url_and_head_is_valid(monkeyp
     cfg = AlembicConfig(str(alembic_ini))
     cfg.set_main_option("script_location", str(migrations_dir))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0006_alerts_lifecycle_audit"]
+    assert script.get_heads() == ["0007_user_profile_fields"]
 
     # Verify MIGRATION_DATABASE_URL takes precedence over runtime DATABASE_URL
     monkeypatch.setenv("MIGRATION_DATABASE_URL", "postgresql://postgres:secret@db.example:5432/postgres")

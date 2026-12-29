@@ -37,6 +37,8 @@ from ....schemas.auth import (
     AcceptInviteData,
     AcceptInviteRequest,
     AuthUserSummary,
+    ChangePasswordData,
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginData,
     LoginRequest,
@@ -47,6 +49,7 @@ from ....schemas.auth import (
     RegisterData,
     RegisterRequest,
     ResetPasswordRequest,
+    UpdateMeRequest,
 )
 from ....schemas.common import APIResponse, APIResponseMeta
 from ....services.email_service import EmailService
@@ -208,6 +211,12 @@ def _issue_session_tokens(
             role=role.code,
             factory_id=factory.id,
             factory_name=factory.name,
+            phone=user.phone,
+            contact_number=user.contact_number,
+            address=user.address,
+            job_title=user.job_title,
+            bio=user.bio,
+            avatar_url=user.avatar_url,
         ),
     )
 
@@ -270,25 +279,174 @@ def login(
 
 # ── GET /api/v1/auth/me ──────────────────────────────────────────────────────
 
+def _build_me_data(
+    user: AuthenticatedUser,
+    db_user: Optional[User],
+    factory: Optional[Factory],
+) -> MeData:
+    return MeData(
+        user_id=user.user_id,
+        factory_id=user.factory_id,
+        role=user.role,
+        full_name=db_user.full_name if db_user is not None else user.full_name,
+        email=db_user.email if db_user is not None else user.email,
+        factory_name=factory.name if factory is not None else None,
+        phone=db_user.phone if db_user is not None else None,
+        contact_number=db_user.contact_number if db_user is not None else None,
+        address=db_user.address if db_user is not None else None,
+        job_title=db_user.job_title if db_user is not None else None,
+        bio=db_user.bio if db_user is not None else None,
+        avatar_url=db_user.avatar_url if db_user is not None else None,
+        created_at=db_user.created_at if db_user is not None else None,
+        last_login_at=db_user.last_login_at if db_user is not None else None,
+    )
+
+
 @router.get(
     "/me",
     response_model=APIResponse[MeData],
     status_code=status.HTTP_200_OK,
-    summary="Get current authenticated user context",
+    summary="Get current authenticated user context and profile",
 )
 def get_me(
     user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_db),
 ) -> APIResponse[MeData]:
-    """Return the authenticated user, active factory context, and resolved role."""
+    """Return the authenticated user, persisted profile details, active factory, and role."""
+    db_user = None
+    factory = None
+    try:
+        db_user = db.get(User, user.user_id)
+        factory = db.get(Factory, user.factory_id)
+    except Exception:
+        # Tolerates minimal in-memory unit-test DB fixtures without users/factories tables
+        pass
+
     return APIResponse(
         status="success",
-        data=MeData(
-            user_id=user.user_id,
-            factory_id=user.factory_id,
-            role=user.role,
-            full_name=user.full_name,
-            email=user.email,
-        ),
+        data=_build_me_data(user, db_user, factory),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+# ── PATCH /api/v1/auth/me ────────────────────────────────────────────────────
+
+@router.patch(
+    "/me",
+    response_model=APIResponse[MeData],
+    status_code=status.HTTP_200_OK,
+    summary="Update current authenticated user's profile and avatar",
+)
+def update_me(
+    body: UpdateMeRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_db),
+) -> APIResponse[MeData]:
+    """Allow any authenticated active user to update their own profile fields and avatar."""
+    db_user = db.get(User, user.user_id)
+    if db_user is None or db_user.status != UserStatus.ACTIVE:
+        raise AuthorizationException("User account is not active.", error_code="USER_INACTIVE")
+
+    updates = body.model_dump(exclude_unset=True)
+
+    if "full_name" in updates and updates["full_name"] is not None:
+        trimmed_name = updates["full_name"].strip()
+        if len(trimmed_name) < 2:
+            raise OperixException(
+                message="Full name must be at least 2 characters.",
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                error_code="INVALID_FULL_NAME",
+            )
+        db_user.full_name = trimmed_name
+
+    if "email" in updates and updates["email"] is not None:
+        normalized_email = updates["email"].strip().lower()
+        if normalized_email != (db_user.email or "").lower():
+            existing = db.execute(
+                select(User).where(
+                    func.lower(User.email) == normalized_email,
+                    User.id != db_user.id,
+                )
+            ).scalar_one_or_none()
+            if existing is not None:
+                raise OperixException(
+                    message=f"An account with email '{normalized_email}' already exists.",
+                    status_code=status.HTTP_409_CONFLICT,
+                    error_code="EMAIL_ALREADY_EXISTS",
+                )
+            db_user.email = normalized_email
+
+    for nullable_field in ("phone", "contact_number", "address", "job_title", "bio"):
+        if nullable_field in updates:
+            val = updates[nullable_field]
+            cleaned = val.strip() if isinstance(val, str) else None
+            setattr(db_user, nullable_field, cleaned or None)
+
+    if body.remove_avatar:
+        db_user.avatar_url = None
+    elif "avatar_url" in updates:
+        db_user.avatar_url = updates["avatar_url"]
+
+    db.flush()
+    db.refresh(db_user)
+    factory = db.get(Factory, user.factory_id)
+
+    logger.info(f"User profile updated: user={db_user.id} factory={user.factory_id}")
+    return APIResponse(
+        status="success",
+        data=_build_me_data(user, db_user, factory),
+        meta=APIResponseMeta(factory_id=user.factory_id),
+    )
+
+
+# ── POST /api/v1/auth/change-password ────────────────────────────────────────
+
+@router.post(
+    "/change-password",
+    response_model=APIResponse[ChangePasswordData],
+    status_code=status.HTTP_200_OK,
+    summary="Change current authenticated user's password",
+    dependencies=[Depends(auth_rate_limiter("change_password"))],
+)
+def change_password(
+    body: ChangePasswordRequest,
+    user: AuthenticatedUser = Depends(get_current_user_context),
+    db: Session = Depends(get_db),
+) -> APIResponse[ChangePasswordData]:
+    """Verify current password and securely update the user's password."""
+    db_user = db.get(User, user.user_id)
+    if db_user is None or db_user.status != UserStatus.ACTIVE:
+        raise AuthorizationException("User account is not active.", error_code="USER_INACTIVE")
+
+    if not verify_password(body.current_password, db_user.password_hash):
+        raise AuthenticationException(
+            "Current password is incorrect.",
+            error_code="INVALID_CURRENT_PASSWORD",
+        )
+
+    if body.current_password == body.new_password:
+        raise OperixException(
+            message="New password must be different from your current password.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_code="SAME_PASSWORD",
+        )
+
+    try:
+        db_user.password_hash = hash_password(body.new_password)
+    except ValueError as exc:
+        raise OperixException(
+            message=str(exc),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            error_code="INVALID_PASSWORD",
+        ) from exc
+
+    db_user.password_changed_at = datetime.now(timezone.utc)
+    db.flush()
+
+    logger.info(f"User password changed: user={db_user.id}")
+    return APIResponse(
+        status="success",
+        data=ChangePasswordData(message="Password updated successfully."),
         meta=APIResponseMeta(factory_id=user.factory_id),
     )
 

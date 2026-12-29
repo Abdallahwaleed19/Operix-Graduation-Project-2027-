@@ -118,6 +118,25 @@ async function runTests() {
 
   const sidebarJsx = fs.readFileSync('src/components/common/Sidebar.jsx', 'utf-8');
   assert(sidebarJsx.includes("navigate('/profile')"), 'Sidebar profile menu triggers navigate to /profile');
+  assert(!sidebarJsx.includes('sidebar-status-box'), 'Sidebar removes the Live stream active status box');
+  assert(sidebarJsx.includes('avatar_url'), 'Sidebar renders user avatar photo when available');
+
+  // Test mock profile update (photo + contact fields) and password change
+  const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const updatedProfile = await authService.updateProfile({
+    full_name: 'Karim Adel Mansour',
+    phone: '+20 100 555 8899',
+    contact_number: '+20 111 444 2233',
+    address: 'Sadat City Industrial Zone',
+    job_title: 'Lead Safety Supervisor',
+    avatar_url: tinyPng
+  });
+  assert(updatedProfile.phone === '+20 100 555 8899', 'authService.updateProfile persists phone');
+  assert(updatedProfile.contact_number === '+20 111 444 2233', 'authService.updateProfile persists contact_number');
+  assert(updatedProfile.address === 'Sadat City Industrial Zone', 'authService.updateProfile persists address');
+  assert(updatedProfile.avatar_url === tinyPng, 'authService.updateProfile persists avatar_url');
+  const clearedAvatar = await authService.updateProfile({ remove_avatar: true });
+  assert(clearedAvatar.avatar_url === null, 'authService.updateProfile clears avatar_url on remove_avatar');
 
   // 4. Inspect AuthLayout Theme Toggle Topbar Layout
   console.log('\n[Suite 4: AuthLayout Theme Toggle Position]');

@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.database import get_db
+from app.core.rate_limit import reset_local_rate_limits
 from app.core.security import (
     create_access_token,
     decode_access_token,
@@ -29,6 +30,7 @@ from app.models.tenant import AuthToken, Factory, FactoryMembership, Role, User
 
 @pytest.fixture()
 def auth_env():
+    reset_local_rate_limits()
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -123,13 +125,14 @@ def auth_env():
 
     app.dependency_overrides[get_db] = _override_db
     client = TestClient(app)
-    return {
+    yield {
         "client": client,
         "Session": TestingSession,
         "f1_id": f1_id,
         "f2_id": f2_id,
         "active_user_id": active_user_id,
     }
+    reset_local_rate_limits()
 
 
 class TestLoginEndpoint:
@@ -345,3 +348,134 @@ class TestPasswordHashing:
             hash_password(multibyte)
         assert verify_password(multibyte, "$2b$12$fakehash") is False
         assert verify_password("pass", "not-a-valid-bcrypt-hash") is False
+
+
+class TestProfileSelfServiceEndpoints:
+    def _login(self, client, email="mona@plant1.example", password="AdminPass123!"):
+        resp = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+        assert resp.status_code == 200
+        return resp.json()["data"]
+
+    def test_update_me_persists_profile_fields_and_avatar(self, auth_env):
+        client = auth_env["client"]
+        login_data = self._login(client)
+        headers = {
+            "Authorization": f"Bearer {login_data['access_token']}",
+            "X-Factory-Id": str(auth_env["f1_id"]),
+        }
+        tiny_png = (
+            "data:image/png;base64,"
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        )
+
+        patch_resp = client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={
+                "full_name": "Mona El-Sayed",
+                "email": "mona.updated@plant1.example",
+                "phone": "+20 100 555 1234",
+                "contact_number": "+20 111 222 3333",
+                "address": "10th of Ramadan Industrial City, Block B",
+                "job_title": "Lead Safety Director",
+                "bio": "Overseeing industrial AI compliance across Plant 1.",
+                "avatar_url": tiny_png,
+            },
+        )
+        assert patch_resp.status_code == 200
+        updated = patch_resp.json()["data"]
+        assert updated["full_name"] == "Mona El-Sayed"
+        assert updated["email"] == "mona.updated@plant1.example"
+        assert updated["phone"] == "+20 100 555 1234"
+        assert updated["contact_number"] == "+20 111 222 3333"
+        assert updated["address"] == "10th of Ramadan Industrial City, Block B"
+        assert updated["job_title"] == "Lead Safety Director"
+        assert updated["bio"] == "Overseeing industrial AI compliance across Plant 1."
+        assert updated["avatar_url"] == tiny_png
+        assert updated["factory_name"] == "Plant 1"
+
+        # Verify persisted via GET /me
+        me_resp = client.get("/api/v1/auth/me", headers=headers)
+        assert me_resp.status_code == 200
+        me = me_resp.json()["data"]
+        assert me["avatar_url"] == tiny_png
+        assert me["phone"] == "+20 100 555 1234"
+        assert me["contact_number"] == "+20 111 222 3333"
+        assert me["address"] == "10th of Ramadan Industrial City, Block B"
+
+        # Verify remove_avatar clears stored image
+        clear_resp = client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"remove_avatar": True},
+        )
+        assert clear_resp.status_code == 200
+        assert clear_resp.json()["data"]["avatar_url"] is None
+
+    def test_update_me_rejects_unsafe_avatar_and_duplicate_email(self, auth_env):
+        client = auth_env["client"]
+        login_data = self._login(client)
+        headers = {
+            "Authorization": f"Bearer {login_data['access_token']}",
+            "X-Factory-Id": str(auth_env["f1_id"]),
+        }
+
+        # Reject SVG XSS payload
+        svg_resp = client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"avatar_url": "data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+"},
+        )
+        assert svg_resp.status_code == 422
+
+        # Reject javascript: scheme
+        js_resp = client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"avatar_url": "javascript:alert(1)"},
+        )
+        assert js_resp.status_code == 422
+
+        # Reject duplicate email belonging to another user
+        dup_resp = client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"email": "invited@plant1.example"},
+        )
+        assert dup_resp.status_code == 409
+        assert dup_resp.json()["error_code"] == "EMAIL_ALREADY_EXISTS"
+
+    def test_change_password_flow(self, auth_env):
+        client = auth_env["client"]
+        login_data = self._login(client)
+        headers = {
+            "Authorization": f"Bearer {login_data['access_token']}",
+            "X-Factory-Id": str(auth_env["f1_id"]),
+        }
+
+        bad_cur = client.post(
+            "/api/v1/auth/change-password",
+            headers=headers,
+            json={"current_password": "WrongPassword!", "new_password": "NewStrongPass99!"},
+        )
+        assert bad_cur.status_code == 401
+        assert bad_cur.json()["error_code"] == "INVALID_CURRENT_PASSWORD"
+
+        same_pwd = client.post(
+            "/api/v1/auth/change-password",
+            headers=headers,
+            json={"current_password": "AdminPass123!", "new_password": "AdminPass123!"},
+        )
+        assert same_pwd.status_code == 400
+        assert same_pwd.json()["error_code"] == "SAME_PASSWORD"
+
+        ok = client.post(
+            "/api/v1/auth/change-password",
+            headers=headers,
+            json={"current_password": "AdminPass123!", "new_password": "NewStrongPass99!"},
+        )
+        assert ok.status_code == 200
+
+        # Confirm login works with new password
+        relogin = self._login(client, password="NewStrongPass99!")
+        assert relogin["user"]["email"] == "mona@plant1.example"
