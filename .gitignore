@@ -48,6 +48,8 @@ test_*.db
 backend/test_operix.db
 backend/ai-services/storage/evidence/*
 backend/ai-services/storage/reports/*
+backend/ai-services/storage/models/*
+backend/ai-services/storage/calibration/*
 !backend/ai-services/storage/evidence/.gitkeep
 !backend/ai-services/storage/reports/.gitkeep
 *.log
