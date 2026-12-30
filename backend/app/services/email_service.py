@@ -208,7 +208,11 @@ def _render_branded_email(
 
 
 class EmailService:
-    """Sends branded transactional emails via Resend API or SMTP when configured."""
+    """Sends branded transactional emails via HTTPS Webhook (e.g., Google Apps Script Gmail bridge), Resend API, or SMTP."""
+
+    @staticmethod
+    def is_webhook_configured() -> bool:
+        return bool(settings.EMAIL_WEBHOOK_URL)
 
     @staticmethod
     def is_resend_configured() -> bool:
@@ -220,7 +224,11 @@ class EmailService:
 
     @staticmethod
     def is_configured() -> bool:
-        return EmailService.is_resend_configured() or EmailService.is_smtp_configured()
+        return (
+            EmailService.is_webhook_configured()
+            or EmailService.is_resend_configured()
+            or EmailService.is_smtp_configured()
+        )
 
     @staticmethod
     def send_email(
@@ -233,8 +241,59 @@ class EmailService:
         if not recipients:
             return False
 
-        # 1. Prefer Resend HTTPS API when RESEND_API_KEY is configured
+        attempted = False
+
+        # 1. Prefer HTTPS Email Webhook (e.g. Google Apps Script MailApp bridge — works over port 443 on HF Spaces
+        #    and delivers via authenticated Gmail to ANY recipient without a custom domain)
+        if EmailService.is_webhook_configured():
+            attempted = True
+            webhook_payload = {
+                "secret": settings.EMAIL_WEBHOOK_SECRET or "",
+                "to": ", ".join(recipients),
+                "recipients": recipients,
+                "subject": subject,
+                "text": text_body,
+                "html": html_body or "",
+                "sender_name": "Operix Platform",
+            }
+            try:
+                with httpx.Client(follow_redirects=True, timeout=20.0) as client:
+                    resp = client.post(
+                        settings.EMAIL_WEBHOOK_URL,
+                        json=webhook_payload,
+                        headers={"Content-Type": "application/json"},
+                    )
+                if 200 <= resp.status_code < 300:
+                    try:
+                        data = resp.json()
+                    except Exception:
+                        data = None
+                    if isinstance(data, dict) and (data.get("ok") is True or data.get("status") in ("ok", "success")):
+                        logger.info(
+                            "Email '%s' delivered via HTTPS Email Webhook to %d recipient(s).",
+                            subject,
+                            len(recipients),
+                        )
+                        return True
+                    logger.error(
+                        "HTTPS Email Webhook returned unexpected payload (HTTP %s) for '%s': %s",
+                        resp.status_code,
+                        subject,
+                        resp.text[:300],
+                    )
+                else:
+                    logger.error(
+                        "HTTPS Email Webhook returned HTTP %s for '%s': %s",
+                        resp.status_code,
+                        subject,
+                        resp.text[:300],
+                    )
+            except Exception as exc:
+                logger.error("Failed to send email '%s' via HTTPS Email Webhook: %s", subject, exc)
+
+        # 2. Try Resend HTTPS API when RESEND_API_KEY is configured
         if EmailService.is_resend_configured():
+            attempted = True
             sender = settings.RESEND_FROM_EMAIL or settings.SMTP_FROM_EMAIL or "onboarding@resend.dev"
             payload: dict = {
                 "from": f"Operix Platform <{sender}>",
@@ -263,41 +322,46 @@ class EmailService:
                     subject,
                     resp.text[:300],
                 )
-                return False
             except Exception as exc:
                 logger.error("Failed to send email '%s' via Resend: %s", subject, exc)
+
+        # 3. Fallback to SMTP when configured (supports both port 465 SSL and port 587 STARTTLS)
+        if EmailService.is_smtp_configured():
+            attempted = True
+            sender = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = f"Operix Platform <{sender}>"
+            msg["To"] = ", ".join(recipients)
+            msg.set_content(text_body)
+            if html_body:
+                msg.add_alternative(html_body, subtype="html")
+
+            try:
+                if int(settings.SMTP_PORT) == 465:
+                    with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+                        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                        server.send_message(msg)
+                else:
+                    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+                        if settings.SMTP_USE_TLS:
+                            server.starttls()
+                        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                        server.send_message(msg)
+                logger.info("Email '%s' delivered via SMTP to %d recipient(s).", subject, len(recipients))
+                return True
+            except Exception as exc:
+                logger.error("Failed to send email '%s' via SMTP: %s", subject, exc)
                 return False
 
-        # 2. Fallback to SMTP when configured
-        if not EmailService.is_smtp_configured():
+        if not attempted:
             logger.warning(
-                "Email provider is not configured (set RESEND_API_KEY or SMTP_USER/SMTP_PASSWORD). "
+                "Email provider is not configured (set EMAIL_WEBHOOK_URL, RESEND_API_KEY, or SMTP_USER/SMTP_PASSWORD). "
                 "Skipping email '%s' to %d recipient(s).",
                 subject,
                 len(recipients),
             )
-            return False
-
-        sender = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = f"Operix Platform <{sender}>"
-        msg["To"] = ", ".join(recipients)
-        msg.set_content(text_body)
-        if html_body:
-            msg.add_alternative(html_body, subtype="html")
-
-        try:
-            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-                if settings.SMTP_USE_TLS:
-                    server.starttls()
-                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-                server.send_message(msg)
-            logger.info("Email '%s' delivered via SMTP to %d recipient(s).", subject, len(recipients))
-            return True
-        except Exception as exc:
-            logger.error("Failed to send email '%s' via SMTP: %s", subject, exc)
-            return False
+        return False
 
     # ── Template Builders (reusable for live delivery & QA previews) ─────────
 

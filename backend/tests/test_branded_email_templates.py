@@ -149,3 +149,54 @@ def test_register_and_admin_approve_triggers_all_three_branded_emails(client: Te
         assert "active" in active_mail["subject"].lower()
         assert "Sign In to Operix Platform" in active_mail["html"]
         assert "/login" in active_mail["html"]
+
+
+def test_email_webhook_transport_delivers_and_rejects_html_login_pages(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "EMAIL_WEBHOOK_URL", "https://script.google.com/macros/s/demo/exec")
+    monkeypatch.setattr(settings, "EMAIL_WEBHOOK_SECRET", "super-secret-token")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", None)
+    monkeypatch.setattr(settings, "SMTP_USER", None)
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", None)
+
+    captured = {}
+
+    class _FakeResp:
+        def __init__(self, status_code, payload=None, text=""):
+            self.status_code = status_code
+            self._payload = payload
+            self.text = text
+
+        def json(self):
+            if self._payload is None:
+                raise ValueError("not json")
+            return self._payload
+
+    class _FakeClient:
+        def __init__(self, resp):
+            self._resp = resp
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, json=None, headers=None):
+            captured["url"] = url
+            captured["json"] = json
+            return self._resp
+
+    with patch("app.services.email_service.httpx.Client", return_value=_FakeClient(_FakeResp(200, {"ok": True}))):
+        ok = EmailService.send_email("hashem@gmail.com", "Test Subject", "Plain text", "<h1>HTML</h1>")
+        assert ok is True
+        assert captured["url"] == "https://script.google.com/macros/s/demo/exec"
+        assert captured["json"]["secret"] == "super-secret-token"
+        assert captured["json"]["to"] == "hashem@gmail.com"
+        assert captured["json"]["html"] == "<h1>HTML</h1>"
+
+    # If Google Apps Script wasn't set to "Anyone", it returns HTTP 200 HTML Sign-In page -> must return False!
+    with patch("app.services.email_service.httpx.Client", return_value=_FakeClient(_FakeResp(200, None, "<html>Sign in</html>"))):
+        ok = EmailService.send_email("hashem@gmail.com", "Test Subject", "Plain text", "<h1>HTML</h1>")
+        assert ok is False

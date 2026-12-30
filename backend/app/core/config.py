@@ -89,7 +89,9 @@ class Settings(BaseSettings):
         ),
     )
 
-    # Email Configuration (Resend HTTPS API preferred in production; SMTP fallback)
+    # Email Configuration (HTTPS Webhook / Resend API preferred on cloud hosts that block SMTP; SMTP fallback)
+    EMAIL_WEBHOOK_URL: Optional[str] = None
+    EMAIL_WEBHOOK_SECRET: Optional[str] = None
     RESEND_API_KEY: Optional[str] = None
     RESEND_FROM_EMAIL: Optional[str] = None
     SMTP_HOST: str = "smtp.gmail.com"
