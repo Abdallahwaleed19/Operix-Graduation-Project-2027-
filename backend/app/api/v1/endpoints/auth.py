@@ -796,6 +796,12 @@ def register(
         role_name=role.name,
         factory_name=factory.name,
     )
+    EmailService.send_registration_pending_email(
+        to_email=user.email,
+        full_name=user.full_name,
+        role_name=role.name,
+        factory_name=factory.name,
+    )
 
     return APIResponse(
         status="success",

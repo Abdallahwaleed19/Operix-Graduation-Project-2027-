@@ -281,7 +281,7 @@ class AdminService:
 
         user, membership, role = row[0], row[1], row[2]
         AdminService._assert_can_manage_existing_user(actor_role, role.code, "modify")
-        was_invited = user.status == UserStatus.INVITED
+        was_pending = (user.status != UserStatus.ACTIVE) or (not membership.is_active)
         if update_in.full_name is not None:
             user.full_name = update_in.full_name.strip()
         if update_in.status is not None:
@@ -303,7 +303,7 @@ class AdminService:
         db.refresh(user)
         db.refresh(membership)
 
-        if was_invited and user.status == UserStatus.ACTIVE and membership.is_active:
+        if was_pending and user.status == UserStatus.ACTIVE and membership.is_active:
             factory = db.get(Factory, factory_id)
             EmailService.send_account_approved_email(
                 to_email=user.email,

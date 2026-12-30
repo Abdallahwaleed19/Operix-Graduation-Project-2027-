@@ -1,14 +1,21 @@
 """
 app/services/email_service.py
-Transactional email delivery service for user invitations, registration approval
-requests, and account activation notifications.
+Branded transactional email delivery service for Operix:
+  - User self-registration confirmation ("Congratulations — Pending Admin Approval")
+  - Administrator account approval alert (delivered to factory admin Gmail/email)
+  - Account activation confirmation ("Account Active — Sign In to Operix")
+  - Administrator invitations, password resets, and real-time safety alert emails
+
+All HTML templates use Gmail-safe table layouts, inline CSS, XSS escaping,
+and the official Operix cyan-emerald dark industrial palette & logo.
 Supports Resend HTTPS API (recommended for cloud production) and SMTP fallback.
 Never logs invitation tokens or secrets.
 """
 from email.message import EmailMessage
+from html import escape
 import logging
 import smtplib
-from typing import Iterable
+from typing import Iterable, Sequence
 
 import httpx
 
@@ -19,8 +26,189 @@ logger = logging.getLogger(__name__)
 _RESEND_API_URL = "https://api.resend.com/emails"
 
 
+def _email_logo_url(logo_url: str | None = None) -> str:
+    if logo_url:
+        return logo_url
+    base = settings.FRONTEND_APP_URL.rstrip("/")
+    return f"{base}/operix-email-logo.png"
+
+
+def _render_branded_email(
+    *,
+    preheader: str,
+    badge_text: str,
+    badge_color: str = "#14D9A0",
+    badge_bg: str = "#072A2B",
+    headline: str,
+    greeting: str,
+    intro_html: str,
+    info_rows: Sequence[tuple[str, str]] = (),
+    steps: Sequence[tuple[str, str, str]] = (),  # (icon, label, state: done|active|pending)
+    cta_label: str | None = None,
+    cta_url: str | None = None,
+    cta_accent: str = "#14D9A0",
+    note_html: str = "",
+    logo_url: str | None = None,
+) -> str:
+    """Render a Gmail-compatible dark industrial Operix HTML email template."""
+    logo = escape(_email_logo_url(logo_url), quote=True)
+    safe_preheader = escape(preheader)
+    safe_badge = escape(badge_text)
+    safe_headline = escape(headline)
+    safe_greeting = escape(greeting)
+
+    # Optional structured key-value metadata panel
+    info_block = ""
+    if info_rows:
+        rows_html = []
+        for idx, (k, v) in enumerate(info_rows):
+            border_top = "border-top:1px solid #162B45;" if idx > 0 else ""
+            rows_html.append(
+                f'<tr>'
+                f'<td style="padding:10px 14px;{border_top}color:#7F98B2;font-size:12px;font-weight:700;'
+                f'letter-spacing:0.6px;text-transform:uppercase;width:38%;vertical-align:top;">{escape(k)}</td>'
+                f'<td style="padding:10px 14px;{border_top}color:#F4F9FF;font-size:13.5px;font-weight:600;'
+                f'text-align:right;vertical-align:top;word-break:break-word;">{escape(v)}</td>'
+                f'</tr>'
+            )
+        info_block = (
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            'style="margin:18px 0;background-color:#06111F;border:1px solid #1A3352;border-radius:12px;'
+            'border-collapse:separate;overflow:hidden;">'
+            + "".join(rows_html)
+            + "</table>"
+        )
+
+    # Optional visual 3-step lifecycle tracker
+    steps_block = ""
+    if steps:
+        cols = []
+        col_w = f"{100 // max(len(steps), 1)}%"
+        for icon, lbl, state in steps:
+            if state == "done":
+                pill_bg, pill_bd, pill_fg, lbl_col = "#06362B", "#14D9A0", "#34D399", "#ECFDF5"
+            elif state == "active":
+                pill_bg, pill_bd, pill_fg, lbl_col = "#0A2A3D", "#22D3EE", "#22D3EE", "#E0F2FE"
+            else:
+                pill_bg, pill_bd, pill_fg, lbl_col = "#0D1A2B", "#263B54", "#64748B", "#7F98B2"
+            cols.append(
+                f'<td width="{col_w}" align="center" style="padding:8px 4px;vertical-align:top;">'
+                f'<div style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;'
+                f'background-color:{pill_bg};border:1.5px solid {pill_bd};color:{pill_fg};'
+                f'font-size:13px;font-weight:800;text-align:center;">{escape(icon)}</div>'
+                f'<div style="margin-top:6px;font-size:11px;font-weight:700;color:{lbl_col};line-height:1.3;">'
+                f'{escape(lbl)}</div>'
+                f'</td>'
+            )
+        steps_block = (
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            'style="margin:18px 0 6px 0;background-color:#071525;border:1px solid #16304C;border-radius:12px;">'
+            '<tr>' + "".join(cols) + '</tr></table>'
+        )
+
+    # Optional primary CTA button + fallback link
+    cta_block = ""
+    if cta_label and cta_url:
+        safe_url = escape(cta_url, quote=True)
+        safe_cta = escape(cta_label)
+        btn_fg = "#04111D" if cta_accent != "#EF4444" else "#FFFFFF"
+        cta_block = (
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 14px 0;">'
+            '<tr><td align="center">'
+            f'<a href="{safe_url}" target="_blank" '
+            f'style="display:inline-block;background-color:{cta_accent};'
+            f'background-image:linear-gradient(135deg,#22D3EE 0%,{cta_accent} 100%);'
+            f'color:{btn_fg};font-family:\'Segoe UI\',Arial,sans-serif;font-size:14.5px;font-weight:800;'
+            f'text-decoration:none;padding:13px 30px;border-radius:10px;letter-spacing:0.3px;'
+            f'box-shadow:0 8px 22px rgba(20,217,160,0.28);">{safe_cta}</a>'
+            '</td></tr></table>'
+            f'<p style="margin:0 0 8px 0;text-align:center;font-size:11.5px;color:#6E88A4;line-height:1.5;">'
+            f'Or open directly: <a href="{safe_url}" style="color:#22D3EE;text-decoration:underline;'
+            f'word-break:break-all;">{safe_url}</a></p>'
+        )
+
+    note_block = ""
+    if note_html:
+        note_block = (
+            '<div style="margin-top:16px;padding:12px 14px;background-color:#071422;'
+            'border-left:3px solid #22D3EE;border-radius:6px;font-size:12px;color:#9DB4C9;line-height:1.6;">'
+            f'{note_html}</div>'
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{safe_headline}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#040A14;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#E2EEF8;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{safe_preheader}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#040A14;padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#091626;border:1px solid #1A3352;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.55);">
+          <!-- Top Cyan-to-Emerald Brand Accent Strip -->
+          <tr>
+            <td style="height:4px;background-color:#14D9A0;background-image:linear-gradient(90deg,#22D3EE 0%,#14D9A0 55%,#10B981 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <!-- Branded Logo Header -->
+          <tr>
+            <td align="center" style="padding:26px 28px 18px 28px;background-color:#06111F;border-bottom:1px solid #152B44;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center">
+                    <div style="display:inline-block;background-color:#FFFFFF;border:2px solid #22D3EE;border-radius:18px;padding:6px;box-shadow:0 6px 22px rgba(34,211,238,0.22);">
+                      <img src="{logo}" alt="Operix Industrial AI" width="84" height="84" style="display:block;width:84px;height:84px;border-radius:12px;object-fit:contain;" />
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-top:12px;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:2.2px;color:#22D3EE;text-transform:uppercase;">OPERIX INDUSTRIAL AI</div>
+                    <div style="font-size:11px;color:#7F98B2;margin-top:2px;">Multi-Department Operations &amp; Safety Intelligence</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-top:14px;">
+                    <span style="display:inline-block;padding:5px 14px;border-radius:999px;background-color:{badge_bg};border:1px solid {badge_color};color:{badge_color};font-size:11px;font-weight:800;letter-spacing:0.9px;text-transform:uppercase;">{safe_badge}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:28px 30px 24px 30px;background-color:#091626;">
+              <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;font-weight:800;color:#F4F9FF;text-align:center;">{safe_headline}</h1>
+              <p style="margin:0 0 10px 0;font-size:14.5px;line-height:1.65;color:#E2EEF8;">{safe_greeting}</p>
+              <div style="font-size:14px;line-height:1.68;color:#B8CDE0;">{intro_html}</div>
+              {steps_block}
+              {info_block}
+              {cta_block}
+              {note_block}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:18px 26px 22px 26px;background-color:#050D19;border-top:1px solid #142840;">
+              <div style="font-size:12px;font-weight:700;color:#93AEC8;">Operix — Industrial Operations &amp; AI Safety Platform</div>
+              <div style="font-size:11px;color:#627C97;margin-top:4px;line-height:1.5;">
+                Menoufia National University · Faculty of Computers &amp; Artificial Intelligence<br/>
+                Protected by PostgreSQL FORCE RLS, RBAC &amp; SHA-256 Evidence Integrity
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
 class EmailService:
-    """Sends transactional emails via Resend API or SMTP when configured."""
+    """Sends branded transactional emails via Resend API or SMTP when configured."""
 
     @staticmethod
     def is_resend_configured() -> bool:
@@ -111,6 +299,199 @@ class EmailService:
             logger.error("Failed to send email '%s' via SMTP: %s", subject, exc)
             return False
 
+    # ── Template Builders (reusable for live delivery & QA previews) ─────────
+
+    @staticmethod
+    def build_registration_pending_html(
+        *,
+        full_name: str,
+        user_email: str,
+        role_name: str,
+        factory_name: str,
+        logo_url: str | None = None,
+    ) -> str:
+        login_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/login"
+        return _render_branded_email(
+            preheader=f"Congratulations {full_name}! Your Operix account request for {factory_name} is awaiting admin approval.",
+            badge_text="🎉 Congratulations · Pending Approval",
+            badge_color="#22D3EE",
+            badge_bg="#072235",
+            headline="Welcome to Operix — Account Created!",
+            greeting=f"Congratulations, {full_name}!",
+            intro_html=(
+                f"Your registration for <strong style='color:#F4F9FF;'>{escape(factory_name)}</strong> has been "
+                f"submitted successfully. To protect factory telemetry under Role-Based Access Control (RBAC), "
+                f"your workspace administrator is currently reviewing your access request."
+            ),
+            steps=[
+                ("✓", "Account Created", "done"),
+                ("2", "Admin Approval", "active"),
+                ("3", "Instant Access", "pending"),
+            ],
+            info_rows=[
+                ("Full Name", full_name),
+                ("Registered Email", user_email),
+                ("Factory Workspace", factory_name),
+                ("Requested Role", role_name),
+                ("Account Status", "Pending Administrator Approval"),
+            ],
+            cta_label="Visit Operix Portal →",
+            cta_url=login_url,
+            cta_accent="#22D3EE",
+            note_html=(
+                "<strong>What happens next?</strong> As soon as your Factory Administrator clicks "
+                "<strong>Approve</strong>, you will immediately receive an <strong>Account Activated</strong> "
+                "email with a direct button to sign in to your dashboard."
+            ),
+            logo_url=logo_url,
+        )
+
+    @staticmethod
+    def build_admin_approval_html(
+        *,
+        applicant_name: str,
+        applicant_email: str,
+        role_name: str,
+        factory_name: str,
+        logo_url: str | None = None,
+    ) -> str:
+        review_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/settings/users"
+        return _render_branded_email(
+            preheader=f"Action required: {applicant_name} ({role_name}) is awaiting approval on {factory_name}.",
+            badge_text="⚡ Admin Action Required",
+            badge_color="#F59E0B",
+            badge_bg="#2B1E07",
+            headline="New Account Approval Request",
+            greeting="Hello Factory Administrator,",
+            intro_html=(
+                f"A new team member has just registered for <strong style='color:#F4F9FF;'>{escape(factory_name)}</strong> "
+                f"and is waiting for your review before gaining access to live cameras, incidents, and safety analytics."
+            ),
+            info_rows=[
+                ("Applicant Name", applicant_name),
+                ("Work Email", applicant_email),
+                ("Requested Role", role_name),
+                ("Target Factory", factory_name),
+                ("Current Status", "Waiting for Admin Approval"),
+            ],
+            cta_label="Review & Approve User →",
+            cta_url=review_url,
+            cta_accent="#14D9A0",
+            note_html=(
+                "Once approved in <strong>Settings → Users &amp; Roles</strong>, Operix automatically emails "
+                f"<strong>{escape(applicant_name)}</strong> confirming that their account is active and ready to sign in."
+            ),
+            logo_url=logo_url,
+        )
+
+    @staticmethod
+    def build_account_approved_html(
+        *,
+        full_name: str,
+        role_name: str,
+        factory_name: str,
+        logo_url: str | None = None,
+    ) -> str:
+        login_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/login"
+        return _render_branded_email(
+            preheader=f"Great news {full_name}! Your Operix account for {factory_name} is now active.",
+            badge_text="✓ Account Active & Approved",
+            badge_color="#34D399",
+            badge_bg="#062E24",
+            headline="Your Operix Account Is Now Active!",
+            greeting=f"Congratulations, {full_name}!",
+            intro_html=(
+                f"Great news — your administrator has approved your access to "
+                f"<strong style='color:#F4F9FF;'>{escape(factory_name)}</strong>. Your workspace permissions are "
+                f"active and you can sign in immediately using the button below."
+            ),
+            steps=[
+                ("✓", "Account Created", "done"),
+                ("✓", "Admin Approved", "done"),
+                ("✓", "Active & Ready", "done"),
+            ],
+            info_rows=[
+                ("Member Name", full_name),
+                ("Factory Workspace", factory_name),
+                ("Assigned Role", role_name),
+                ("Account Status", "Active ✓"),
+            ],
+            cta_label="Sign In to Operix Platform →",
+            cta_url=login_url,
+            cta_accent="#14D9A0",
+            note_html=(
+                "You now have live access to real-time WebRTC camera monitoring, safety alerts, "
+                "analytics, and the bilingual Operix AI Assistant according to your assigned role."
+            ),
+            logo_url=logo_url,
+        )
+
+    @staticmethod
+    def build_safety_alert_html(
+        *,
+        severity: str,
+        message: str,
+        alert_id: str,
+        incident_id: str,
+        created_at: str,
+        logo_url: str | None = None,
+    ) -> str:
+        alerts_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/alerts"
+        sev_upper = (severity or "HIGH").upper()
+        is_crit = sev_upper in ("CRITICAL", "HIGH")
+        return _render_branded_email(
+            preheader=f"[Operix {sev_upper}] {message[:100]}",
+            badge_text=f"🚨 Live Safety Alert · {sev_upper}",
+            badge_color="#FB7185" if is_crit else "#F59E0B",
+            badge_bg="#330E18" if is_crit else "#2B1E07",
+            headline="Real-Time Factory Safety Alert",
+            greeting="Attention Safety Operations Team,",
+            intro_html=(
+                f"The Operix AI Safety Engine detected an automated safety event requiring immediate attention: "
+                f"<strong style='color:#F4F9FF;'>{escape(message)}</strong>"
+            ),
+            info_rows=[
+                ("Severity", sev_upper),
+                ("Alert Message", message),
+                ("Alert Reference", alert_id[:12]),
+                ("Linked Incident", incident_id[:12]),
+                ("Detected At", created_at),
+            ],
+            cta_label="Open Alerts Console →",
+            cta_url=alerts_url,
+            cta_accent="#EF4444" if is_crit else "#14D9A0",
+            note_html="Inspect live camera overlays, verify SHA-256 evidence, and acknowledge this alert inside the Operix Control Room.",
+            logo_url=logo_url,
+        )
+
+    # ── Delivery Methods ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def send_registration_pending_email(
+        *,
+        to_email: str,
+        full_name: str,
+        role_name: str,
+        factory_name: str,
+    ) -> bool:
+        login_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/login"
+        subject = f"Welcome to Operix — Your {factory_name} account is pending approval"
+        text_body = (
+            f"Congratulations {full_name}!\n\n"
+            f"Your Operix account for {factory_name} (requested role: {role_name}) has been created "
+            f"and is currently awaiting administrator approval.\n"
+            f"As soon as an administrator approves your account, you will receive an activation email "
+            f"with a direct link to sign in at: {login_url}\n\n"
+            f"Operix Industrial AI Safety Platform"
+        )
+        html_body = EmailService.build_registration_pending_html(
+            full_name=full_name,
+            user_email=to_email,
+            role_name=role_name,
+            factory_name=factory_name,
+        )
+        return EmailService.send_email(to_email, subject, text_body, html_body)
+
     @staticmethod
     def send_invite_email(
         *,
@@ -134,19 +515,28 @@ class EmailService:
             f"This link expires in 7 days and can only be used once.\n\n"
             f"Operix Industrial AI Safety Platform"
         )
-        html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #1e3a5f; margin-top: 0;">You're invited to Operix</h2>
-          <p>Hello <strong>{full_name}</strong>,</p>
-          <p>An administrator has invited you to join <strong>{factory_name}</strong> as <strong>{role_name}</strong>.</p>
-          <p style="margin: 24px 0;">
-            <a href="{action_url}" style="background: #1e3a5f; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">
-              Accept Invitation &amp; Set Password
-            </a>
-          </p>
-          <p style="color: #64748b; font-size: 12px;">This single-use link expires in 7 days. If you weren't expecting this invitation, you can ignore this email.</p>
-        </div>
-        """
+        html_body = _render_branded_email(
+            preheader=f"You have been invited to join {factory_name} on Operix as {role_name}.",
+            badge_text="✉ Workspace Invitation",
+            badge_color="#22D3EE",
+            badge_bg="#072235",
+            headline=f"You're Invited to {factory_name}",
+            greeting=f"Hello {full_name},",
+            intro_html=(
+                f"An administrator has invited you to join <strong style='color:#F4F9FF;'>{escape(factory_name)}</strong> "
+                f"on the Operix Industrial AI Safety Platform as <strong style='color:#34D399;'>{escape(role_name)}</strong>."
+            ),
+            info_rows=[
+                ("Invited Member", full_name),
+                ("Factory Workspace", factory_name),
+                ("Assigned Role", role_name),
+                ("Link Validity", "Single-use · Expires in 7 days"),
+            ],
+            cta_label="Accept Invitation & Set Password →",
+            cta_url=action_url,
+            cta_accent="#14D9A0",
+            note_html="This single-use link expires in 7 days. If you were not expecting this invitation, you may safely ignore this email.",
+        )
         return EmailService.send_email(to_email, subject, text_body, html_body)
 
     @staticmethod
@@ -169,22 +559,12 @@ class EmailService:
             f"Please review and approve or reject this request in Users & Roles:\n"
             f"{review_url}\n"
         )
-        html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #1e3a5f; margin-top: 0;">New Account Approval Request</h2>
-          <p>A new user has registered and is waiting for your approval to access <strong>{factory_name}</strong>:</p>
-          <ul style="line-height: 1.7;">
-            <li><strong>Name:</strong> {applicant_name}</li>
-            <li><strong>Email:</strong> {applicant_email}</li>
-            <li><strong>Requested Role:</strong> {role_name}</li>
-          </ul>
-          <p style="margin: 24px 0;">
-            <a href="{review_url}" style="background: #1e3a5f; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">
-              Review in Users &amp; Roles
-            </a>
-          </p>
-        </div>
-        """
+        html_body = EmailService.build_admin_approval_html(
+            applicant_name=applicant_name,
+            applicant_email=applicant_email,
+            role_name=role_name,
+            factory_name=factory_name,
+        )
         return EmailService.send_email(admin_emails, subject, text_body, html_body)
 
     @staticmethod
@@ -206,19 +586,23 @@ class EmailService:
             f"If you did not request this, you can safely ignore this email.\n\n"
             f"Operix Industrial AI Safety Platform"
         )
-        html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #1e3a5f; margin-top: 0;">Reset Your Password</h2>
-          <p>Hello <strong>{full_name}</strong>,</p>
-          <p>We received a request to reset the password for your Operix account.</p>
-          <p style="margin: 24px 0;">
-            <a href="{reset_url}" style="background: #1e3a5f; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">
-              Reset Password
-            </a>
-          </p>
-          <p style="color: #64748b; font-size: 12px;">This link expires in 1 hour. If you didn't request a password reset, you can safely ignore this email — your password won't change.</p>
-        </div>
-        """
+        html_body = _render_branded_email(
+            preheader="Reset your Operix account password (single-use link, valid for 1 hour).",
+            badge_text="🔐 Security · Password Reset",
+            badge_color="#22D3EE",
+            badge_bg="#072235",
+            headline="Reset Your Operix Password",
+            greeting=f"Hello {full_name},",
+            intro_html="We received a request to reset the password for your Operix workspace account. Click the button below to choose a new secure password.",
+            info_rows=[
+                ("Account Holder", full_name),
+                ("Link Expiration", "1 hour (single-use token)"),
+            ],
+            cta_label="Reset Password →",
+            cta_url=reset_url,
+            cta_accent="#22D3EE",
+            note_html="If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.",
+        )
         return EmailService.send_email(to_email, subject, text_body, html_body)
 
     @staticmethod
@@ -230,22 +614,44 @@ class EmailService:
         factory_name: str,
     ) -> bool:
         login_url = f"{settings.FRONTEND_APP_URL.rstrip('/')}/login"
-        subject = f"Your Operix account for {factory_name} has been approved"
+        subject = f"Your Operix account for {factory_name} is now active!"
         text_body = (
-            f"Hello {full_name},\n\n"
-            f"Your Operix account for {factory_name} ({role_name}) has been approved by an administrator.\n"
-            f"You can now sign in at: {login_url}\n"
+            f"Congratulations {full_name}!\n\n"
+            f"Your Operix account for {factory_name} ({role_name}) has been approved and is now active.\n"
+            f"Sign in directly at: {login_url}\n\n"
+            f"Operix Industrial AI Safety Platform"
         )
-        html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #15803d; margin-top: 0;">Account Approved</h2>
-          <p>Hello <strong>{full_name}</strong>,</p>
-          <p>Your account for <strong>{factory_name}</strong> (role: <strong>{role_name}</strong>) has been approved.</p>
-          <p style="margin: 24px 0;">
-            <a href="{login_url}" style="background: #1e3a5f; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">
-              Sign in to Operix
-            </a>
-          </p>
-        </div>
-        """
+        html_body = EmailService.build_account_approved_html(
+            full_name=full_name,
+            role_name=role_name,
+            factory_name=factory_name,
+        )
+        return EmailService.send_email(to_email, subject, text_body, html_body)
+
+    @staticmethod
+    def send_safety_alert_email(
+        *,
+        to_email: str,
+        severity: str,
+        message: str,
+        alert_id: str,
+        incident_id: str,
+        created_at: str,
+    ) -> bool:
+        subject = f"[Operix Alert · {severity.upper()}] {message[:80]}"
+        text_body = (
+            f"Operix Safety Alert\n\n"
+            f"Severity: {severity.upper()}\n"
+            f"Message: {message}\n"
+            f"Alert ID: {alert_id}\n"
+            f"Incident ID: {incident_id}\n"
+            f"Created At: {created_at}\n"
+        )
+        html_body = EmailService.build_safety_alert_html(
+            severity=severity,
+            message=message,
+            alert_id=alert_id,
+            incident_id=incident_id,
+            created_at=created_at,
+        )
         return EmailService.send_email(to_email, subject, text_body, html_body)

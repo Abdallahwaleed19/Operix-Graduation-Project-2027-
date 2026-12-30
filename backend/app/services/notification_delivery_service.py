@@ -52,16 +52,14 @@ class NotificationDeliveryService:
     def _send_email(address: str, alert: Alert) -> Tuple[bool, Optional[str], Optional[str]]:
         if not EmailService.is_configured():
             return False, None, "Email delivery is not configured (set RESEND_API_KEY or SMTP settings)."
-        subject = f"[Operix Alert · {alert.severity.value.upper()}] {alert.message[:80]}"
-        body = (
-            f"Operix Safety Alert\n\n"
-            f"Severity: {alert.severity.value.upper()}\n"
-            f"Message: {alert.message}\n"
-            f"Alert ID: {alert.id}\n"
-            f"Incident ID: {alert.incident_id}\n"
-            f"Created At: {alert.created_at.isoformat()}\n"
+        ok = EmailService.send_safety_alert_email(
+            to_email=address,
+            severity=alert.severity.value,
+            message=alert.message,
+            alert_id=str(alert.id),
+            incident_id=str(alert.incident_id),
+            created_at=alert.created_at.isoformat(),
         )
-        ok = EmailService.send_email(to_email=address, subject=subject, text_body=body)
         if ok:
             return True, f"email:{alert.id.hex[:12]}", None
         return False, None, "EmailService failed to deliver notification."
